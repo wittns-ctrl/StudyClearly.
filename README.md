@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sage AI
 
-## Getting Started
+Sage AI is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
 
-First, run the development server:
+> **Status:** early development. The repository holds the project document and a Next.js starter app. The features below are the planned scope for version 1 and are not built yet.
+
+## Planned for version 1
+
+- **Answers that fit the learner:** an optional education level and one or two learning styles (step by step, with examples, short summary, everyday comparisons), adjustable for a single chat.
+- **All subjects:** Mathematics; Sciences; Languages; Humanities and History; Computer Science and Programming; plus a General mode.
+- **Direct answers:** short by default, in the language of the question, with properly rendered formulas and code.
+- **Quick fixes:** Simpler, Shorter, More detail and Give an example under every answer.
+- **Trusted links:** 1 to 3 per answer, chosen only from a list kept by the team.
+- **Learning feed:** past chats that can be searched, reopened, renamed or deleted.
+- **Code canvas:** write and run Python, JavaScript and HTML/CSS in the browser.
+- **Feedback:** learners mark whether each answer was usable.
+
+File upload and diagrams are planned for version 1.1.
+
+### Plans
+
+| Plan  | Questions  |
+| ----- | ---------- |
+| Guest | 3 in total |
+| Free  | 15 a day   |
+| Pro   | Unlimited  |
+
+Quick fixes do not count towards the limit. The Pro price is not decided yet.
+
+## Stack
+
+| Area                   | Choice                                   |
+| ---------------------- | ---------------------------------------- |
+| App                    | Next.js, React, TypeScript, Tailwind CSS |
+| Components             | shadcn/ui                                |
+| Auth, database, search | Supabase (Postgres)                      |
+| AI                     | Mistral, called only from server routes  |
+| Payments               | Flutterwave                              |
+
+Supabase, Mistral, Flutterwave and shadcn/ui are chosen but not integrated yet. The interface is designed mobile-first, for screens from 360 px wide and slow connections.
+
+## Getting started
+
+You need Node.js and npm.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [http://localhost:3000](http://localhost:3000). No environment variables are needed yet.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command            | Purpose                                                      |
+| ------------------ | ------------------------------------------------------------ |
+| `npm run dev`      | Start the development server                                 |
+| `npm run build`    | Build for production                                         |
+| `npm start`        | Serve the production build                                   |
+| `npm run lint`     | Run ESLint                                                   |
+| `npx tsc --noEmit` | Check types (run `npm run dev` or `npm run build` once first) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Keep secrets in `.env.local`, and never commit `.env` files.
 
-## Learn More
+## Documentation
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [`docs/project.md`](docs/project.md): the full project document. Part 5 is the final scope for version 1 and overrides Parts 2 to 4.
+- [`CLAUDE.md`](CLAUDE.md): technical guidance and constraints for working in this repository.
