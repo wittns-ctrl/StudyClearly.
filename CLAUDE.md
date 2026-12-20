@@ -17,11 +17,18 @@ No test runner is set up yet.
 
 ## State of the repo
 
-The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. The code is still the unmodified `create-next-app` scaffold in `src/app`; no product feature, database, auth or AI integration exists yet.
+The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Unit 1 (accounts and onboarding) is built. The question box on the home page gives a placeholder reply until chat (Unit 2) and the answer engine (Unit 3) exist.
+
+- `src/lib/account.ts`: `getUser`, `requireUser`, `getProfile`, `savePreferences`. Every server action must check the user itself; `src/proxy.ts` only refreshes the session.
+- All Supabase access is on the server, through `createClient()` in `src/lib/supabase/server.ts`.
+- Schema changes go in new files in `supabase/migrations`, with RLS on every table. Supabase grants new tables and functions to `anon` and `authenticated` by default, so revoke first and grant only what is needed. User data should reference `auth.users` with `on delete cascade`, which is how `delete_account()` removes it.
+- Pages stay mounted when hidden, so use `useId` for form field ids. `<form action>` resets radio buttons and checkboxes; see `src/app/settings/preferences-form.tsx`.
+
+**Before Unit 3 goes live**, guest questions need two more server-side daily limits, because clearing cookies resets the 3-question limit: one per network (about 30, storing only a keyed hash of the IP address, deleted after a day) and one for all guests combined. The hashed IP address must be mentioned in the privacy notice.
 
 ## Stack
 
-These choices are confirmed. Only Next.js and Tailwind are installed so far.
+These choices are confirmed. Mistral and Flutterwave are not integrated yet.
 
 - **App:** Next.js, with shadcn/ui for components.
 - **Backend:** Supabase for auth, Postgres and search (including searching past chats).
