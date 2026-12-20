@@ -1,0 +1,51 @@
+"use client";
+
+import { useActionState } from "react";
+import { FormError } from "@/components/form-message";
+import { SubmitButton } from "@/components/submit-button";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { deleteAccount } from "./actions";
+
+export function DeleteAccount() {
+  const [state, formAction] = useActionState(deleteAccount, {});
+
+  return (
+    <section className="flex flex-col gap-3 border-t pt-6">
+      <h2 className="font-medium">Delete account</h2>
+      <p className="text-sm text-muted-foreground">
+        This removes your account and everything saved in it. It cannot be undone.
+      </p>
+      <Dialog>
+        <DialogTrigger render={<Button variant="destructive" size="lg" />}>
+          Delete my account
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete your account?</DialogTitle>
+            <DialogDescription>
+              Your account and everything saved in it will be gone for good.
+            </DialogDescription>
+          </DialogHeader>
+          <form action={formAction} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="confirmation">Type DELETE to confirm</Label>
+              <Input id="confirmation" name="confirmation" autoComplete="off" required />
+            </div>
+            <FormError>{state.error}</FormError>
+            <SubmitButton variant="destructive">Delete for good</SubmitButton>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

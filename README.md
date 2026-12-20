@@ -2,7 +2,7 @@
 
 Sage AI is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
 
-> **Status:** early development. The repository holds the project document and a Next.js starter app. The features below are the planned scope for version 1 and are not built yet.
+> **Status:** early development. Accounts, onboarding, settings and the 3-question guest limit are built. The features below are planned and not built yet, so questions get a placeholder reply.
 
 ## Planned for version 1
 
@@ -37,18 +37,43 @@ Quick fixes do not count towards the limit. The Pro price is not decided yet.
 | AI                     | Mistral, called only from server routes  |
 | Payments               | Flutterwave                              |
 
-Supabase, Mistral, Flutterwave and shadcn/ui are chosen but not integrated yet. The interface is designed mobile-first, for screens from 360 px wide and slow connections.
+Supabase Auth, Postgres and shadcn/ui are in use. Mistral and Flutterwave are chosen but not integrated yet. The interface is designed mobile-first, for screens from 360 px wide and slow connections.
 
 ## Getting started
 
-You need Node.js and npm.
+You need Node.js, npm and a Supabase project.
+
+1. Create `.env.local`:
+
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=...
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
+   # The site's public address. Optional locally; required when deployed.
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   ```
+
+2. Apply the migrations in `supabase/migrations` to your project:
+
+   ```bash
+   npx supabase login
+   npx supabase link
+   npx supabase db push
+   ```
+
+3. In the Supabase dashboard, under Authentication > URL Configuration, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/**` to the redirect URLs.
+
+4. Start the app:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000). No environment variables are needed yet.
+Then open [http://localhost:3000](http://localhost:3000). 
+
+### Auth emails
+
+Supabase's built-in email is only for testing: it has a very low sending limit. Connect an SMTP provider in the dashboard before inviting testers. Then paste `supabase/templates/confirm-signup.html` and `reset-password.html` into the matching email templates, so the links work on any device. With the default templates, a reset link works only in the browser that asked for it.
 
 | Command            | Purpose                                                      |
 | ------------------ | ------------------------------------------------------------ |
