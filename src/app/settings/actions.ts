@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser, savePreferences } from "@/lib/account";
 import { parsePreferences } from "@/lib/preferences";
@@ -16,7 +17,10 @@ export async function updatePreferences(
   if (!preferences) return { error: "Choose from the options shown." };
 
   const saved = await savePreferences(user.id, preferences);
-  return saved ? { saved: true } : { error: "Could not save your choices. Please try again." };
+  if (!saved) return { error: "Could not save your choices. Please try again." };
+  // New chats start from these choices, so drop any prefetched home page.
+  revalidatePath("/");
+  return { saved: true };
 }
 
 export async function deleteAccount(
