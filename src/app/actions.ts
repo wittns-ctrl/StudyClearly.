@@ -1,48 +1,60 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { getUser } from "@/lib/account";
+import { getUser, requireUser } from "@/lib/account";
+import { findCategory } from "@/lib/categories";
+import { createChat, isUuid } from "@/lib/chats";
+import { toPreferences, type Preferences } from "@/lib/preferences";
+import { checkQuestion } from "@/lib/questions";
 import { createClient } from "@/lib/supabase/server";
-
-export type AskState =
-  | { status: "idle" }
-  | { status: "answered"; question: string; guestQuestionsLeft: number | null }
-  | { status: "limit" }
-  | { status: "error"; message: string };
 
 const GUEST_COOKIE = "guest_id";
 const ONE_YEAR = 60 * 60 * 24 * 365;
-const MAX_QUESTION_LENGTH = 2000;
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const TRY_AGAIN = "Something went wrong. Please try again.";
 
-// Placeholder for the real chat (Unit 2). Only the guest limit is final.
-export async function askQuestion(_state: AskState, formData: FormData): Promise<AskState> {
-  const question = String(formData.get("question") ?? "").trim();
-  if (!question) return { status: "error", message: "Type a question first." };
-  if (question.length > MAX_QUESTION_LENGTH) {
-    return { status: "error", message: "That question is too long. Please shorten it." };
-  }
+/** Starts a saved chat for a signed-in user. */
+export async function startChat(input: {
+  question: string;
+  category: string;
+  preferences: Preferences;
+}): Promise<{ chatId: string } | { error: string }> {
+  await requireUser();
+  const checked = checkQuestion(input.question);
+  if ("error" in checked) return checked;
+  const category = findCategory(input.category);
+  const preferences = toPreferences(
+    input.preferences?.educationLevel,
+    input.preferences?.learningStyles,
+  );
+  if (!category || !preferences) return { error: "Choose from the options shown." };
 
-  if (await getUser()) {
-    return { status: "answered", question, guestQuestionsLeft: null };
-  }
+  const chatId = await createChat(category.id, checked.question, preferences);
+  return chatId ? { chatId } : { error: TRY_AGAIN };
+}
+
+/** Counts a guest's question. Nothing the guest types is saved. */
+export async function askAsGuest(
+  input: string,
+): Promise<{ questionsLeft: number } | { limitReached: true } | { error: string }> {
+  if (await getUser()) return { error: "You are logged in now. Reload the page to continue." };
+  const checked = checkQuestion(input);
+  if ("error" in checked) return checked;
 
   const supabase = await createClient();
-  const { data: left, error } = await supabase.rpc("consume_guest_question", {
+  const { data: questionsLeft, error } = await supabase.rpc("consume_guest_question", {
     p_guest_id: await getGuestId(),
   });
   if (error) {
     console.error("Could not count guest question:", error.message);
-    return { status: "error", message: "Something went wrong. Please try again." };
+    return { error: TRY_AGAIN };
   }
-  if (left === null) return { status: "limit" };
-  return { status: "answered", question, guestQuestionsLeft: left };
+  return questionsLeft === null ? { limitReached: true } : { questionsLeft };
 }
 
 async function getGuestId() {
   const cookieStore = await cookies();
   const existing = cookieStore.get(GUEST_COOKIE)?.value;
-  if (existing && UUID.test(existing)) return existing;
+  if (isUuid(existing)) return existing;
 
   const id = crypto.randomUUID();
   cookieStore.set(GUEST_COOKIE, id, {

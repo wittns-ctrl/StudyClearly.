@@ -17,9 +17,12 @@ No test runner is set up yet.
 
 ## State of the repo
 
-The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Unit 1 (accounts and onboarding) is built. The question box on the home page gives a placeholder reply until chat (Unit 2) and the answer engine (Unit 3) exist.
+The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding) and 2 (chat and subjects) are built. Questions get a placeholder reply, which is never saved, until the answer engine (Unit 3) exists.
 
 - `src/lib/account.ts`: `getUser`, `requireUser`, `getProfile`, `savePreferences`. Every server action must check the user itself; `src/proxy.ts` only refreshes the session.
+- `src/lib/chats.ts`: reads and writes `chats` and `messages`. Level and styles are copied into a chat when it starts; the Adjust button changes only that copy. RLS lets users add only `user` messages, so Unit 3 needs a server-side way to save answers.
+- Guest chats are deliberately not saved: they live in `src/app/guest-chat.tsx` state, with level and styles in `localStorage`.
+- Categories are listed in `src/lib/categories.ts`. The ids are stored with chats, so never rename one.
 - All Supabase access is on the server, through `createClient()` in `src/lib/supabase/server.ts`.
 - Schema changes go in new files in `supabase/migrations`, with RLS on every table. Supabase grants new tables and functions to `anon` and `authenticated` by default, so revoke first and grant only what is needed. User data should reference `auth.users` with `on delete cascade`, which is how `delete_account()` removes it.
 - Pages stay mounted when hidden, so use `useId` for form field ids. `<form action>` resets radio buttons and checkboxes; see `src/app/settings/preferences-form.tsx`.

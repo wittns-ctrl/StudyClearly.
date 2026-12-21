@@ -2,7 +2,7 @@
 
 Sage AI is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
 
-> **Status:** early development. Accounts, onboarding, settings and the 3-question guest limit are built. The features below are planned and not built yet, so questions get a placeholder reply.
+> **Status:** early development. Accounts, onboarding, settings, the 3-question guest limit, subjects and saved chats are built. There is no AI yet, so questions get a placeholder reply. Other features below are still planned.
 
 ## Planned for version 1
 

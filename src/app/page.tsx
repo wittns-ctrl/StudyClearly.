@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getProfile, getUser } from "@/lib/account";
-import { QuestionBox } from "./question-box";
+import { GuestChat } from "./guest-chat";
+import { NewChat } from "./new-chat";
 
 export default function HomePage() {
   return (
@@ -9,22 +10,20 @@ export default function HomePage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">What do you want to understand?</h1>
         <p className="text-muted-foreground">Clear answers that fit your level and style.</p>
-        <Suspense fallback={null}>
-          <Welcome />
-        </Suspense>
       </div>
-      <QuestionBox />
+      <Suspense fallback={<p>Loading…</p>}>
+        <Start />
+      </Suspense>
     </main>
   );
 }
 
-// Guests see their limit; new accounts are sent to onboarding first.
-async function Welcome() {
+async function Start() {
   const user = await getUser();
-  if (!user) {
-    return <p className="text-sm">Try 3 questions without an account.</p>;
-  }
-  const profile = await getProfile(user.id);
-  if (profile && !profile.onboarded) redirect("/onboarding");
-  return null;
+  const profile = user && (await getProfile(user.id));
+  // No profile means the account was deleted on another device.
+  if (!profile) return <GuestChat />;
+  if (!profile.onboarded) redirect("/onboarding");
+  const { educationLevel, learningStyles } = profile;
+  return <NewChat accountPreferences={{ educationLevel, learningStyles }} />;
 }
