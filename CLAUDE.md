@@ -17,7 +17,7 @@ No test runner is set up yet.
 
 ## State of the repo
 
-The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects) and 3 (answer engine) are built.
+The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects), 3 (answer engine) and 4 (learning feed, with answer feedback) are built.
 
 - `src/lib/account.ts`: `getUser`, `requireUser`, `getProfile`, `savePreferences`. Every server action must check the user itself; `src/proxy.ts` only refreshes the session.
 - `src/lib/chats.ts`: reads and writes `chats` and `messages`. Level and styles are copied into a chat when it starts; the Adjust button changes only that copy. RLS lets users add only `user` messages.
@@ -25,11 +25,13 @@ The product is **Sage AI** (the repo and package are named `studyclearly`): a st
 - Answers are counted and saved through database functions that need the secret key (`src/lib/answers.ts`). `createAdminClient()` bypasses RLS, so check ownership before using it.
 - Refused questions must never reach a chat model, including as history. One exception: with Gemini, the answer is written while the question is screened, because the same models do both jobs. It must stay hidden until the screening passes, and be dropped if screening fails. Anything a guest's browser sends, including earlier answers, is untrusted.
 - A chat answers only questions about its chosen subject; General answers any. `SUBJECT_SCOPES` in `settings.ts` says what each subject covers. The model first sorts the question on a hidden `[[SUBJECT: ...]]` line, which `Reply` in `answer.ts` removes and enforces.
+- `/chats` lists, searches (`search_chats()`), renames and deletes past chats, ordered by `last_used_at`, which a trigger updates on each question. "Was this usable?" marks go in `answer_feedback`; the team reads totals from the `answer_metrics` view in the Supabase dashboard, which website users cannot query.
 - Guest chats are deliberately not saved: they live in `src/app/guest-chat.tsx` state, with level and styles in `localStorage`.
 - Categories are listed in `src/lib/categories.ts`. The ids are stored with chats, so never rename one.
 - The approved trusted links are in `src/lib/trusted-links.ts`. Ask before adding or changing one.
 - All Supabase access is on the server, through `createClient()` in `src/lib/supabase/server.ts`.
 - Schema changes go in new files in `supabase/migrations`, with RLS on every table. Supabase grants new tables and functions to `anon` and `authenticated` by default, so revoke first and grant only what is needed. User data should reference `auth.users` with `on delete cascade`, which is how `delete_account()` removes it.
+- Every button must show a response at once: the database is in eu-west-1, often 0.5 to 1 s away from learners. State set inside a `<form action>` stays hidden until the server replies, so use `useOptimistic` there, or `onSubmit` (see `src/app/chats/chat-actions.tsx`).
 - Pages stay mounted when hidden, so use `useId` for form field ids. `<form action>` resets radio buttons and checkboxes; see `src/app/settings/preferences-form.tsx`.
 
 **Before launch:** do not launch to students with `AI_PROVIDER=gemini` unless Google permits it in writing. The guest network limit trusts the `x-forwarded-for` header (`src/lib/guest.ts`), so check that the chosen host sets it itself. The team must review the draft `/privacy` page, and update it whenever stored data changes.

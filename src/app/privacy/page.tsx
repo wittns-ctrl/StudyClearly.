@@ -12,6 +12,9 @@ export default function PrivacyPage() {
         <li>Your email address. Your password is stored only in a scrambled (hashed) form.</li>
         <li>Your education level and learning styles, if you choose to give them.</li>
         <li>Your chats, and how many questions you ask each day.</li>
+        <li>
+          Whether you marked an answer as usable. The team sees only totals, never your chats.
+        </li>
       </Section>
       <Section title="What we store when you are a guest">
         <li>A random number in a cookie, used to count your 3 free questions.</li>
@@ -40,6 +43,7 @@ export default function PrivacyPage() {
       <Section title="Deleting your data">
         <li>
           Open Settings and choose Delete my account. This removes your account and all your chats.
+          You can also delete a single chat from My chats.
         </li>
       </Section>
     </main>

@@ -2,7 +2,7 @@
 
 import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
-import { getProfile, requireUser } from "@/lib/account";
+import { requireUser } from "@/lib/account";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string; email?: string; sent?: boolean };
@@ -67,11 +67,10 @@ export async function logIn(_state: AuthState, formData: FormData): Promise<Auth
   if (!email || !password) return { email, error: "Enter your email and password." };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { email, error: errorMessage(error) };
-
-  const profile = await getProfile(data.user.id);
-  redirect(profile?.onboarded ? "/" : "/onboarding");
+  // The home page sends accounts that have not finished onboarding there.
+  redirect("/");
 }
 
 export async function logOut() {

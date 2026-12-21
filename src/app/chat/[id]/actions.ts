@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireUser } from "@/lib/account";
 import { dailyLimitMessage } from "@/lib/answers";
-import { addQuestion, isUuid, saveChatPreferences } from "@/lib/chats";
+import { addQuestion, isUuid, saveChatPreferences, saveFeedback } from "@/lib/chats";
 import { toPreferences, type Preferences } from "@/lib/preferences";
 import { checkQuestion } from "@/lib/questions";
 
@@ -32,5 +32,17 @@ export async function adjustChat(chatId: string, input: Preferences): Promise<Re
     return { error: "Could not save your choices. Please try again." };
   }
   refresh();
+  return {};
+}
+
+/** Marks whether an answer was usable. Can be changed later. */
+export async function markAnswer(messageId: number, usable: boolean): Promise<Result> {
+  await requireUser();
+  if (!Number.isSafeInteger(messageId) || typeof usable !== "boolean") {
+    return { error: "Could not save your answer. Please try again." };
+  }
+  if (!(await saveFeedback(messageId, usable))) {
+    return { error: "Could not save your answer. Please try again." };
+  }
   return {};
 }
