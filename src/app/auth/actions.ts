@@ -15,7 +15,7 @@ function errorMessage(error: AuthError): string {
     case "invalid_credentials":
       return "The email or password is not correct.";
     case "email_not_confirmed":
-      return "Confirm your email first. If you can't find the link, sign up again to get a new one.";
+      return "Confirm your email first. If you can't find the link, choose Forgot your password to get a new one.";
     case "email_address_invalid":
     case "validation_failed":
       return "Enter a valid email address.";

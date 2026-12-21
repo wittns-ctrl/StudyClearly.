@@ -11,30 +11,30 @@ import {
 } from "@/components/ui/dialog";
 
 export function GuestLimitDialog({
-  open,
-  onOpenChange,
+  title,
+  onClose,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  /** Why the guest cannot continue. The dialog is closed when this is null. */
+  title: string | null;
+  onClose: () => void;
 }) {
-  const close = () => onOpenChange(false);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={title !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>You have used your 3 guest questions</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             Create a free account to keep asking, with 15 questions a day. Want unlimited questions?
             A Pro plan is coming soon.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
-          <Link href="/signup" onClick={close} className={buttonVariants({ size: "lg" })}>
+          <Link href="/signup" onClick={onClose} className={buttonVariants({ size: "lg" })}>
             Create a free account
           </Link>
           <Link
             href="/login"
-            onClick={close}
+            onClick={onClose}
             className={buttonVariants({ variant: "ghost", size: "lg" })}
           >
             Log in

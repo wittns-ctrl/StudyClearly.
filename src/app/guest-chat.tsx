@@ -1,47 +1,120 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { CategoryField } from "@/components/chat/category-field";
 import { GuestLimitDialog } from "@/components/chat/guest-limit-dialog";
-import { MessageList } from "@/components/chat/message-list";
+import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
 import { QuestionForm, type AskResult } from "@/components/chat/question-form";
 import { Notice } from "@/components/form-message";
+import { requestAnswer } from "@/lib/answer-stream";
 import type { CategoryId } from "@/lib/categories";
-import { askAsGuest } from "./actions";
+import type { Message } from "@/lib/chats";
+import type { QuickFixId } from "@/lib/quick-fixes";
 import { useGuestPreferences } from "./use-guest-preferences";
+
+type Failure = { message: string; retry: () => void };
 
 /** A guest's chat. It lives only on this page and is never saved. */
 export function GuestChat() {
   const [category, setCategory] = useState<CategoryId>("general");
   const [preferences, savePreferences] = useGuestPreferences();
-  const [questions, setQuestions] = useState<string[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [live, setLive] = useState<LiveAnswer | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [questionsLeft, setQuestionsLeft] = useState<number | null>(null);
-  const [limitOpen, setLimitOpen] = useState(false);
+  const [limitTitle, setLimitTitle] = useState<string | null>(null);
 
-  async function ask(question: string): Promise<AskResult> {
-    const result = await askAsGuest(question);
-    if ("error" in result) return result;
-    if ("limitReached" in result) {
-      setLimitOpen(true);
-      return { keep: true };
-    }
-    setQuestions((current) => [...current, question]);
-    setQuestionsLeft(result.questionsLeft);
-    return {};
+  /** Answers the last message of the history. Resolves once it is accepted or refused. */
+  function write(history: Message[], quickFix: QuickFixId | null): Promise<AskResult> {
+    const sourceId = history[history.length - 1].id;
+    const target = { sourceId, quickFix };
+    return new Promise((resolve) => {
+      let accepted = false;
+      requestAnswer(
+        {
+          guest: true,
+          category,
+          preferences,
+          quickFix,
+          history: history.map((item) => ({
+            role: item.role,
+            content: item.content,
+            quickFix: item.quickFix,
+          })),
+        },
+        {
+          start: (left) => {
+            accepted = true;
+            setFailure(null);
+            if (!quickFix) {
+              setMessages(history);
+              setQuestionsLeft(left);
+            }
+            setLive({ ...target, text: "" });
+            resolve({});
+          },
+          text: (text) => setLive({ ...target, text }),
+        },
+      ).then((outcome) => {
+        setLive(null);
+        if (outcome.ok) {
+          const { content, links } = outcome;
+          setMessages((current) => [
+            ...current,
+            { id: current.length, role: "assistant", content, links, ...target },
+          ]);
+        } else if (outcome.code === "limit") {
+          setLimitTitle(outcome.message);
+          resolve({ keep: true });
+        } else if (accepted || quickFix) {
+          setFailure({
+            message: outcome.message,
+            retry: () => void write(history, quickFix),
+          });
+          resolve({});
+        } else {
+          resolve({ error: outcome.message });
+        }
+      });
+    });
+  }
+
+  function ask(content: string) {
+    const question: Message = {
+      id: messages.length,
+      role: "user",
+      content,
+      sourceId: null,
+      quickFix: null,
+      links: [],
+    };
+    return write([...messages, question], null);
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm">Try 3 questions without an account. Guest chats are not saved.</p>
+      <p className="text-sm">
+        Try 3 questions without an account. Guest chats are not saved.{" "}
+        <Link href="/privacy" className="inline-block py-1 underline underline-offset-4">
+          Privacy
+        </Link>
+      </p>
       <CategoryField value={category} onChange={setCategory} />
-      {questions.length > 0 && (
+      {messages.length > 0 && (
         <MessageList
-          messages={questions.map((content, id) => ({ id, role: "user" as const, content }))}
+          messages={messages}
+          live={live}
+          failure={failure && { message: failure.message, onRetry: failure.retry }}
+          onQuickFix={(sourceId, quickFix) =>
+            void write(messages.slice(0, sourceId + 1), quickFix)
+          }
         />
       )}
-      {questionsLeft !== null && <Notice>{leftMessage(questionsLeft)}</Notice>}
+      {questionsLeft !== null && !live && !failure && <Notice>{leftMessage(questionsLeft)}</Notice>}
       <QuestionForm
+        disabled={live !== null}
         onAsk={ask}
         adjustButton={
           <AdjustButton
@@ -54,7 +127,7 @@ export function GuestChat() {
           />
         }
       />
-      <GuestLimitDialog open={limitOpen} onOpenChange={setLimitOpen} />
+      <GuestLimitDialog title={limitTitle} onClose={() => setLimitTitle(null)} />
     </div>
   );
 }

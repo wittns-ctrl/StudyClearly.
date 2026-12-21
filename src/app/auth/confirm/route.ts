@@ -25,7 +25,11 @@ export async function GET(request: NextRequest) {
   }
 
   if (!confirmed) {
-    redirect(type === "recovery" ? "/forgot-password?notice=link" : "/login?notice=link");
+    if (type === "recovery") redirect("/forgot-password?notice=link");
+    // The link may have been opened twice, after the first time worked.
+    const { data } = await supabase.auth.getClaims();
+    // A reset link also confirms the email, so it gets a stuck account going again.
+    redirect(data ? "/" : "/forgot-password?notice=confirm");
   }
   // The home page sends new accounts on to onboarding.
   redirect(type === "recovery" ? "/reset-password" : "/");

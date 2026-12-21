@@ -2,7 +2,7 @@
 
 Sage AI is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
 
-> **Status:** early development. Accounts, onboarding, settings, the 3-question guest limit, subjects and saved chats are built. There is no AI yet, so questions get a placeholder reply. Other features below are still planned.
+> **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini or Mistral writes the answers, with quick fixes and trusted links. Other features below are still planned.
 
 ## Planned for version 1
 
@@ -34,10 +34,10 @@ Quick fixes do not count towards the limit. The Pro price is not decided yet.
 | App                    | Next.js, React, TypeScript, Tailwind CSS |
 | Components             | shadcn/ui                                |
 | Auth, database, search | Supabase (Postgres)                      |
-| AI                     | Mistral, called only from server routes  |
+| AI                     | Mistral or Gemini, from the server only  |
 | Payments               | Flutterwave                              |
 
-Supabase Auth, Postgres and shadcn/ui are in use. Mistral and Flutterwave are chosen but not integrated yet. The interface is designed mobile-first, for screens from 360 px wide and slow connections.
+Flutterwave is chosen but not integrated yet. The interface is designed mobile-first, for screens from 360 px wide and slow connections.
 
 ## Getting started
 
@@ -48,6 +48,15 @@ You need Node.js, npm and a Supabase project.
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=...
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
+   # Server only. Never share these or give them a NEXT_PUBLIC_ name.
+   SUPABASE_SECRET_KEY=...
+   # "gemini" or "mistral" (the default). Only the chosen one needs a key.
+   # Google's terms do not allow Gemini on a site under-18s are likely to use.
+   AI_PROVIDER=gemini
+   GEMINI_API_KEY=...
+   MISTRAL_API_KEY=...
+   # Any long random text, for example from: openssl rand -hex 32
+   GUEST_HASH_SECRET=...
    # The site's public address. Optional locally; required when deployed.
    NEXT_PUBLIC_SITE_URL=http://localhost:3000
    ```

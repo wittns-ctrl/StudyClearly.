@@ -1,0 +1,56 @@
+import type { Metadata } from "next";
+import { PROVIDER } from "@/lib/ai/settings";
+
+export const metadata: Metadata = { title: "Privacy" };
+
+// Draft: the team must review this before launch.
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
+      <h1 className="text-2xl font-semibold">Privacy</h1>
+      <Section title="What we store when you have an account">
+        <li>Your email address. Your password is stored only in a scrambled (hashed) form.</li>
+        <li>Your education level and learning styles, if you choose to give them.</li>
+        <li>Your chats, and how many questions you ask each day.</li>
+      </Section>
+      <Section title="What we store when you are a guest">
+        <li>A random number in a cookie, used to count your 3 free questions.</li>
+        <li>
+          A scrambled code made from your network (IP) address, used to stop misuse. It cannot be
+          read as an address, and we delete it after a day.
+        </li>
+        <li>Guest chats are not saved. Your level and style choices stay in your browser.</li>
+      </Section>
+      <Section title="Who else handles your questions">
+        <li>
+          {PROVIDER === "gemini" ? "Google Gemini" : "Mistral AI"} writes the answers and checks
+          questions for safety. We send it your question, the recent messages in that chat, and your
+          level and learning styles. We do not send your email address. Do not put private details
+          in your questions.
+        </li>
+        {PROVIDER === "gemini" && (
+          <li>
+            Google may use these questions and answers to improve its products, and people at Google
+            may read them.
+          </li>
+        )}
+        <li>Supabase stores accounts and chats for us.</li>
+        <li>We never sell your data.</li>
+      </Section>
+      <Section title="Deleting your data">
+        <li>
+          Open Settings and choose Delete my account. This removes your account and all your chats.
+        </li>
+      </Section>
+    </main>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="font-semibold">{title}</h2>
+      <ul className="list-disc space-y-1 pl-6">{children}</ul>
+    </section>
+  );
+}

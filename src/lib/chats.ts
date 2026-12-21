@@ -1,9 +1,18 @@
 import "server-only";
 import type { CategoryId } from "@/lib/categories";
 import type { Preferences } from "@/lib/preferences";
+import type { QuickFixId } from "@/lib/quick-fixes";
 import { createClient } from "@/lib/supabase/server";
 
-export type Message = { id: number; role: "user" | "assistant"; content: string };
+export type Message = {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  /** For answers: the question answered, or the answer a quick fix rewrote. */
+  sourceId: number | null;
+  quickFix: QuickFixId | null;
+  links: string[];
+};
 export type Chat = { id: string; category: string; preferences: Preferences; messages: Message[] };
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -24,7 +33,11 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       .select("category, education_level, learning_styles")
       .eq("id", chatId)
       .maybeSingle(),
-    supabase.from("messages").select("id, role, content").eq("chat_id", chatId).order("id"),
+    supabase
+      .from("messages")
+      .select("id, role, content, source_id, quick_fix, links")
+      .eq("chat_id", chatId)
+      .order("id"),
   ]);
   const error = chat.error ?? messages.error;
   if (error) throw new Error("Could not load the chat", { cause: error });
@@ -36,7 +49,14 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       educationLevel: chat.data.education_level,
       learningStyles: chat.data.learning_styles,
     },
-    messages: messages.data ?? [],
+    messages: (messages.data ?? []).map((message) => ({
+      id: message.id,
+      role: message.role,
+      content: message.content,
+      sourceId: message.source_id,
+      quickFix: message.quick_fix,
+      links: message.links,
+    })),
   };
 }
 

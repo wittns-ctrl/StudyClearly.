@@ -14,11 +14,14 @@ export function QuestionForm({
   onAsk,
   adjustButton,
   pinned = false,
+  disabled = false,
 }: {
   onAsk: (question: string) => Promise<AskResult>;
   adjustButton: React.ReactNode;
   /** Keeps the form at the bottom of the screen. */
   pinned?: boolean;
+  /** Stops new questions while an answer is being written. */
+  disabled?: boolean;
 }) {
   const id = useId();
   const [text, setText] = useState("");
@@ -58,7 +61,7 @@ export function QuestionForm({
       <FormError>{error}</FormError>
       <div className="flex gap-2">
         {adjustButton}
-        <SubmitButton className="flex-1" disabled={!text.trim()}>
+        <SubmitButton className="flex-1" disabled={disabled || !text.trim()}>
           Ask
         </SubmitButton>
       </div>
