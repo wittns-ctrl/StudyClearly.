@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useOptimistic, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { CategoryField } from "@/components/chat/category-field";
+import { PendingQuestion } from "@/components/chat/message-list";
 import { QuestionForm, type AskResult } from "@/components/chat/question-form";
 import type { CategoryId } from "@/lib/categories";
 import type { Preferences } from "@/lib/preferences";
@@ -15,10 +16,17 @@ export function NewChat({ accountPreferences }: { accountPreferences: Preference
   const [category, setCategory] = useState<CategoryId>("general");
   const [adjusted, setAdjusted] = useState<Preferences | null>(null);
   const preferences = adjusted ?? accountPreferences;
+  // Shown while the chat is created, then kept until the chat page opens.
+  const [sent, setSent] = useState<string | null>(null);
+  const [pending, showPending] = useOptimistic(sent);
+  // This page stays mounted but hidden after opening the chat. Clear it then.
+  useEffect(() => () => setSent(null), []);
 
   async function ask(question: string): Promise<AskResult> {
+    showPending(question);
     const result = await startChat({ question, category, preferences });
     if ("error" in result) return result;
+    setSent(question);
     // This page stays mounted, so clear it for the next new chat.
     setCategory("general");
     setAdjusted(null);
@@ -29,6 +37,11 @@ export function NewChat({ accountPreferences }: { accountPreferences: Preference
   return (
     <div className="flex flex-col gap-6">
       <CategoryField value={category} onChange={setCategory} />
+      {pending && (
+        <div className="flex flex-col gap-5">
+          <PendingQuestion question={pending} />
+        </div>
+      )}
       <QuestionForm
         onAsk={ask}
         adjustButton={

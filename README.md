@@ -2,7 +2,7 @@
 
 Sage AI is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
 
-> **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini or Mistral writes the answers, with quick fixes and trusted links. Other features below are still planned.
+> **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini or Mistral writes the answers, with quick fixes and trusted links. Past chats can be searched, reopened, renamed and deleted, and answers marked as usable. Other features below are still planned.
 
 ## Planned for version 1
 

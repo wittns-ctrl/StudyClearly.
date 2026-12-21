@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useOptimistic, useRef, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
 import { QuestionForm } from "@/components/chat/question-form";
@@ -11,7 +11,7 @@ import { requestAnswer } from "@/lib/answer-stream";
 import { findCategory } from "@/lib/categories";
 import type { Chat } from "@/lib/chats";
 import type { QuickFixId } from "@/lib/quick-fixes";
-import { adjustChat, askInChat } from "./actions";
+import { adjustChat, askInChat, markAnswer } from "./actions";
 
 const BUSY_WAIT_MS = 3_000;
 
@@ -22,6 +22,8 @@ export function ChatView({ chat }: { chat: Chat }) {
   const [writing, setWriting] = useState<LiveAnswer | null>(null);
   const [failure, setFailure] = useState<(Target & { message: string }) | null>(null);
   const startedFor = useRef<number | null>(null);
+  // Shown while the question is saved; the saved one replaces it.
+  const [pendingQuestion, showPendingQuestion] = useOptimistic<string | null>(null);
 
   // The finished text stays on screen until the saved answer has loaded.
   const isSaved = (target: Target) =>
@@ -82,11 +84,16 @@ export function ChatView({ chat }: { chat: Chat }) {
         live={live}
         failure={failure && { message: failure.message, onRetry: () => write(failure) }}
         onQuickFix={(sourceId, quickFix) => write({ sourceId, quickFix })}
+        feedback={{ values: chat.feedback, onMark: markAnswer }}
+        pendingQuestion={pendingQuestion}
       />
       <QuestionForm
         pinned
         disabled={live !== null}
-        onAsk={(question) => askInChat(chat.id, question)}
+        onAsk={(question) => {
+          showPendingQuestion(question);
+          return askInChat(chat.id, question);
+        }}
         adjustButton={
           <AdjustButton
             preferences={chat.preferences}

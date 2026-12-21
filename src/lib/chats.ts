@@ -2,6 +2,7 @@ import "server-only";
 import type { CategoryId } from "@/lib/categories";
 import type { Preferences } from "@/lib/preferences";
 import type { QuickFixId } from "@/lib/quick-fixes";
+export { MAX_TITLE_LENGTH } from "@/lib/chat-limits";
 import { createClient } from "@/lib/supabase/server";
 
 export type Message = {
@@ -13,7 +14,24 @@ export type Message = {
   quickFix: QuickFixId | null;
   links: string[];
 };
-export type Chat = { id: string; category: string; preferences: Preferences; messages: Message[] };
+export type Chat = {
+  id: string;
+  category: string;
+  preferences: Preferences;
+  messages: Message[];
+  /** Whether each marked answer was usable, by message id. */
+  feedback: Record<number, boolean>;
+};
+
+/** A row in the list of past chats. */
+export type ChatSummary = {
+  id: string;
+  title: string;
+  category: string;
+  lastUsedAt: string;
+  /** The matching text, for search results. */
+  snippet?: string;
+};
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -27,7 +45,7 @@ export function isUuid(value: unknown): value is string {
 export async function getChat(chatId: string): Promise<Chat | null> {
   if (!isUuid(chatId)) return null;
   const supabase = await createClient();
-  const [chat, messages] = await Promise.all([
+  const [chat, messages, feedback] = await Promise.all([
     supabase
       .from("chats")
       .select("category, education_level, learning_styles")
@@ -38,8 +56,12 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       .select("id, role, content, source_id, quick_fix, links")
       .eq("chat_id", chatId)
       .order("id"),
+    supabase
+      .from("answer_feedback")
+      .select("message_id, usable, messages!inner(chat_id)")
+      .eq("messages.chat_id", chatId),
   ]);
-  const error = chat.error ?? messages.error;
+  const error = chat.error ?? messages.error ?? feedback.error;
   if (error) throw new Error("Could not load the chat", { cause: error });
   if (!chat.data) return null;
   return {
@@ -57,7 +79,80 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       quickFix: message.quick_fix,
       links: message.links,
     })),
+    feedback: Object.fromEntries(
+      (feedback.data ?? []).map(({ message_id, usable }) => [message_id, usable]),
+    ),
   };
+}
+
+/** The user's chats, most recently used first. One extra is read to tell if there are more. */
+export async function listChats(limit: number): Promise<ChatSummary[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("chats")
+    .select("id, title, category, last_used_at")
+    .order("last_used_at", { ascending: false })
+    .order("id")
+    .limit(limit);
+  if (error) throw new Error("Could not load chats", { cause: error });
+  return data.map(({ id, title, category, last_used_at }) => ({
+    id,
+    title,
+    category,
+    lastUsedAt: last_used_at,
+  }));
+}
+
+/** Chats whose title or messages contain the text, ignoring capitals. */
+export async function searchChats(query: string, limit: number): Promise<ChatSummary[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("search_chats", { p_query: query, p_limit: limit });
+  if (error) throw new Error("Could not search chats", { cause: error });
+  const rows: {
+    id: string;
+    title: string;
+    category: string;
+    last_used_at: string;
+    snippet: string | null;
+  }[] = data;
+  return rows.map(({ id, title, category, last_used_at, snippet }) => ({
+    id,
+    title,
+    category,
+    lastUsedAt: last_used_at,
+    snippet: snippet ?? undefined,
+  }));
+}
+
+export async function renameChat(chatId: string, title: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("chats")
+    .update({ title })
+    .eq("id", chatId)
+    .select("id")
+    .single();
+  if (error) console.error("Could not rename chat:", error.message);
+  return !error;
+}
+
+/** Deletes a chat with its messages and feedback. */
+export async function deleteChat(chatId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("chats").delete().eq("id", chatId).select("id").single();
+  if (error) console.error("Could not delete chat:", error.message);
+  return !error;
+}
+
+/** Marks whether an answer was usable. The database allows only the user's own answers. */
+export async function saveFeedback(messageId: number, usable: boolean): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_answer_feedback", {
+    p_message_id: messageId,
+    p_usable: usable,
+  });
+  if (error) console.error("Could not save feedback:", error.message);
+  return !error;
 }
 
 /** Creates a chat with its first question. Returns its id, or null on failure. */

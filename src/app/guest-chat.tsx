@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useOptimistic, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { CategoryField } from "@/components/chat/category-field";
 import { GuestLimitDialog } from "@/components/chat/guest-limit-dialog";
@@ -25,6 +25,8 @@ export function GuestChat() {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [questionsLeft, setQuestionsLeft] = useState<number | null>(null);
   const [limitTitle, setLimitTitle] = useState<string | null>(null);
+  // Shown until the server accepts the question.
+  const [pendingQuestion, showPendingQuestion] = useOptimistic<string | null>(null);
 
   /** Answers the last message of the history. Resolves once it is accepted or refused. */
   function write(history: Message[], quickFix: QuickFixId | null): Promise<AskResult> {
@@ -90,6 +92,7 @@ export function GuestChat() {
       quickFix: null,
       links: [],
     };
+    showPendingQuestion(content);
     return write([...messages, question], null);
   }
 
@@ -102,14 +105,13 @@ export function GuestChat() {
         </Link>
       </p>
       <CategoryField value={category} onChange={setCategory} />
-      {messages.length > 0 && (
+      {(messages.length > 0 || pendingQuestion) && (
         <MessageList
           messages={messages}
           live={live}
+          pendingQuestion={pendingQuestion}
           failure={failure && { message: failure.message, onRetry: failure.retry }}
-          onQuickFix={(sourceId, quickFix) =>
-            void write(messages.slice(0, sourceId + 1), quickFix)
-          }
+          onQuickFix={(sourceId, quickFix) => void write(messages.slice(0, sourceId + 1), quickFix)}
         />
       )}
       {questionsLeft !== null && !live && !failure && <Notice>{leftMessage(questionsLeft)}</Notice>}
