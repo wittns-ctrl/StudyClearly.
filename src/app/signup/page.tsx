@@ -13,7 +13,7 @@ export default function SignUpPage() {
         action={signUp}
         submitLabel="Sign up"
         password={{ label: "Password", isNew: true }}
-        sentMessage="Open the link we sent to finish creating your account. No email? You may already have an account."
+        sentMessage="Open the link in the newest email to finish creating your account. Signed up with this address before? Your first password still applies. If you have forgotten it, go to Log in and choose Forgot your password."
       />
       <p className="text-sm">
         Already have an account?{" "}
@@ -21,6 +21,9 @@ export default function SignUpPage() {
           Log in
         </Link>
       </p>
+      <Link href="/privacy" className="py-2 text-sm underline underline-offset-4">
+        How we handle your data
+      </Link>
     </AuthCard>
   );
 }

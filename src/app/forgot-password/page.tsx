@@ -10,14 +10,17 @@ export const metadata: Metadata = { title: "Reset password" };
 
 export default function ForgotPasswordPage({ searchParams }: PageProps<"/forgot-password">) {
   return (
-    <AuthCard title="Reset your password" description="We will email you a link to choose a new one.">
+    <AuthCard
+      title="Get a new link"
+      description="We will email you a link to choose a new password."
+    >
       <Suspense fallback={null}>
         <LinkNotice searchParams={searchParams} />
       </Suspense>
       <AuthForm
         action={requestPasswordReset}
-        submitLabel="Send reset link"
-        sentMessage="If this address has an account, a reset link is on its way. Open it on this device."
+        submitLabel="Send link"
+        sentMessage="If this address has an account, a link is on its way. Open the newest email, in this browser."
       />
       <Link href="/login" className="py-2 text-sm underline underline-offset-4">
         Back to log in
@@ -28,6 +31,15 @@ export default function ForgotPasswordPage({ searchParams }: PageProps<"/forgot-
 
 async function LinkNotice({ searchParams }: Pick<PageProps<"/forgot-password">, "searchParams">) {
   const { notice } = await searchParams;
+  if (notice === "confirm") {
+    return (
+      <Notice>
+        That confirmation link no longer works. Only the link in the newest email works, and only
+        once. Enter your email to get a new link. It confirms your email and lets you choose your
+        password.
+      </Notice>
+    );
+  }
   if (notice !== "link") return null;
   return (
     <Notice>

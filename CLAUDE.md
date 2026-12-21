@@ -17,25 +17,35 @@ No test runner is set up yet.
 
 ## State of the repo
 
-The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding) and 2 (chat and subjects) are built. Questions get a placeholder reply, which is never saved, until the answer engine (Unit 3) exists.
+The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects) and 3 (answer engine) are built.
 
 - `src/lib/account.ts`: `getUser`, `requireUser`, `getProfile`, `savePreferences`. Every server action must check the user itself; `src/proxy.ts` only refreshes the session.
-- `src/lib/chats.ts`: reads and writes `chats` and `messages`. Level and styles are copied into a chat when it starts; the Adjust button changes only that copy. RLS lets users add only `user` messages, so Unit 3 needs a server-side way to save answers.
+- `src/lib/chats.ts`: reads and writes `chats` and `messages`. Level and styles are copied into a chat when it starts; the Adjust button changes only that copy. RLS lets users add only `user` messages.
+- `src/app/api/answer/route.ts` writes and streams every answer. `src/lib/ai/settings.ts` holds the models, limits, routing rules and prompts; `AI_PROVIDER` picks the provider: `src/lib/ai/gemini.ts` and `src/lib/ai/mistral.ts` each hold one provider's API, on top of `provider.ts`. `race.ts` starts a second attempt beside a slow one, for screening and for answers.
+- Answers are counted and saved through database functions that need the secret key (`src/lib/answers.ts`). `createAdminClient()` bypasses RLS, so check ownership before using it.
+- Refused questions must never reach a chat model, including as history. One exception: with Gemini, the answer is written while the question is screened, because the same models do both jobs. It must stay hidden until the screening passes, and be dropped if screening fails. Anything a guest's browser sends, including earlier answers, is untrusted.
+- A chat answers only questions about its chosen subject; General answers any. `SUBJECT_SCOPES` in `settings.ts` says what each subject covers. The model first sorts the question on a hidden `[[SUBJECT: ...]]` line, which `Reply` in `answer.ts` removes and enforces.
 - Guest chats are deliberately not saved: they live in `src/app/guest-chat.tsx` state, with level and styles in `localStorage`.
 - Categories are listed in `src/lib/categories.ts`. The ids are stored with chats, so never rename one.
+- The approved trusted links are in `src/lib/trusted-links.ts`. Ask before adding or changing one.
 - All Supabase access is on the server, through `createClient()` in `src/lib/supabase/server.ts`.
 - Schema changes go in new files in `supabase/migrations`, with RLS on every table. Supabase grants new tables and functions to `anon` and `authenticated` by default, so revoke first and grant only what is needed. User data should reference `auth.users` with `on delete cascade`, which is how `delete_account()` removes it.
 - Pages stay mounted when hidden, so use `useId` for form field ids. `<form action>` resets radio buttons and checkboxes; see `src/app/settings/preferences-form.tsx`.
 
-**Before Unit 3 goes live**, guest questions need two more server-side daily limits, because clearing cookies resets the 3-question limit: one per network (about 30, storing only a keyed hash of the IP address, deleted after a day) and one for all guests combined. The hashed IP address must be mentioned in the privacy notice.
+**Before launch:** do not launch to students with `AI_PROVIDER=gemini` unless Google permits it in writing. The guest network limit trusts the `x-forwarded-for` header (`src/lib/guest.ts`), so check that the chosen host sets it itself. The team must review the draft `/privacy` page, and update it whenever stored data changes.
 
 ## Stack
 
-These choices are confirmed. Mistral and Flutterwave are not integrated yet.
+These choices are confirmed. Flutterwave is not integrated yet.
 
 - **App:** Next.js, with shadcn/ui for components.
 - **Backend:** Supabase for auth, Postgres and search (including searching past chats).
-- **AI:** Mistral, called only from server routes. The browser never calls Mistral or sees its key.
+- **AI:** Google Gemini or Mistral, chosen with `AI_PROVIDER` (default: Mistral) and called only from server routes. The browser never calls them or sees their keys.
+  - Gemini, in use locally: `gemini-3.5-flash-lite` for everything (backup: `gemini-3.1-flash-lite`), including screening user input (Gemini has no moderation service). `gemini-3.8-flash` is stronger for complex answers but was overloaded on the free tier in December 2026. Google's terms forbid it in a service that under-18s are likely to use.
+  - `mistral-small-2603`: normal chat.
+  - `mistral-large-2512`: complex answers, plans and code. Mistral retires it on 2027-04-30 (replacement: Mistral Large 4), so keep model names in one settings file.
+  - `mistral-moderation-2603`: screens user input before it reaches a chat model.
+  - The free plan allows about 1 request per second per model. Handle 429 errors with a friendly message asking the user to retry; never show the raw error.
 - **Payments:** Flutterwave.
 
 Never commit `.env` files. `.gitignore` already excludes `.env*`; do not force-add them.
@@ -66,4 +76,4 @@ Constraints that cut across features:
 
 Build order: accounts and onboarding → chat and subjects → answer engine → learning feed (with feedback and metrics alongside) → code canvas → freemium and payments. File upload and diagrams are version 1.1.
 
-Still undecided: Pro price, trusted link lists, exact Mistral models and limits. Ask rather than assume.
+Still undecided: Pro price. Ask rather than assume.

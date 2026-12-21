@@ -36,13 +36,5 @@ async function LinkNotice({ searchParams }: Pick<PageProps<"/login">, "searchPar
   if (notice === "confirmed") {
     return <Notice>Thanks for opening the link. Log in to continue.</Notice>;
   }
-  if (notice === "link") {
-    return (
-      <Notice>
-        That link has expired or was already used. Try logging in, or sign up again to get a new
-        link.
-      </Notice>
-    );
-  }
   return null;
 }
