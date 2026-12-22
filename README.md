@@ -2,9 +2,9 @@
 
 Sage AI is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
 
-> **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini or Mistral writes the answers, with quick fixes and trusted links. Past chats can be searched, reopened, renamed and deleted, and answers marked as usable. Code from answers opens in a code canvas that runs Python, JavaScript and HTML/CSS in the browser, with "Explain my error". Other features below are still planned.
+> **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini or Mistral writes the answers, with quick fixes and trusted links. Past chats can be searched, reopened, renamed and deleted, and answers marked as usable. Code from answers opens in a code canvas that runs Python, JavaScript and HTML/CSS in the browser, with "Explain my error". Answers can include graphs of functions, flowcharts, mind maps and timelines. Plus and Pro plans are paid by card through Flutterwave. File upload is next.
 
-## Planned for version 1
+## Features
 
 - **Answers that fit the learner:** an optional education level and one or two learning styles (step by step, with examples, short summary, everyday comparisons), adjustable for a single chat.
 - **All subjects:** Mathematics; Sciences; Languages; Humanities and History; Computer Science and Programming; plus a General mode.
@@ -14,8 +14,8 @@ Sage AI is a study website that shapes AI answers to each learner's level and le
 - **Learning feed:** past chats that can be searched, reopened, renamed or deleted.
 - **Code canvas:** write and run Python, JavaScript and HTML/CSS in the browser.
 - **Feedback:** learners mark whether each answer was usable.
-
-File upload and diagrams are planned for version 1.1.
+- **Diagrams and graphs:** graphs of functions, flowcharts, mind maps and timelines, drawn in the browser.
+- **File upload:** ask about a photo, PDF or Word file (in progress).
 
 ### Plans
 
