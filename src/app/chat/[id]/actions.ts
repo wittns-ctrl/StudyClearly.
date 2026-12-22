@@ -2,20 +2,20 @@
 
 import { refresh } from "next/cache";
 import { requireUser } from "@/lib/account";
-import { dailyLimitMessage } from "@/lib/answers";
+import { dailyLimit } from "@/lib/answers";
 import { addCodeError, addQuestion, isUuid, saveChatPreferences, saveFeedback } from "@/lib/chats";
 import { toPreferences, type Preferences } from "@/lib/preferences";
 import { formatCodeError, type CodeError } from "@/lib/code-errors";
 import { checkQuestion } from "@/lib/questions";
 
-type Result = { error?: string };
+type Result = { error?: string; upgrade?: boolean };
 
 export async function askInChat(chatId: string, input: string): Promise<Result> {
   const user = await requireUser();
   const checked = checkQuestion(input);
   if ("error" in checked) return checked;
-  const limitMessage = await dailyLimitMessage(user.id);
-  if (limitMessage) return { error: limitMessage };
+  const limit = await dailyLimit(user.id);
+  if (limit) return limit;
 
   if (!isUuid(chatId) || !(await addQuestion(chatId, checked.question))) {
     return { error: "Could not send your question. Please try again." };

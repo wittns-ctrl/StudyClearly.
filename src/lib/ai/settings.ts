@@ -2,6 +2,7 @@ import "server-only";
 import type { CategoryId } from "@/lib/categories";
 import type { EducationLevel, LearningStyle } from "@/lib/preferences";
 import type { QuickFixId } from "@/lib/quick-fixes";
+import { QUICK_FIXES_PER_DAY } from "@/lib/plans";
 
 // Everything the team may want to tune: models, limits, routing and prompts.
 
@@ -43,11 +44,10 @@ export const MODELS = PROVIDER_MODELS[PROVIDER];
  */
 export const SCREEN_WHILE_ANSWERING = PROVIDER === "gemini";
 
+// Questions per day for each plan are in src/lib/plans.ts.
 export const LIMITS = {
-  /** Free account, per day. */
-  questionsPerDay: 15,
-  /** Free account, per day: all four quick fixes on every question. */
-  quickFixesPerDay: 60,
+  /** Per account, per day, on every plan: all four quick fixes on every question. */
+  quickFixesPerDay: QUICK_FIXES_PER_DAY,
   /** Per guest, in total. The interface text mentions this number too. */
   guestQuestions: 3,
   /** Guest questions and quick fixes per network, per day. */

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FormError } from "@/components/form-message";
 import { CATEGORIES } from "@/lib/categories";
 import { ChatActions } from "./chat-actions";
-import { LocalDate } from "./local-date";
+import { LocalDate } from "@/components/local-date";
 
 export type ChatRowData = {
   id: string;

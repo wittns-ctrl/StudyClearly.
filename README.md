@@ -19,13 +19,14 @@ File upload and diagrams are planned for version 1.1.
 
 ### Plans
 
-| Plan  | Questions  |
-| ----- | ---------- |
-| Guest | 3 in total |
-| Free  | 15 a day   |
-| Pro   | Unlimited  |
+| Plan  | Price      | Questions                       |
+| ----- | ---------- | ------------------------------- |
+| Guest | Free       | 3 in total                      |
+| Free  | $0         | 15 a day                        |
+| Plus  | $3 a month | 50 a day                        |
+| Pro   | $5 a month | Unlimited (fair use: 100 a day) |
 
-Quick fixes do not count towards the limit. The Pro price is not decided yet.
+Quick fixes and Explain my error do not count towards the limit; every plan gets 60 of them a day. Paid plans are paid by card in US dollars through Flutterwave and renew monthly until cancelled.
 
 ## Stack
 
@@ -37,7 +38,7 @@ Quick fixes do not count towards the limit. The Pro price is not decided yet.
 | AI                     | Mistral or Gemini, from the server only  |
 | Payments               | Flutterwave                              |
 
-Flutterwave is chosen but not integrated yet. The interface is designed mobile-first, for screens from 360 px wide and slow connections.
+The interface is designed mobile-first, for screens from 360 px wide and slow connections.
 
 ## Getting started
 
@@ -59,6 +60,13 @@ You need Node.js, npm and a Supabase project.
    GUEST_HASH_SECRET=...
    # The site's public address. Optional locally; required when deployed.
    NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   # Payments (optional locally; without them the Plans page says paid plans are coming soon).
+   # From Flutterwave's dashboard, Settings > API keys and Webhooks. Server only.
+   FLUTTERWAVE_SECRET_KEY=...
+   FLUTTERWAVE_WEBHOOK_HASH=...
+   # Printed by: node --env-file=.env.local scripts/create-flutterwave-plans.mjs
+   FLUTTERWAVE_PLUS_PLAN_ID=...
+   FLUTTERWAVE_PRO_PLAN_ID=...
    ```
 
 2. Apply the migrations in `supabase/migrations` to your project:
@@ -78,18 +86,18 @@ npm install
 npm run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000). 
+Then open [http://localhost:3000](http://localhost:3000).
 
 ### Auth emails
 
 Supabase's built-in email is only for testing: it has a very low sending limit. Connect an SMTP provider in the dashboard before inviting testers. Then paste `supabase/templates/confirm-signup.html` and `reset-password.html` into the matching email templates, so the links work on any device. With the default templates, a reset link works only in the browser that asked for it.
 
-| Command            | Purpose                                                      |
-| ------------------ | ------------------------------------------------------------ |
-| `npm run dev`      | Start the development server                                 |
-| `npm run build`    | Build for production                                         |
-| `npm start`        | Serve the production build                                   |
-| `npm run lint`     | Run ESLint                                                   |
+| Command            | Purpose                                                       |
+| ------------------ | ------------------------------------------------------------- |
+| `npm run dev`      | Start the development server                                  |
+| `npm run build`    | Build for production                                          |
+| `npm start`        | Serve the production build                                    |
+| `npm run lint`     | Run ESLint                                                    |
 | `npx tsc --noEmit` | Check types (run `npm run dev` or `npm run build` once first) |
 
 Keep secrets in `.env.local`, and never commit `.env` files.

@@ -1,14 +1,15 @@
 import "server-only";
 import { LIMITS } from "@/lib/ai/settings";
+import { PLANS, questionLimitMessage, type PlanId } from "@/lib/plans";
 import type { Answer } from "@/lib/ai/answer";
 import type { QuickFixId } from "@/lib/quick-fixes";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getPlan } from "@/lib/subscriptions";
 import { createClient } from "@/lib/supabase/server";
 
 // Reserving, counting and saving answers. The database functions behind these
 // can be called only with the secret key; see 20261222090000_create_answers.sql.
 
-export const QUESTION_LIMIT_MESSAGE = `You have used your ${LIMITS.questionsPerDay} questions for today. You get new ones at midnight UTC.`;
 export const QUICK_FIX_LIMIT_MESSAGE =
   "You have used all your quick fixes for today. You can still ask questions.";
 
@@ -21,26 +22,40 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
   return data as T;
 }
 
-/** A message when a user has no questions left today. Lets them keep their text. */
-export async function dailyLimitMessage(userId: string): Promise<string | null> {
+export type LimitReached = {
+  error: string;
+  /** True when a bigger plan would help. */ upgrade: boolean;
+};
+
+/** Set when a user has no questions left today on their plan. Lets them keep their text. */
+export async function dailyLimit(userId: string): Promise<LimitReached | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("daily_usage")
-    .select("questions")
-    .eq("user_id", userId)
-    .eq("day", new Date().toISOString().slice(0, 10))
-    .maybeSingle();
+  const [{ data, error }, { plan }] = await Promise.all([
+    supabase
+      .from("daily_usage")
+      .select("questions")
+      .eq("user_id", userId)
+      .eq("day", new Date().toISOString().slice(0, 10))
+      .maybeSingle(),
+    getPlan(userId),
+  ]);
   // beginAnswer enforces the limit, so a failed check here is not a problem.
   if (error) console.error("Could not read daily usage:", error.message);
-  return (data?.questions ?? 0) >= LIMITS.questionsPerDay ? QUESTION_LIMIT_MESSAGE : null;
+  if ((data?.questions ?? 0) < PLANS[plan].questionsPerDay) return null;
+  return { error: questionLimitMessage(plan), upgrade: plan !== "pro" };
 }
 
-export function beginAnswer(userId: string, sourceId: number, quickFix: QuickFixId | null) {
+export function beginAnswer(
+  userId: string,
+  plan: PlanId,
+  sourceId: number,
+  quickFix: QuickFixId | null,
+) {
   return call<BeginStatus>("begin_answer", {
     p_user_id: userId,
     p_source_id: sourceId,
     p_quick_fix: quickFix,
-    p_question_limit: LIMITS.questionsPerDay,
+    p_question_limit: PLANS[plan].questionsPerDay,
     p_quick_fix_limit: LIMITS.quickFixesPerDay,
   });
 }
