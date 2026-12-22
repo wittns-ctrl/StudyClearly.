@@ -88,6 +88,10 @@ npm run dev
 
 Then open [http://localhost:3000](http://localhost:3000).
 
+### Continue with Google
+
+In Google Cloud, create an OAuth client of type Web application with the redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. Turn on Google in the Supabase dashboard under Authentication > Sign In / Providers, and paste in the client ID and secret. Until then, the button asks people to use their email. Publish the Google app before launch, or only its test users can log in.
+
 ### Auth emails
 
 Supabase's built-in email is only for testing: it has a very low sending limit. Connect an SMTP provider in the dashboard before inviting testers. Then paste `supabase/templates/confirm-signup.html` and `reset-password.html` into the matching email templates, so the links work on any device. With the default templates, a reset link works only in the browser that asked for it.

@@ -12,6 +12,11 @@ export default function PrivacyPage() {
       <h1 className="text-2xl font-semibold">Privacy</h1>
       <Section title="What we store when you have an account">
         <li>Your email address. Your password is stored only in a scrambled (hashed) form.</li>
+        <li>
+          If you continue with Google: the name, email address, profile picture link and account
+          number that Google sends us. We use only the email address and account number, to log you
+          in. We never see your Google password.
+        </li>
         <li>Your education level and learning styles, if you choose to give them.</li>
         <li>Your chats, and how many questions you ask each day.</li>
         <li>
@@ -59,6 +64,10 @@ export default function PrivacyPage() {
           your email address, the plan you chose and your account&apos;s number with us. The card
           and billing details you enter there go only to Dodo Payments, which keeps its own payment
           records.
+        </li>
+        <li>
+          If you continue with Google, Google knows that you logged in to Sage AI. We do not send it
+          your chats that way.
         </li>
         <li>Supabase stores accounts and chats for us.</li>
         <li>We never sell your data.</li>
