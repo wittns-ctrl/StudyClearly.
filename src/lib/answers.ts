@@ -22,6 +22,27 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
   return data as T;
 }
 
+// Status 0 means no reply arrived, such as a dropped connection; the others are passing
+// gateway errors. Errors from the function itself are not retried.
+const PASSING_STATUSES = [0, 502, 503, 504, 520];
+const REPEAT_ATTEMPTS = 3;
+const REPEAT_DELAY_MS = 500;
+
+/**
+ * Like call, but tries again after a passing network error. Only for functions that are
+ * safe to run twice, because the first attempt may have reached the database.
+ */
+async function callRepeatable(name: string, args: Record<string, unknown>): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    const { error, status } = await createAdminClient().rpc(name, args);
+    if (!error) return;
+    if (!PASSING_STATUSES.includes(status) || attempt === REPEAT_ATTEMPTS)
+      throw new Error(`${name} failed: ${error.message}`);
+    console.warn(`${name} attempt ${attempt} failed, trying again: ${error.message}`);
+    await new Promise((resolve) => setTimeout(resolve, REPEAT_DELAY_MS));
+  }
+}
+
 export type LimitReached = {
   error: string;
   /** True when a bigger plan would help. */ upgrade: boolean;
@@ -60,8 +81,9 @@ export function beginAnswer(
   });
 }
 
+/** Safe to repeat: a second copy of the same answer is ignored. */
 export function saveAnswer(sourceId: number, quickFix: QuickFixId | null, answer: Answer) {
-  return call<null>("save_answer", {
+  return callRepeatable("save_answer", {
     p_source_id: sourceId,
     p_quick_fix: quickFix,
     p_content: answer.content,
@@ -70,7 +92,7 @@ export function saveAnswer(sourceId: number, quickFix: QuickFixId | null, answer
 }
 
 export function releaseAnswer(sourceId: number, quickFix: QuickFixId | null) {
-  return call<null>("release_answer", { p_source_id: sourceId, p_quick_fix: quickFix });
+  return callRepeatable("release_answer", { p_source_id: sourceId, p_quick_fix: quickFix });
 }
 
 export function beginGuestAnswer(guestId: string, networkHash: string, isQuickFix: boolean) {
