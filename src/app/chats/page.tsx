@@ -18,8 +18,8 @@ export default function ChatsPage({ searchParams }: PageProps<"/chats">) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">My chats</h1>
-        <Link href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
+        <h1 className="text-3xl font-semibold tracking-tight">My chats</h1>
+        <Link href="/" className={buttonVariants({ size: "lg" })}>
           New chat
         </Link>
       </div>
@@ -70,7 +70,7 @@ async function ChatList({ searchParams }: Pick<PageProps<"/chats">, "searchParam
         </p>
       )}
       {chats.length > 0 && (
-        <ul className="flex flex-col divide-y border-y">
+        <ul className="flex flex-col divide-y rounded-3xl bg-card px-4 shadow-soft">
           {chats.map((chat) => (
             <ChatRow
               key={`${chat.id}:${chat.title}`}

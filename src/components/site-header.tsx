@@ -1,17 +1,18 @@
-import { cn } from "cn";
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { logOut } from "@/app/auth/actions";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { LogoMark } from "@/components/logo";
+import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
+import { cn } from "@/lib/utils";
 
-const NAV = "px-2.5 sm:px-4";
-
+/** The menu on phones and tablets. Wide screens get Sidebar instead. */
 export function SiteHeader() {
   return (
-    <header className="border-b">
-      <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between px-4">
-        <Link href="/" className="flex h-11 items-center font-semibold whitespace-nowrap">
+    <header className="px-4 pt-3 lg:hidden">
+      <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between rounded-full bg-card/80 pr-1.5 pl-2 shadow-soft">
+        <Link href="/" className="flex h-11 items-center gap-2 font-semibold whitespace-nowrap">
+          <LogoMark className="size-8" />
           Sage AI
         </Link>
         <Suspense fallback={null}>
@@ -24,34 +25,35 @@ export function SiteHeader() {
 
 async function AccountLinks() {
   const user = await getUser();
-
+  // Narrow, so the links fit beside the name at 360 px.
+  const link = cn(buttonVariants({ variant: "ghost", size: "lg" }), "px-2.5 text-sm sm:px-4");
   if (!user) {
     return (
-      <nav className="flex gap-1">
-        <Link href="/login" className={buttonVariants({ variant: "ghost", size: "lg" })}>
+      <nav aria-label="Main menu" className="flex gap-1">
+        <Link href="/login" className={link}>
           Log in
         </Link>
-        <Link href="/signup" className={buttonVariants({ size: "lg" })}>
+        <Link href="/signup" className={cn(buttonVariants({ size: "lg" }), "text-sm")}>
           Sign up
         </Link>
       </nav>
     );
   }
-
   return (
-    <nav className="flex">
-      {/* Narrower on phones, so the links fit beside the name at 360 px. */}
-      <Link href="/chats" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), NAV)}>
+    <nav aria-label="Main menu" className="flex">
+      <Link href="/chats" className={link}>
         My chats
       </Link>
-      <Link href="/settings" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), NAV)}>
+      <Link href="/settings" className={link}>
         Settings
       </Link>
-      <form action={logOut}>
-        <Button type="submit" variant="ghost" size="lg" className={NAV}>
-          Log out
-        </Button>
-      </form>
+      <Link
+        href="/"
+        aria-label="New chat"
+        className={cn(buttonVariants({ size: "lg" }), "w-11 px-0")}
+      >
+        <PlusIcon aria-hidden />
+      </Link>
     </nav>
   );
 }

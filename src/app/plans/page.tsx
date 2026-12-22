@@ -24,9 +24,9 @@ const PAYMENT_NOTICES: Record<string, string> = {
 
 export default function PlansPage({ searchParams }: PageProps<"/plans">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Plans</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Plans</h1>
         <p className="text-muted-foreground">
           Paid plans are billed monthly in US dollars, tax included. Cancel any time.
         </p>
@@ -48,7 +48,7 @@ async function Plans({ searchParams }: Pick<PageProps<"/plans">, "searchParams">
     <>
       {notice && <Notice>{notice}</Notice>}
       {current && current.plan !== "free" && current.paidUntil && (
-        <section className="flex flex-col gap-2 rounded-xl border p-4">
+        <section className="flex flex-col gap-2 rounded-3xl bg-card p-5 shadow-soft">
           <h2 className="font-medium">Your plan: {PLANS[current.plan].label}</h2>
           <p className="text-sm text-muted-foreground">
             {current.autoRenew ? "Renews on " : "Ends on "}
@@ -92,19 +92,21 @@ function PlanCard({
   return (
     <li
       className={cn(
-        "flex flex-col gap-4 rounded-xl border p-4",
-        isCurrent && "border-foreground ring-1 ring-foreground",
+        "flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-soft",
+        isCurrent && "ring-2 ring-brand",
       )}
     >
       <div className="flex flex-col gap-1">
         <h2 className="flex items-center justify-between gap-2 font-semibold">
           {details.label}
           {isCurrent && (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">Your plan</span>
+            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand-text font-medium">
+              Your plan
+            </span>
           )}
         </h2>
         <p>
-          <span className="text-3xl font-semibold">${details.priceUsd}</span>
+          <span className="text-4xl font-semibold tracking-tight">${details.priceUsd}</span>
           <span className="text-muted-foreground"> / month</span>
         </p>
       </div>

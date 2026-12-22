@@ -119,7 +119,9 @@ export function GuestChat() {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm">Try 3 questions without an account. Guest chats are not saved.</p>
+      <p className="text-center text-sm">
+        Try 3 questions without an account. Guest chats are not saved.
+      </p>
       <CategoryField value={category} onChange={setCategory} />
       {(messages.length > 0 || pendingQuestion) && (
         <MessageList

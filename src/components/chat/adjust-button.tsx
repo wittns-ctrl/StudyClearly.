@@ -32,7 +32,7 @@ export function AdjustButton({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="lg" />}>
+      <DialogTrigger render={<Button variant="secondary" size="lg" className="px-3.5 text-sm" />}>
         <SlidersHorizontalIcon aria-hidden />
         Adjust
       </DialogTrigger>

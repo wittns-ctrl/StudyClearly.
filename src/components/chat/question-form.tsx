@@ -1,11 +1,19 @@
 "use client";
 
-import { FileTextIcon, ImageIcon, PaperclipIcon, XIcon } from "lucide-react";
+import {
+  ArrowUpIcon,
+  FileTextIcon,
+  ImageIcon,
+  LoaderCircleIcon,
+  PaperclipIcon,
+  SparklesIcon,
+  XIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useId, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { FormError, Notice } from "@/components/form-message";
-import { SubmitButton } from "@/components/submit-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -76,36 +84,80 @@ export function QuestionForm({
   }
 
   return (
-    <form
-      action={ask}
-      className={`flex flex-col gap-3 ${pinned ? "sticky bottom-0 border-t bg-background py-3" : ""}`}
-    >
-      <Label htmlFor={id}>Your question</Label>
-      <Textarea
-        id={id}
-        rows={2}
-        maxLength={MAX_QUESTION_LENGTH}
-        required={!file}
-        placeholder={file ? DEFAULT_FILE_QUESTION : undefined}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        className="max-h-40"
-      />
-      {file && (
-        <div className="flex items-center gap-2 self-start rounded-lg border px-3 py-1.5 text-sm">
-          <AttachmentIcon type={fileType(file)} />
-          <span className="max-w-56 truncate">{file.name}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Remove ${file.name}`}
-            onClick={() => setFile(null)}
-          >
-            <XIcon aria-hidden />
-          </Button>
-        </div>
+    <form action={ask} className={cn("flex flex-col gap-2", pinned && "sticky bottom-0 pt-6 pb-2")}>
+      {pinned && (
+        // Hides the chat behind the box, fading out at the top and sides.
+        <span
+          aria-hidden
+          className="absolute -inset-x-4 inset-y-0 -z-10 bg-linear-to-t from-background from-70% to-transparent sm:-inset-x-10 sm:mask-x-from-90%"
+        />
       )}
+      <div className="flex flex-col gap-2 rounded-3xl border bg-card p-3 shadow-soft transition-colors focus-within:border-brand">
+        <Label htmlFor={id} className="sr-only">
+          Your question
+        </Label>
+        <div className="flex gap-2 px-1 pt-1">
+          <SparklesIcon aria-hidden className="mt-1 size-4.5 shrink-0 text-brand" />
+          <Textarea
+            id={id}
+            rows={2}
+            maxLength={MAX_QUESTION_LENGTH}
+            required={!file}
+            placeholder={file ? DEFAULT_FILE_QUESTION : "Ask any study question…"}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            // The box around it shows the focus.
+            className="max-h-40 min-h-13 resize-none rounded-none border-0 p-0 focus-visible:ring-0 dark:bg-transparent"
+          />
+        </div>
+        {file && (
+          <div className="flex items-center gap-2 self-start rounded-full bg-muted py-1 pr-1 pl-3 text-sm">
+            <AttachmentIcon type={fileType(file)} />
+            <span className="max-w-48 truncate">{file.name}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-lg"
+              aria-label={`Remove ${file.name}`}
+              onClick={() => setFile(null)}
+            >
+              <XIcon aria-hidden />
+            </Button>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          {attach && (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="px-3.5 text-sm"
+                aria-label={`Attach a file. ${UPLOAD_HELP}`}
+                title={UPLOAD_HELP}
+                disabled={attach === "allowed" && disabled}
+                onClick={() =>
+                  attach === "allowed" ? picker.current?.click() : setShowSignup((shown) => !shown)
+                }
+              >
+                <PaperclipIcon aria-hidden />
+                <span className="hidden sm:inline">Attach</span>
+              </Button>
+              {attach === "allowed" && (
+                <input
+                  ref={picker}
+                  type="file"
+                  accept={UPLOAD_ACCEPT}
+                  hidden
+                  onChange={(event) => choose(event.target.files?.[0])}
+                />
+              )}
+            </>
+          )}
+          {adjustButton}
+          <AskButton disabled={disabled || (!text.trim() && !file)} />
+        </div>
+      </div>
       <FormError>{error}</FormError>
       {upgrade && (
         <Link
@@ -123,40 +175,24 @@ export function QuestionForm({
           to ask about a photo, PDF or Word file.
         </Notice>
       )}
-      <div className="flex gap-2">
-        {adjustButton}
-        {attach && (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="px-3"
-              aria-label={`Attach a file. ${UPLOAD_HELP}`}
-              title={UPLOAD_HELP}
-              disabled={attach === "allowed" && disabled}
-              onClick={() =>
-                attach === "allowed" ? picker.current?.click() : setShowSignup((shown) => !shown)
-              }
-            >
-              <PaperclipIcon aria-hidden />
-            </Button>
-            {attach === "allowed" && (
-              <input
-                ref={picker}
-                type="file"
-                accept={UPLOAD_ACCEPT}
-                hidden
-                onChange={(event) => choose(event.target.files?.[0])}
-              />
-            )}
-          </>
-        )}
-        <SubmitButton className="flex-1" disabled={disabled || (!text.trim() && !file)}>
-          Ask
-        </SubmitButton>
-      </div>
+      <p className="text-center text-xs text-muted-foreground">
+        Sage AI can make mistakes. Check important facts.
+      </p>
     </form>
+  );
+}
+
+function AskButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" size="lg" className="ml-auto pr-3" disabled={pending || disabled}>
+      Ask
+      {pending ? (
+        <LoaderCircleIcon aria-label="Sending" className="animate-spin" />
+      ) : (
+        <ArrowUpIcon aria-hidden />
+      )}
+    </Button>
   );
 }
 

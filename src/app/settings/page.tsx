@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
+import { logOut } from "@/app/auth/actions";
 import { LocalDate } from "@/components/local-date";
+import { SubmitButton } from "@/components/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getProfile, requireUser } from "@/lib/account";
 import { PLANS } from "@/lib/plans";
@@ -14,8 +16,8 @@ export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-8 px-4 py-8">
-      <h1 className="text-xl font-semibold">Settings</h1>
+    <main className="mx-auto flex w-full max-w-lg flex-col gap-5 px-4 py-8">
+      <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <Settings />
       </Suspense>
@@ -30,12 +32,19 @@ async function Settings() {
 
   return (
     <>
-      <p className="text-sm break-all text-muted-foreground">Signed in as {user.email}</p>
-      <PreferencesForm
-        educationLevel={profile.educationLevel}
-        learningStyles={profile.learningStyles}
-      />
-      <section className="flex flex-col gap-3 border-t pt-6">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm break-all text-muted-foreground">Signed in as {user.email}</p>
+        <form action={logOut}>
+          <SubmitButton variant="outline">Log out</SubmitButton>
+        </form>
+      </div>
+      <div className="rounded-3xl bg-card p-5 shadow-soft">
+        <PreferencesForm
+          educationLevel={profile.educationLevel}
+          learningStyles={profile.learningStyles}
+        />
+      </div>
+      <section className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft">
         <h2 className="font-medium">Plan</h2>
         <p className="text-sm text-muted-foreground">
           {PLANS[current.plan].label}

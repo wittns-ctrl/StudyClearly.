@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useEffectEvent, useOptimistic, useRef, useState } from "react";
+import { CategoryTile } from "@/components/category-tile";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
 import { QuestionForm } from "@/components/chat/question-form";
@@ -13,6 +14,7 @@ import { findCategory } from "@/lib/categories";
 import type { Chat } from "@/lib/chats";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
 import type { QuickFixId } from "@/lib/quick-fixes";
+import { cn } from "@/lib/utils";
 import { adjustChat, askInChat, explainErrorInChat, markAnswer } from "./actions";
 
 const BUSY_WAIT_MS = 3_000;
@@ -83,10 +85,14 @@ export function ChatView({ chat }: { chat: Chat }) {
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="flex min-w-0 items-center gap-2.5 text-sm font-medium">
+          <CategoryTile category={chat.category} />
           {findCategory(chat.category)?.label ?? "General"}
         </p>
-        <Link href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
+        <Link
+          href="/"
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "text-sm lg:hidden")}
+        >
           New chat
         </Link>
       </div>

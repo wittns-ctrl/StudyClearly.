@@ -20,7 +20,7 @@ export function DeleteAccount({ hasPaidPlan }: { hasPaidPlan: boolean }) {
   const [state, formAction] = useActionState(deleteAccount, {});
 
   return (
-    <section className="flex flex-col gap-3 border-t pt-6">
+    <section className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft">
       <h2 className="font-medium">Delete account</h2>
       <p className="text-sm text-muted-foreground">
         This removes your account and everything saved in it. It cannot be undone.
