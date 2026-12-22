@@ -6,6 +6,7 @@ import { startTransition, useEffect, useEffectEvent, useOptimistic, useRef, useS
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
 import { QuestionForm } from "@/components/chat/question-form";
+import { uploadFile } from "@/components/chat/upload-file";
 import { buttonVariants } from "@/components/ui/button";
 import { requestAnswer } from "@/lib/answer-stream";
 import { findCategory } from "@/lib/categories";
@@ -101,9 +102,12 @@ export function ChatView({ chat }: { chat: Chat }) {
       <QuestionForm
         pinned
         disabled={live !== null}
-        onAsk={(question) => {
+        attach="allowed"
+        onAsk={async (question, file) => {
           showPendingQuestion(question);
-          return askInChat(chat.id, question);
+          const upload = file ? await uploadFile(file) : null;
+          if (upload && "error" in upload) return upload;
+          return askInChat(chat.id, question, upload?.uploadId);
         }}
         adjustButton={
           <AdjustButton

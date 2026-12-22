@@ -2,7 +2,7 @@
 
 Sage AI is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
 
-> **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini or Mistral writes the answers, with quick fixes and trusted links. Past chats can be searched, reopened, renamed and deleted, and answers marked as usable. Code from answers opens in a code canvas that runs Python, JavaScript and HTML/CSS in the browser, with "Explain my error". Answers can include graphs of functions, flowcharts, mind maps and timelines. Plus and Pro plans are paid by card through Flutterwave. File upload is next.
+> **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini writes the answers, with quick fixes and trusted links. Past chats can be searched, reopened, renamed and deleted, and answers marked as usable. Code from answers opens in a code canvas that runs Python, JavaScript and HTML/CSS in the browser, with "Explain my error". Answers can include graphs of functions, flowcharts, mind maps and timelines. Plus and Pro plans are paid by card through Flutterwave. Signed-in learners can ask about a photo, PDF or Word file.
 
 ## Features
 
@@ -15,7 +15,7 @@ Sage AI is a study website that shapes AI answers to each learner's level and le
 - **Code canvas:** write and run Python, JavaScript and HTML/CSS in the browser.
 - **Feedback:** learners mark whether each answer was usable.
 - **Diagrams and graphs:** graphs of functions, flowcharts, mind maps and timelines, drawn in the browser.
-- **File upload:** ask about a photo, PDF or Word file (in progress).
+- **File upload:** ask about a photo, PDF or Word file (up to 10 MB). Files are deleted once answered.
 
 ### Plans
 
@@ -35,7 +35,7 @@ Quick fixes and Explain my error do not count towards the limit; every plan gets
 | App                    | Next.js, React, TypeScript, Tailwind CSS |
 | Components             | shadcn/ui                                |
 | Auth, database, search | Supabase (Postgres)                      |
-| AI                     | Mistral or Gemini, from the server only  |
+| AI                     | Google Gemini, from the server only      |
 | Payments               | Flutterwave                              |
 
 The interface is designed mobile-first, for screens from 360 px wide and slow connections.
@@ -51,11 +51,8 @@ You need Node.js, npm and a Supabase project.
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
    # Server only. Never share these or give them a NEXT_PUBLIC_ name.
    SUPABASE_SECRET_KEY=...
-   # "gemini" or "mistral" (the default). Only the chosen one needs a key.
    # Google's terms do not allow Gemini on a site under-18s are likely to use.
-   AI_PROVIDER=gemini
    GEMINI_API_KEY=...
-   MISTRAL_API_KEY=...
    # Any long random text, for example from: openssl rand -hex 32
    GUEST_HASH_SECRET=...
    # The site's public address. Optional locally; required when deployed.

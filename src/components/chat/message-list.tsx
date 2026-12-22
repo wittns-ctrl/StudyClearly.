@@ -10,6 +10,7 @@ import type { Message } from "@/lib/chats";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
 import { findQuickFix, QUICK_FIXES, type QuickFixId } from "@/lib/quick-fixes";
 import { findLinks } from "@/lib/trusted-links";
+import { AttachmentIcon } from "./question-form";
 
 // Loaded only when there is an answer to show; the math renderer is large.
 const AnswerText = dynamic(() => import("./answer-text").then((module) => module.AnswerText));
@@ -65,6 +66,13 @@ export function MessageList({
               className="ml-8 self-end rounded-xl bg-muted px-4 py-3 wrap-anywhere whitespace-pre-wrap"
             >
               <span className="sr-only">You: </span>
+              {message.attachment && (
+                <span className="mb-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <AttachmentIcon type={message.attachment.kind} />
+                  <span className="truncate">{message.attachment.name}</span>
+                  <span className="sr-only">(attached file)</span>
+                </span>
+              )}
               {message.content}
             </div>
           ) : (

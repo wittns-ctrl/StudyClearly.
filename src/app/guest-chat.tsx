@@ -140,6 +140,7 @@ export function GuestChat() {
       {questionsLeft !== null && !live && !failure && <Notice>{leftMessage(questionsLeft)}</Notice>}
       <QuestionForm
         disabled={live !== null}
+        attach="signup"
         onAsk={ask}
         adjustButton={
           <AdjustButton

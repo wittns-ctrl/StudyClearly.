@@ -20,6 +20,13 @@ import { checkQuestion } from "@/lib/questions";
 import { questionLimitMessage } from "@/lib/plans";
 import { findQuickFix } from "@/lib/quick-fixes";
 import { getPlan } from "@/lib/subscriptions";
+import {
+  discardAttachment,
+  readAttachment,
+  UploadError,
+  uploadErrorMessage,
+  type Attachment,
+} from "@/lib/uploads";
 
 export const maxDuration = 120;
 
@@ -58,7 +65,12 @@ async function answerUser(body: Record<string, unknown>) {
     return refuse(404, "failed", "This message could not be found. Reload the page.");
   }
 
-  const status = await beginAnswer(user.id, plan, source.id, quickFix);
+  // Read the attached file while the answer is counted, to save time.
+  const hasFile = !quickFix && Boolean(source.attachment);
+  const [status, file] = await Promise.all([
+    beginAnswer(user.id, plan, source.id, quickFix),
+    hasFile ? readFile(source.id) : null,
+  ]);
   if (status === "none") return refuse(404, "failed", FAILED_MESSAGE);
   if (status === "done") return refuse(409, "done", "Already answered.");
   if (status === "busy") return refuse(409, "busy", "Already being answered.");
@@ -71,20 +83,51 @@ async function answerUser(body: Record<string, unknown>) {
     );
   }
 
+  if (hasFile && !("attachment" in file!)) {
+    await releaseAnswer(source.id, quickFix);
+    return refuse(422, "failed", file!.error);
+  }
+
   return stream(
     {
       category: findCategory(chat.category)?.id ?? "general",
       preferences: chat.preferences,
-      history: chat.messages.slice(0, sourceIndex + 1),
+      history: chat.messages
+        .slice(0, sourceIndex + 1)
+        .map((message) => ({ ...message, attachmentName: message.attachment?.name })),
       quickFix,
       fromBrowser: false,
+      attachment: file && "attachment" in file ? file.attachment : null,
     },
     {
       questionsLeft: null,
-      onSuccess: (answer) => saveAnswer(source.id, quickFix, answer),
+      onSuccess: async (answer) => {
+        await saveAnswer(source.id, quickFix, answer);
+        // The file was for this answer only.
+        if (hasFile) await discardAttachment(source.id).catch((cause) => console.error(cause));
+      },
+      // Kept for a retry; removed within an hour if unused.
       onFailure: () => releaseAnswer(source.id, quickFix),
     },
   );
+}
+
+/** Reads the file attached to a question, or says why it cannot be used. */
+async function readFile(
+  messageId: number,
+): Promise<{ attachment: Attachment } | { error: string }> {
+  try {
+    const attachment = await readAttachment(messageId);
+    if (attachment) return { attachment };
+    return {
+      error:
+        "The file for this question is no longer available. Ask again and attach it once more.",
+    };
+  } catch (error) {
+    if (error instanceof UploadError) return { error: uploadErrorMessage(error) };
+    console.error("Could not read an upload:", error instanceof Error ? error.message : error);
+    return { error: FAILED_MESSAGE };
+  }
 }
 
 async function answerGuest(body: Record<string, unknown>) {

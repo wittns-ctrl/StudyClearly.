@@ -17,7 +17,7 @@ No test runner is set up yet.
 
 ## State of the repo
 
-The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects), 3 (answer engine), 4 (learning feed, with answer feedback), 5 (plans and payments), 6 (code canvas) and 7 (diagrams) are built.
+The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects), 3 (answer engine), 4 (learning feed, with answer feedback), 5 (plans and payments), 6 (code canvas), 7 (diagrams) and 8 (file upload) are built.
 
 - `src/lib/account.ts`: `getUser`, `requireUser`, `getProfile`, `savePreferences`. Every server action must check the user itself; `src/proxy.ts` only refreshes the session.
 - `src/lib/chats.ts`: reads and writes `chats` and `messages`. Level and styles are copied into a chat when it starts; the Adjust button changes only that copy. RLS lets users add only `user` messages.
@@ -30,6 +30,7 @@ The product is **Sage AI** (the repo and package are named `studyclearly`): a st
 - Plans are Free, Plus ($3 a month) and Pro ($5, sold as unlimited with a fair-use cap). Prices and daily limits live in `src/lib/plans.ts`; the Flutterwave plans made by `scripts/create-flutterwave-plans.mjs` must charge the same amounts. `getPlan()` in `src/lib/subscriptions.ts` gives a user's plan, and `beginAnswer` enforces its limit.
 - Payments: card only, in USD, on Flutterwave's hosted page; monthly renewal through Flutterwave payment plans. A plan changes only in `confirmTransaction()` (`src/lib/payments.ts`), which verifies the transaction with Flutterwave's API, because the return link (`/plans/return`) and the webhook (`/api/flutterwave/webhook`, checked with `verif-hash`) can both be forged or repeated. `record_payment()` ignores a transaction id it has already seen. Plus to Pro starts at once, converts unused Plus days at 3/5, and cancels the Plus renewal; Pro to Plus waits until Pro ends. Account deletion cancels Flutterwave renewals first. The team reads plans from the `plan_status` view. `FLUTTERWAVE_API_URL` can point at a fake server for tests.
 - Diagrams: answers may hold a ```graph block (JSON with formulas in x) or a ```mermaid block, drawn in the browser by `CodeBlock` in `answer-text.tsx` once the answer has finished arriving. Formulas are parsed by `src/lib/function-graph.ts` and never run as code. Mermaid loads only when needed, uses `securityLevel: "stricter"`, accepts only the types in `ALLOWED_TYPES`, and its SVG is shown as an `<img>` data URL so it cannot run scripts. Timelines are drawn as an HTML list (`timeline-list.tsx`) to fit phones. The prompt rules are in `BASE_PROMPT`.
+- File upload (signed-in only): the browser shrinks photos (`src/components/chat/upload-file.ts`), gets a one-time signed URL from `prepareFileUpload()`, and sends the file straight to the private `uploads` bucket; this signed URL is the only browser-to-Supabase traffic. `askInChat`/`startChat` first read it with `checkUpload()`, so a question is never saved with an unreadable file, then attach it with `attach_upload()`. The answer route reads it (`readAttachment()` checks the real type from its bytes, caps PDFs at 20 pages, turns Word files into text), screens it, and deletes it once the answer is saved; only the name stays on the message. Unused files are removed after an hour by `removeExpired()` (run on each new upload), and `deleteUserUploads()` runs before account deletion. Photos and PDFs go to `MODELS.files` and are screened with `moderateFiles`.
 - Guest chats are deliberately not saved: they live in `src/app/guest-chat.tsx` state, with level and styles in `localStorage`.
 - Categories are listed in `src/lib/categories.ts`. The ids are stored with chats, so never rename one.
 - The approved trusted links are in `src/lib/trusted-links.ts`. Ask before adding or changing one.
@@ -46,12 +47,9 @@ These choices are confirmed.
 
 - **App:** Next.js, with shadcn/ui for components.
 - **Backend:** Supabase for auth, Postgres and search (including searching past chats).
-- **AI:** Google Gemini or Mistral, chosen with `AI_PROVIDER` (default: Mistral) and called only from server routes. The browser never calls them or sees their keys.
-  - Gemini, in use locally: `gemini-3.5-flash-lite` for everything (backup: `gemini-3.1-flash-lite`), including screening user input (Gemini has no moderation service). `gemini-3.8-flash` is stronger for complex answers but was overloaded on the free tier in December 2026. Google's terms forbid it in a service that under-18s are likely to use.
-  - `mistral-small-2603`: normal chat.
-  - `mistral-large-2512`: complex answers, plans and code. Mistral retires it on 2027-04-30 (replacement: Mistral Large 4), so keep model names in one settings file.
-  - `mistral-moderation-2603`: screens user input before it reaches a chat model.
-  - The free plan allows about 1 request per second per model. Handle 429 errors with a friendly message asking the user to retry; never show the raw error.
+- **AI:** Google Gemini, called only from server routes. The browser never calls it or sees its key. The team switched from Mistral to Gemini in December 2026; `src/lib/ai/mistral.ts` is kept only as an unused alternative (`AI_PROVIDER=mistral`), so do not plan or test around Mistral.
+  - Gemini: `gemini-3.5-flash-lite` for everything (backup: `gemini-3.1-flash-lite`), including screening user input (Gemini has no moderation service). `gemini-3.8-flash` is stronger for complex answers but was overloaded on the free tier in December 2026. Google's terms forbid it in a service that under-18s are likely to use.
+  - Keep model names in `settings.ts`. Free tiers rate-limit; handle 429 errors with a friendly message asking the user to retry, and never show the raw error.
 - **Payments:** Flutterwave (v3 API), cards in USD only for now; no mobile money yet. Needs USD card payments enabled on the Flutterwave account.
 
 Never commit `.env` files. `.gitignore` already excludes `.env*`; do not force-add them.
@@ -68,7 +66,7 @@ Build errors about blocking or prerendering have matching pages in `node_modules
 
 ## Product spec
 
-`docs/project.md` is the spec (a Markdown conversion of the `.docx` beside it). It is chronological and contradicts itself: **Part 5 (final scope for version 1) overrides Parts 2 to 4**. Ignore these superseded ideas from earlier parts: REB syllabus, S1 to S6 class levels, Maths and Physics only, chips asked in every chat, no accounts. Decisions in earlier parts that Part 5 does not change still hold, such as the choice of Mistral. Where the spec leaves the stack open, such as the payment provider, the Stack section above is the decision.
+`docs/project.md` is the spec (a Markdown conversion of the `.docx` beside it). It is chronological and contradicts itself: **Part 5 (final scope for version 1) overrides Parts 2 to 4**. Ignore these superseded ideas from earlier parts: REB syllabus, S1 to S6 class levels, Maths and Physics only, chips asked in every chat, no accounts. Decisions in earlier parts that Part 5 does not change still hold, except the choice of Mistral: the team now uses Gemini. Where the spec leaves the stack open, such as the payment provider, the Stack section above is the decision.
 
 Constraints that cut across features:
 

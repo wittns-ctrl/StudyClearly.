@@ -7,18 +7,27 @@ import { addCodeError, addQuestion, isUuid, saveChatPreferences, saveFeedback } 
 import { toPreferences, type Preferences } from "@/lib/preferences";
 import { formatCodeError, type CodeError } from "@/lib/code-errors";
 import { checkQuestion } from "@/lib/questions";
+import { attachUpload, checkUpload } from "@/lib/uploads";
 
 type Result = { error?: string; upgrade?: boolean };
 
-export async function askInChat(chatId: string, input: string): Promise<Result> {
+/** Adds a question, with a file sent through prepareFileUpload if there is one. */
+export async function askInChat(chatId: string, input: string, uploadId?: string): Promise<Result> {
   const user = await requireUser();
   const checked = checkQuestion(input);
   if ("error" in checked) return checked;
-  const limit = await dailyLimit(user.id);
+  const [limit, fileProblem] = await Promise.all([
+    dailyLimit(user.id),
+    uploadId ? checkUpload(user.id, uploadId) : null,
+  ]);
   if (limit) return limit;
+  if (fileProblem) return { error: fileProblem };
 
-  if (!isUuid(chatId) || !(await addQuestion(chatId, checked.question))) {
-    return { error: "Could not send your question. Please try again." };
+  const messageId = isUuid(chatId) ? await addQuestion(chatId, checked.question) : null;
+  if (messageId === null) return { error: "Could not send your question. Please try again." };
+  if (uploadId && !(await attachUpload(user.id, uploadId, messageId))) {
+    refresh();
+    return { error: "Your file could not be sent. Please attach it again." };
   }
   refresh();
   return {};

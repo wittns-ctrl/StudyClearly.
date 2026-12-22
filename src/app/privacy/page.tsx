@@ -13,6 +13,12 @@ export default function PrivacyPage() {
         <li>Your education level and learning styles, if you choose to give them.</li>
         <li>Your chats, and how many questions you ask each day.</li>
         <li>
+          Files you attach to a question (photos, PDFs and Word files). Each file is kept only until
+          its answer is written, then deleted; files that are never used are deleted within an hour.
+          The chat keeps only the file&apos;s name. Photos are made smaller in your browser before
+          they are sent, which also removes details such as where they were taken.
+        </li>
+        <li>
           Whether you marked an answer as usable. The team sees only totals, never your chats.
         </li>
         <li>
@@ -32,8 +38,8 @@ export default function PrivacyPage() {
         <li>
           {PROVIDER === "gemini" ? "Google Gemini" : "Mistral AI"} writes the answers and checks
           questions for safety. We send it your question, the recent messages in that chat, and your
-          level and learning styles. We do not send your email address. Do not put private details
-          in your questions.
+          level and learning styles, and any file you attach to that question. We do not send your
+          email address. Do not put private details in your questions or files.
         </li>
         {PROVIDER === "gemini" && (
           <li>

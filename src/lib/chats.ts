@@ -4,6 +4,7 @@ import type { Preferences } from "@/lib/preferences";
 import type { QuickFixId } from "@/lib/quick-fixes";
 export { MAX_TITLE_LENGTH } from "@/lib/chat-limits";
 import { createClient } from "@/lib/supabase/server";
+import type { AttachmentKind } from "@/lib/upload-rules";
 
 export type Message = {
   id: number;
@@ -15,6 +16,8 @@ export type Message = {
   links: string[];
   /** For questions: "code_error" when it asks to explain an error from the code canvas. */
   kind?: "code_error" | null;
+  /** For questions: the file that was attached. The file itself is deleted after the answer. */
+  attachment?: { name: string; kind: AttachmentKind } | null;
 };
 export type Chat = {
   id: string;
@@ -55,7 +58,9 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       .maybeSingle(),
     supabase
       .from("messages")
-      .select("id, role, content, source_id, quick_fix, links, kind")
+      .select(
+        "id, role, content, source_id, quick_fix, links, kind, attachment_name, attachment_kind",
+      )
       .eq("chat_id", chatId)
       .order("id"),
     supabase
@@ -81,6 +86,9 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       quickFix: message.quick_fix,
       links: message.links,
       kind: message.kind,
+      attachment: message.attachment_name
+        ? { name: message.attachment_name, kind: message.attachment_kind }
+        : null,
     })),
     feedback: Object.fromEntries(
       (feedback.data ?? []).map(({ message_id, usable }) => [message_id, usable]),
@@ -158,30 +166,44 @@ export async function saveFeedback(messageId: number, usable: boolean): Promise<
   return !error;
 }
 
-/** Creates a chat with its first question. Returns its id, or null on failure. */
+/** Creates a chat with its first question. Returns their ids, or null on failure. */
 export async function createChat(
   category: CategoryId,
   question: string,
   preferences: Preferences,
-): Promise<string | null> {
+): Promise<{ chatId: string; messageId: number } | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("start_chat", {
+  const { data: chatId, error } = await supabase.rpc("start_chat", {
     p_category: category,
     p_question: question,
     p_education_level: preferences.educationLevel,
     p_learning_styles: preferences.learningStyles,
   });
-  if (error) console.error("Could not start chat:", error.message);
-  return error ? null : data;
+  if (error) {
+    console.error("Could not start chat:", error.message);
+    return null;
+  }
+  const { data: message, error: readError } = await supabase
+    .from("messages")
+    .select("id")
+    .eq("chat_id", chatId)
+    .order("id")
+    .limit(1)
+    .single();
+  if (readError) console.error("Could not read the new question:", readError.message);
+  return message ? { chatId, messageId: message.id } : null;
 }
 
-export async function addQuestion(chatId: string, question: string): Promise<boolean> {
+/** Adds a question to a chat. Returns its id, or null on failure. */
+export async function addQuestion(chatId: string, question: string): Promise<number | null> {
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("messages")
-    .insert({ chat_id: chatId, role: "user", content: question });
+    .insert({ chat_id: chatId, role: "user", content: question })
+    .select("id")
+    .single();
   if (error) console.error("Could not save question:", error.message);
-  return !error;
+  return data?.id ?? null;
 }
 
 /** Adds an "Explain my error" request, already checked by formatCodeError. */

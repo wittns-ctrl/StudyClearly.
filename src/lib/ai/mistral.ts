@@ -1,5 +1,13 @@
 import "server-only";
-import { postJson, ProviderError, streamText, type Provider } from "./provider";
+import {
+  postJson,
+  ProviderError,
+  streamText,
+  type ChatMessage,
+  type FilePart,
+  type Provider,
+} from "./provider";
+import { fileModerationPrompt } from "./settings";
 
 // The only file that knows Mistral's API.
 
@@ -32,9 +40,45 @@ export const mistral: Provider = {
     return flagged;
   },
 
+  // Mistral's moderation service reads only text, so a chat model that can see files checks them.
+  async moderateFiles(model, files, signal) {
+    const path = "/chat/completions";
+    const response = await post(
+      path,
+      {
+        model,
+        messages: [
+          { role: "system", content: fileModerationPrompt("object") },
+          {
+            role: "user",
+            content: [{ type: "text", text: "Check this file." }, ...fileParts(files)],
+          },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0,
+        max_tokens: 200,
+      },
+      AbortSignal.any([signal, AbortSignal.timeout(START_TIMEOUT_MS * 2)]),
+    );
+    const data = await response.json().catch(() => ({}));
+    try {
+      const names: unknown = JSON.parse(data.choices?.[0]?.message?.content ?? "").categories;
+      if (Array.isArray(names)) return new Set(names.map(String));
+    } catch {
+      // Handled below: an unreadable check must never count as safe.
+    }
+    throw new ProviderError(`Mistral ${path}: unreadable file check`);
+  },
+
   streamChat(model, messages, cancel) {
     const path = "/chat/completions";
-    const body = { model, messages, stream: true, temperature: 0.3, max_tokens: 3000 };
+    const body = {
+      model,
+      messages: messages.map(toMistral),
+      stream: true,
+      temperature: 0.3,
+      max_tokens: 3000,
+    };
     return streamText(
       `Mistral ${path}`,
       START_TIMEOUT_MS,
@@ -45,6 +89,20 @@ export const mistral: Provider = {
     );
   },
 };
+
+function fileParts(files: FilePart[]) {
+  return files.map(({ mimeType, data }) => {
+    const url = `data:${mimeType};base64,${data}`;
+    return mimeType === "application/pdf"
+      ? { type: "document_url", document_url: url }
+      : { type: "image_url", image_url: url };
+  });
+}
+
+function toMistral({ role, content, files }: ChatMessage) {
+  if (!files?.length) return { role, content };
+  return { role, content: [...fileParts(files), { type: "text", text: content }] };
+}
 
 function readDelta(data: string): string {
   const content = JSON.parse(data).choices?.[0]?.delta?.content;
