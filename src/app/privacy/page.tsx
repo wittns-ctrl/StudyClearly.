@@ -37,6 +37,11 @@ export default function PrivacyPage() {
             may read them.
           </li>
         )}
+        <li>
+          Code you run in the code canvas runs only on your device, and is not sent to us. If you
+          tap Explain my error, we send that code and its error message like a question, and save
+          it in your chat when you have an account.
+        </li>
         <li>Supabase stores accounts and chats for us.</li>
         <li>We never sell your data.</li>
       </Section>

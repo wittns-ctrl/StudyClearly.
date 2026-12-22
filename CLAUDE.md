@@ -17,7 +17,7 @@ No test runner is set up yet.
 
 ## State of the repo
 
-The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects), 3 (answer engine) and 4 (learning feed, with answer feedback) are built.
+The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects), 3 (answer engine), 4 (learning feed, with answer feedback) and 6 (code canvas) are built.
 
 - `src/lib/account.ts`: `getUser`, `requireUser`, `getProfile`, `savePreferences`. Every server action must check the user itself; `src/proxy.ts` only refreshes the session.
 - `src/lib/chats.ts`: reads and writes `chats` and `messages`. Level and styles are copied into a chat when it starts; the Adjust button changes only that copy. RLS lets users add only `user` messages.
@@ -26,6 +26,7 @@ The product is **Sage AI** (the repo and package are named `studyclearly`): a st
 - Refused questions must never reach a chat model, including as history. One exception: with Gemini, the answer is written while the question is screened, because the same models do both jobs. It must stay hidden until the screening passes, and be dropped if screening fails. Anything a guest's browser sends, including earlier answers, is untrusted.
 - A chat answers only questions about its chosen subject; General answers any. `SUBJECT_SCOPES` in `settings.ts` says what each subject covers. The model first sorts the question on a hidden `[[SUBJECT: ...]]` line, which `Reply` in `answer.ts` removes and enforces.
 - `/chats` lists, searches (`search_chats()`), renames and deletes past chats, ordered by `last_used_at`, which a trigger updates on each question. "Was this usable?" marks go in `answer_feedback`; the team reads totals from the `answer_metrics` view in the Supabase dashboard, which website users cannot query.
+- The code canvas (`src/components/canvas/`) runs learners' code only in their browser, inside `public/canvas/sandbox.html`, framed with `sandbox="allow-scripts"` and never `allow-same-origin`. Python is Pyodide, copied into `public/pyodide/<version>` by `scripts/copy-pyodide.mjs` before dev and build, so it is served from our own site. "Explain my error" saves a user message of kind `code_error` through `add_code_error()`; it is counted as a quick fix and left out of `answer_metrics`.
 - Guest chats are deliberately not saved: they live in `src/app/guest-chat.tsx` state, with level and styles in `localStorage`.
 - Categories are listed in `src/lib/categories.ts`. The ids are stored with chats, so never rename one.
 - The approved trusted links are in `src/lib/trusted-links.ts`. Ask before adding or changing one.

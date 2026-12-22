@@ -3,8 +3,9 @@
 import { refresh } from "next/cache";
 import { requireUser } from "@/lib/account";
 import { dailyLimitMessage } from "@/lib/answers";
-import { addQuestion, isUuid, saveChatPreferences, saveFeedback } from "@/lib/chats";
+import { addCodeError, addQuestion, isUuid, saveChatPreferences, saveFeedback } from "@/lib/chats";
 import { toPreferences, type Preferences } from "@/lib/preferences";
+import { formatCodeError, type CodeError } from "@/lib/code-errors";
 import { checkQuestion } from "@/lib/questions";
 
 type Result = { error?: string };
@@ -18,6 +19,18 @@ export async function askInChat(chatId: string, input: string): Promise<Result> 
 
   if (!isUuid(chatId) || !(await addQuestion(chatId, checked.question))) {
     return { error: "Could not send your question. Please try again." };
+  }
+  refresh();
+  return {};
+}
+
+/** Asks the AI to explain an error from the code canvas. Counted as a quick fix. */
+export async function explainErrorInChat(chatId: string, input: CodeError): Promise<Result> {
+  await requireUser();
+  const checked = formatCodeError(input);
+  if ("error" in checked) return checked;
+  if (!isUuid(chatId) || !(await addCodeError(chatId, checked.content))) {
+    return { error: "Could not send your error. Please try again." };
   }
   refresh();
   return {};

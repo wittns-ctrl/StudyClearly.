@@ -1,11 +1,16 @@
 "use client";
 
 import "katex/dist/katex.min.css";
-import type { ComponentProps } from "react";
+import type { Element, ElementContent } from "hast";
+import { CodeIcon } from "lucide-react";
+import { useEffect, type ComponentProps } from "react";
 import Markdown, { type Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { preloadCanvas, useCanvas } from "@/components/canvas/canvas-context";
+import { Button } from "@/components/ui/button";
+import { canvasLanguage, CANVAS_LANGUAGES } from "@/lib/code-errors";
 
 // react-markdown shows raw HTML as plain text and never runs it. Links and images are dropped because
 // answers may link only to the approved sites, which are shown separately.
@@ -26,14 +31,7 @@ const components: Components = {
   blockquote: ({ children }) => (
     <blockquote className="border-l-2 pl-4 text-muted-foreground">{children}</blockquote>
   ),
-  pre: ({ children }) => (
-    <pre
-      tabIndex={0}
-      className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-sm [&_code]:bg-transparent [&_code]:p-0"
-    >
-      {children}
-    </pre>
-  ),
+  pre: CodeBlock,
   code: ({ children }) => (
     <code className="rounded bg-muted px-1 py-0.5 font-mono text-sm">{children}</code>
   ),
@@ -45,6 +43,54 @@ const components: Components = {
   th: ({ children }) => <th className="border px-2 py-1 text-left font-medium">{children}</th>,
   td: ({ children }) => <td className="border px-2 py-1">{children}</td>,
 };
+
+function CodeBlock({ children, node }: ComponentProps<"pre"> & { node?: Element }) {
+  const canvas = useCanvas();
+  const code = node?.children.find(
+    (child): child is Element => child.type === "element" && child.tagName === "code",
+  );
+  const tag = [code?.properties.className ?? []]
+    .flat()
+    .map(String)
+    .find((name) => name.startsWith("language-"))
+    ?.slice("language-".length);
+  const language = canvasLanguage(tag);
+  const canOpen = canvas !== null && language !== undefined;
+  useEffect(() => {
+    if (canOpen) preloadCanvas(language);
+  }, [canOpen, language]);
+  const block = (
+    <pre
+      tabIndex={0}
+      className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-sm [&_code]:bg-transparent [&_code]:p-0"
+    >
+      {children}
+    </pre>
+  );
+  if (!canOpen || !code) return block;
+
+  const label = CANVAS_LANGUAGES.find(({ id }) => id === language)?.label;
+  return (
+    <div className="flex flex-col gap-1">
+      {block}
+      <Button
+        variant="outline"
+        size="lg"
+        className="self-start px-3 text-sm"
+        onClick={() => canvas.open(textOf(code).replace(/\n$/, ""), language)}
+      >
+        <CodeIcon aria-hidden />
+        Open in canvas<span className="sr-only">: {label} code</span>
+      </Button>
+    </div>
+  );
+}
+
+function textOf(node: ElementContent | Element): string {
+  if (node.type === "text") return node.value;
+  if (node.type === "element") return node.children.map(textOf).join("");
+  return "";
+}
 
 function heading({ children }: ComponentProps<"h2">) {
   return <h2 className="pt-2 font-semibold">{children}</h2>;

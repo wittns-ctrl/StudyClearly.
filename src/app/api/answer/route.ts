@@ -13,6 +13,7 @@ import {
   saveAnswer,
 } from "@/lib/answers";
 import { findCategory } from "@/lib/categories";
+import { isCodeError } from "@/lib/code-errors";
 import { getChat } from "@/lib/chats";
 import { getGuestId, getNetworkHash } from "@/lib/guest";
 import { toPreferences } from "@/lib/preferences";
@@ -58,7 +59,12 @@ async function answerUser(body: Record<string, unknown>) {
   if (status === "done") return refuse(409, "done", "Already answered.");
   if (status === "busy") return refuse(409, "busy", "Already being answered.");
   if (status === "limit") {
-    return refuse(429, "limit", quickFix ? QUICK_FIX_LIMIT_MESSAGE : QUESTION_LIMIT_MESSAGE);
+    const countsAsQuickFix = quickFix || source.kind === "code_error";
+    return refuse(
+      429,
+      "limit",
+      countsAsQuickFix ? QUICK_FIX_LIMIT_MESSAGE : QUESTION_LIMIT_MESSAGE,
+    );
   }
 
   return stream(
@@ -85,7 +91,9 @@ async function answerGuest(body: Record<string, unknown>) {
   if (!answerRequest) return refuse(400, "failed", FAILED_MESSAGE);
 
   const guestId = await getGuestId();
-  const isQuickFix = answerRequest.quickFix !== null;
+  // "Explain my error" is counted like a quick fix.
+  const isQuickFix =
+    answerRequest.quickFix !== null || answerRequest.history.at(-1)?.kind === "code_error";
   const { status, left } = await beginGuestAnswer(guestId, await getNetworkHash(), isQuickFix);
   if (status !== "ok") {
     const title =
@@ -115,9 +123,12 @@ function readGuestRequest(body: Record<string, unknown>): AnswerRequest | null {
 
   const history: HistoryItem[] = [];
   for (const item of body.history.slice(-MAX_GUEST_MESSAGES)) {
-    const { role, content } = item ?? {};
+    const { role, content, kind } = item ?? {};
     if (typeof content !== "string" || content.length > MAX_MESSAGE_LENGTH) return null;
-    if (role === "user") {
+    if (role === "user" && kind === "code_error") {
+      if (!isCodeError(content)) return null;
+      history.push({ role, content, kind });
+    } else if (role === "user") {
       if ("error" in checkQuestion(content)) return null;
       history.push({ role, content });
     } else if (role === "assistant") {
@@ -128,6 +139,10 @@ function readGuestRequest(body: Record<string, unknown>): AnswerRequest | null {
   }
   if (history.at(-1)?.role !== (quickFix ? "assistant" : "user")) return null;
   if (!history.some(({ role }) => role === "user")) return null;
+  // The canvas opens code from an answer, so an error to explain follows one.
+  if (history.at(-1)?.kind === "code_error" && !history.some(({ role }) => role === "assistant")) {
+    return null;
+  }
   return { category: category.id, preferences, history, quickFix, fromBrowser: true };
 }
 

@@ -3,9 +3,11 @@
 import { ExternalLinkIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { CanvasProvider } from "@/components/canvas/canvas-context";
 import { FormError } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import type { Message } from "@/lib/chats";
+import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
 import { findQuickFix, QUICK_FIXES, type QuickFixId } from "@/lib/quick-fixes";
 import { findLinks } from "@/lib/trusted-links";
 
@@ -27,6 +29,8 @@ type Props = {
     values: Record<number, boolean>;
     onMark: (messageId: number, usable: boolean) => Promise<{ error?: string }>;
   };
+  /** Sends an error from the code canvas to the AI. */
+  onExplainError?: (request: CodeError) => Promise<{ error?: string }>;
 };
 
 export function MessageList({
@@ -36,6 +40,7 @@ export function MessageList({
   onQuickFix,
   feedback,
   pendingQuestion,
+  onExplainError,
 }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const lastQuestionId = messages.findLast(({ role }) => role === "user")?.id;
@@ -49,66 +54,91 @@ export function MessageList({
   }, [lastQuestionId, live?.sourceId, live?.quickFix, hasFailed, pendingQuestion]);
 
   return (
-    <div className="flex flex-1 flex-col gap-5">
-      {messages.map((message) =>
-        message.role === "user" ? (
-          <div
-            key={message.id}
-            className="ml-8 self-end rounded-xl bg-muted px-4 py-3 wrap-anywhere whitespace-pre-wrap"
-          >
-            <span className="sr-only">You: </span>
-            {message.content}
-          </div>
-        ) : (
-          <section key={message.id} aria-label="Answer" className="flex flex-col gap-3">
-            <QuickFixLabel id={message.quickFix} />
-            <AnswerText>{message.content}</AnswerText>
-            <TrustedLinks urls={message.links} />
-            {/* Refusals have no links, and nothing to simplify, shorten or mark. */}
-            {feedback && message.links.length > 0 && (
-              <UsableQuestion
-                value={feedback.values[message.id]}
-                onMark={(usable) => feedback.onMark(message.id, usable)}
-              />
-            )}
-            {message.links.length > 0 && (
-              <QuickFixButtons
-                used={messages
-                  .filter(({ sourceId }) => sourceId === message.id)
-                  .map(({ quickFix }) => quickFix)}
-                disabled={isWriting}
-                onPick={(quickFix) => onQuickFix(message.id, quickFix)}
-              />
+    <CanvasProvider onExplain={onExplainError} canExplain={!isWriting}>
+      <div className="flex flex-1 flex-col gap-5">
+        {messages.map((message) =>
+          message.role === "user" && message.kind === "code_error" ? (
+            <CodeErrorRequest key={message.id} content={message.content} />
+          ) : message.role === "user" ? (
+            <div
+              key={message.id}
+              className="ml-8 self-end rounded-xl bg-muted px-4 py-3 wrap-anywhere whitespace-pre-wrap"
+            >
+              <span className="sr-only">You: </span>
+              {message.content}
+            </div>
+          ) : (
+            <section key={message.id} aria-label="Answer" className="flex flex-col gap-3">
+              <QuickFixLabel id={message.quickFix} />
+              <AnswerText>{message.content}</AnswerText>
+              <TrustedLinks urls={message.links} />
+              {/* Refusals have no links, and nothing to simplify, shorten or mark. */}
+              {feedback && message.links.length > 0 && (
+                <UsableQuestion
+                  value={feedback.values[message.id]}
+                  onMark={(usable) => feedback.onMark(message.id, usable)}
+                  quickFixesLeft={QUICK_FIXES.filter(
+                    ({ id }) => !usedQuickFixes(messages, message.id).includes(id),
+                  ).map(({ label }) => label)}
+                />
+              )}
+              {message.links.length > 0 && (
+                <QuickFixButtons
+                  used={usedQuickFixes(messages, message.id)}
+                  disabled={isWriting}
+                  onPick={(quickFix) => onQuickFix(message.id, quickFix)}
+                />
+              )}
+            </section>
+          ),
+        )}
+        {pendingQuestion && !live && <PendingQuestion question={pendingQuestion} />}
+        {live && (
+          <section aria-label="Answer" aria-busy className="flex flex-col gap-3">
+            <QuickFixLabel id={live.quickFix} />
+            {live.text ? (
+              <AnswerText>{live.text}</AnswerText>
+            ) : (
+              <p className="animate-pulse text-muted-foreground">Sage AI is thinking…</p>
             )}
           </section>
-        ),
-      )}
-      {pendingQuestion && !live && <PendingQuestion question={pendingQuestion} />}
-      {live && (
-        <section aria-label="Answer" aria-busy className="flex flex-col gap-3">
-          <QuickFixLabel id={live.quickFix} />
-          {live.text ? (
-            <AnswerText>{live.text}</AnswerText>
-          ) : (
-            <p className="animate-pulse text-muted-foreground">Sage AI is thinking…</p>
-          )}
-        </section>
-      )}
-      {failure && (
-        <div className="flex flex-col items-start gap-2">
-          <FormError>{failure.message}</FormError>
-          {failure.onRetry && (
-            <Button variant="outline" size="lg" onClick={failure.onRetry}>
-              Try again
-            </Button>
-          )}
-        </div>
-      )}
-      <p role="status" className="sr-only">
-        {isWriting ? "Sage AI is writing an answer." : ""}
+        )}
+        {failure && (
+          <div className="flex flex-col items-start gap-2">
+            <FormError>{failure.message}</FormError>
+            {failure.onRetry && (
+              <Button variant="outline" size="lg" onClick={failure.onRetry}>
+                Try again
+              </Button>
+            )}
+          </div>
+        )}
+        <p role="status" className="sr-only">
+          {isWriting ? "Sage AI is writing an answer." : ""}
+        </p>
+        {/* The margin keeps the end clear of the pinned question box. */}
+        <div ref={endRef} className="scroll-mb-60" />
+      </div>
+    </CanvasProvider>
+  );
+}
+
+/** An "Explain my error" request, with the code and error folded away. */
+function CodeErrorRequest({ content }: { content: string }) {
+  return (
+    <div className="ml-8 flex flex-col gap-1 self-end rounded-xl bg-muted px-4 py-3 wrap-anywhere">
+      <p>
+        <span className="sr-only">You: </span>
+        {CODE_ERROR_HEADING}
       </p>
-      {/* The margin keeps the end clear of the pinned question box. */}
-      <div ref={endRef} className="scroll-mb-60" />
+      <details className="text-sm">
+        <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground">
+          Show my code and error
+        </summary>
+        <div className="[&_pre]:bg-background">
+          <AnswerText>{content.slice(CODE_ERROR_HEADING.length).trim()}</AnswerText>
+        </div>
+      </details>
     </div>
   );
 }
@@ -188,12 +218,20 @@ function QuickFixButtons({
   );
 }
 
+/** The quick fixes already asked for an answer. */
+function usedQuickFixes(messages: Message[], answerId: number) {
+  return messages.filter(({ sourceId }) => sourceId === answerId).map(({ quickFix }) => quickFix);
+}
+
 function UsableQuestion({
   value,
   onMark,
+  quickFixesLeft,
 }: {
   value: boolean | undefined;
   onMark: (usable: boolean) => Promise<{ error?: string }>;
+  /** Labels of the quick fix buttons shown below, to suggest after "No". */
+  quickFixesLeft: string[];
 }) {
   const [shown, setShown] = useState(value);
   const [error, setError] = useState<string>();
@@ -230,10 +268,19 @@ function UsableQuestion({
       </div>
       {shown !== undefined && !error && (
         <p role="status" className="text-sm text-muted-foreground">
-          Thanks, this helps us improve answers.
+          {shown
+            ? "Thanks, this helps us improve answers."
+            : quickFixesLeft.length > 0
+              ? `Sorry about that. Try ${orList(quickFixesLeft)} below, or ask again in your own words.`
+              : "Sorry about that. Try asking again in your own words."}
         </p>
       )}
       <FormError>{error}</FormError>
     </div>
   );
+}
+
+/** "A", "A or B", "A, B or C". */
+function orList(items: string[]) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
 }

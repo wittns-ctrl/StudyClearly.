@@ -10,6 +10,7 @@ import { firstToAnswer } from "./race";
 import {
   BASE_PROMPT,
   BLOCKED_CATEGORIES,
+  CODE_ERROR_PROMPT,
   isComplex,
   LEVEL_PROMPTS,
   MODELS,
@@ -40,6 +41,8 @@ export type HistoryItem = {
   role: "user" | "assistant";
   content: string;
   quickFix?: QuickFixId | null;
+  /** For questions: "code_error" when it asks to explain an error from the code canvas. */
+  kind?: "code_error" | null;
 };
 
 export type Answer = { content: string; links: string[] };
@@ -68,7 +71,10 @@ export async function writeAnswer(request: AnswerRequest, on: Listener): Promise
     : request.quickFix
       ? []
       : [question];
-  const complex = isComplex(question, request.category, request.preferences.educationLevel);
+  // Fixing code is complex work.
+  const isCodeError = !request.quickFix && history.at(-1)?.kind === "code_error";
+  const complex =
+    isCodeError || isComplex(question, request.category, request.preferences.educationLevel);
   const models = complex ? MODELS.complex : MODELS.normal;
   const messages = buildMessages({ ...request, history });
 
@@ -190,8 +196,10 @@ function buildMessages({ category, preferences, history, quickFix }: AnswerReque
   const links = linksFor(category).map(
     ({ title, about }, index) => `${index + 1}. ${title}: ${about}`,
   );
-  // A quick fix rewrites an answer that was already within the subject.
-  const sortsQuestion = category !== "general" && !quickFix;
+  // A quick fix rewrites an answer that was already within the subject. An error to
+  // explain comes from code the AI wrote in this chat, and gets its own instructions.
+  const isCodeError = !quickFix && history.at(-1)?.kind === "code_error";
+  const sortsQuestion = category !== "general" && !quickFix && !isCodeError;
   const subject =
     category === "general"
       ? "Subject: any."
@@ -217,9 +225,13 @@ ${links.join("\n")}`,
       {
         role,
         content:
-          sortsQuestion && index === kept.length - 1
-            ? `${content}\n\n${SUBJECT_REMINDER}`
-            : content,
+          index < kept.length - 1
+            ? content
+            : sortsQuestion
+              ? `${content}\n\n${SUBJECT_REMINDER}`
+              : isCodeError
+                ? `${content}\n\n${CODE_ERROR_PROMPT}`
+                : content,
       },
     ]),
     ...(quickFix ? [{ role: "user" as const, content: QUICK_FIX_PROMPTS[quickFix] }] : []),

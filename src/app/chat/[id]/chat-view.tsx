@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useOptimistic, useRef, useState } from "react";
+import { startTransition, useEffect, useEffectEvent, useOptimistic, useRef, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
 import { QuestionForm } from "@/components/chat/question-form";
@@ -10,8 +10,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { requestAnswer } from "@/lib/answer-stream";
 import { findCategory } from "@/lib/categories";
 import type { Chat } from "@/lib/chats";
+import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
 import type { QuickFixId } from "@/lib/quick-fixes";
-import { adjustChat, askInChat, markAnswer } from "./actions";
+import { adjustChat, askInChat, explainErrorInChat, markAnswer } from "./actions";
 
 const BUSY_WAIT_MS = 3_000;
 
@@ -56,6 +57,15 @@ export function ChatView({ chat }: { chat: Chat }) {
     }
   }
 
+  function explainError(request: CodeError) {
+    return new Promise<{ error?: string }>((resolve) =>
+      startTransition(async () => {
+        showPendingQuestion(CODE_ERROR_HEADING);
+        resolve(await explainErrorInChat(chat.id, request));
+      }),
+    );
+  }
+
   // A chat that ends with a question still needs its answer.
   const last = chat.messages.at(-1);
   const waitingId = last?.role === "user" ? last.id : null;
@@ -86,6 +96,7 @@ export function ChatView({ chat }: { chat: Chat }) {
         onQuickFix={(sourceId, quickFix) => write({ sourceId, quickFix })}
         feedback={{ values: chat.feedback, onMark: markAnswer }}
         pendingQuestion={pendingQuestion}
+        onExplainError={explainError}
       />
       <QuestionForm
         pinned
