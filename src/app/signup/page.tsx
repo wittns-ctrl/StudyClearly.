@@ -3,12 +3,18 @@ import Link from "next/link";
 import { signUp } from "@/app/auth/actions";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
+import { GoogleButton } from "@/components/google-button";
+import { LegalLinks } from "@/components/legal-links";
 
 export const metadata: Metadata = { title: "Sign up" };
 
 export default function SignUpPage() {
   return (
-    <AuthCard title="Create a free account" description="All you need is an email and a password.">
+    <AuthCard
+      title="Create a free account"
+      description="Use your Google account, or an email and a password."
+    >
+      <GoogleButton />
       <AuthForm
         action={signUp}
         submitLabel="Sign up"
@@ -21,9 +27,7 @@ export default function SignUpPage() {
           Log in
         </Link>
       </p>
-      <Link href="/privacy" className="py-2 text-sm underline underline-offset-4">
-        How we handle your data
-      </Link>
+      <LegalLinks />
     </AuthCard>
   );
 }

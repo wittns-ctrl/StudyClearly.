@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { FormError, Notice } from "@/components/form-message";
+import { FormError } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,9 +14,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { PLANS, type PaidPlanId } from "@/lib/plans";
-import { cancelRenewal, choosePlan } from "./actions";
+import { cancelRenewal, choosePlan, resumeRenewal } from "./actions";
 
-/** Opens Flutterwave's payment page for a plan. */
+/** Opens Dodo's payment page for a plan. */
 export function ChoosePlanButton({ plan, disabled }: { plan: PaidPlanId; disabled?: boolean }) {
   const [state, formAction] = useActionState(choosePlan, {});
   return (
@@ -31,7 +31,6 @@ export function ChoosePlanButton({ plan, disabled }: { plan: PaidPlanId; disable
 /** Stops monthly renewal, after asking to confirm. */
 export function CancelRenewalButton({ endsOn }: { endsOn: React.ReactNode }) {
   const [state, formAction] = useActionState(cancelRenewal, {});
-  if (state.done) return <Notice>Renewal cancelled. Your plan stays until {endsOn}.</Notice>;
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" size="lg" className="self-start" />}>
@@ -52,5 +51,16 @@ export function CancelRenewalButton({ endsOn }: { endsOn: React.ReactNode }) {
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Turns monthly renewal back on. */
+export function ResumeRenewalButton() {
+  const [state, formAction] = useActionState(resumeRenewal, {});
+  return (
+    <form action={formAction} className="flex flex-col items-start gap-2">
+      <SubmitButton variant="outline">Turn renewal back on</SubmitButton>
+      <FormError>{state.error}</FormError>
+    </form>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { startTransition, useOptimistic, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { CategoryField } from "@/components/chat/category-field";
@@ -120,12 +119,7 @@ export function GuestChat() {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm">
-        Try 3 questions without an account. Guest chats are not saved.{" "}
-        <Link href="/privacy" className="inline-block py-1 underline underline-offset-4">
-          Privacy
-        </Link>
-      </p>
+      <p className="text-sm">Try 3 questions without an account. Guest chats are not saved.</p>
       <CategoryField value={category} onChange={setCategory} />
       {(messages.length > 0 || pendingQuestion) && (
         <MessageList

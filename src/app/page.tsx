@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getProfile, getUser } from "@/lib/account";
+import { LegalLinks } from "@/components/legal-links";
 import { GuestChat } from "./guest-chat";
 import { NewChat } from "./new-chat";
 
@@ -22,7 +23,14 @@ async function Start() {
   const user = await getUser();
   const profile = user && (await getProfile(user.id));
   // No profile means the account was deleted on another device.
-  if (!profile) return <GuestChat />;
+  if (!profile) {
+    return (
+      <>
+        <GuestChat />
+        <LegalLinks />
+      </>
+    );
+  }
   if (!profile.onboarded) redirect("/onboarding");
   const { educationLevel, learningStyles } = profile;
   return <NewChat accountPreferences={{ educationLevel, learningStyles }} />;

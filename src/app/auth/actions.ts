@@ -73,6 +73,40 @@ export async function logIn(_state: AuthState, formData: FormData): Promise<Auth
   redirect("/");
 }
 
+/** Sends the browser to Google. It comes back to /auth/callback. */
+export async function continueWithGoogle(): Promise<AuthState> {
+  if (!(await isGoogleReady())) {
+    return { error: "Google sign-in is not available right now. Please use your email." };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${SITE_URL}/auth/callback`,
+      // Always ask which account, because learners often share a device.
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error) return { error: errorMessage(error) };
+  redirect(data.url);
+}
+
+/** Without this check, Supabase shows a page of raw JSON when Google is not turned on. */
+async function isGoogleReady() {
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! },
+      signal: AbortSignal.timeout(5_000),
+      cache: "no-store",
+    });
+    const settings = (await response.json()) as { external?: { google?: boolean } };
+    return settings.external?.google === true;
+  } catch (error) {
+    console.error("Could not check Google sign-in:", error instanceof Error ? error.message : "");
+    return false;
+  }
+}
+
 export async function logOut() {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });

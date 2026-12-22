@@ -1,15 +1,16 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
-import { CURRENCY, type Transaction } from "@/lib/flutterwave";
-import { PLANS, type PaidPlanId, type PlanId } from "@/lib/plans";
+import type { DodoPayment } from "@/lib/dodo";
+import type { PaidPlanId, PlanId } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 // Learners' plans and payments. Learners can read their own; only the server writes, through
-// the admin client, after verifying with Flutterwave. See 20261227090000_plans_and_payments.sql.
+// the admin client, with what Dodo's API says. See 20261229090000_dodo_payments.sql.
 
 // Card renewals can arrive some hours after the month ends.
 const RENEWAL_GRACE_MS = 24 * 60 * 60 * 1000;
+/** Postgres: the row points at an account that does not exist. */
+const NO_ACCOUNT = "23503";
 
 export type CurrentPlan = {
   plan: PlanId;
@@ -39,73 +40,65 @@ export async function getPlan(userId: string): Promise<CurrentPlan> {
   return { plan: data.plan, paidUntil: data.paid_until, autoRenew: data.auto_renew };
 }
 
-/** Saves a checkout before sending the learner to pay. Returns its reference. */
-export async function startPayment(userId: string, plan: PaidPlanId): Promise<string> {
-  const txRef = `sage-${randomUUID()}`;
-  const { error } = await createAdminClient().from("payments").insert({
-    user_id: userId,
-    plan,
-    tx_ref: txRef,
-    amount: PLANS[plan].priceUsd,
-    currency: CURRENCY,
-  });
-  if (error) throw new Error("Could not save the checkout", { cause: error });
-  return txRef;
-}
+export type SavedSubscription = {
+  plan: PaidPlanId;
+  paidUntil: string;
+  autoRenew: boolean;
+  /** Dodo's status, for the team's view. */
+  status: string;
+  /** Dodo's id. */
+  subscriptionId: string;
+};
 
-/** A checkout we started, by its reference. */
-export async function findPayment(txRef: string) {
-  const { data, error } = await createAdminClient()
-    .from("payments")
-    .select("user_id, plan, amount, currency, status")
-    .eq("tx_ref", txRef)
-    .maybeSingle();
-  if (error) throw new Error("Could not read the payment", { cause: error });
-  return data as {
-    user_id: string;
-    plan: PaidPlanId;
-    amount: number;
-    currency: string;
-    status: "pending" | "successful";
-  } | null;
-}
-
-/** The account whose earlier card payment created this Flutterwave customer. */
-export async function findUserByCustomer(customerId: number): Promise<string | null> {
+/** An account's latest subscription, even if it has ended. */
+export async function findSubscription(userId: string): Promise<SavedSubscription | null> {
   const { data, error } = await createAdminClient()
     .from("subscriptions")
-    .select("user_id")
-    .eq("flw_customer_id", customerId)
+    .select("plan, paid_until, auto_renew, status, dodo_subscription_id")
+    .eq("user_id", userId)
     .maybeSingle();
-  if (error) throw new Error("Could not find the customer", { cause: error });
-  return data?.user_id ?? null;
+  if (error) throw new Error("Could not read the subscription", { cause: error });
+  if (!data) return null;
+  return {
+    plan: data.plan,
+    paidUntil: data.paid_until,
+    autoRenew: data.auto_renew,
+    status: data.status,
+    subscriptionId: data.dodo_subscription_id,
+  };
 }
 
-/** Records a payment verified with Flutterwave and extends the plan. Safe to repeat. */
-export async function recordPayment(
-  userId: string,
-  plan: PaidPlanId,
-  txRef: string,
-  transaction: Transaction,
-) {
-  const { data, error } = await createAdminClient().rpc("record_payment", {
-    p_user_id: userId,
-    p_plan: plan,
-    p_tx_ref: txRef,
-    p_flw_transaction_id: transaction.id,
-    p_amount: transaction.amount,
-    p_currency: transaction.currency,
-    p_flw_customer_id: transaction.customer?.id ?? null,
-    p_upgrade_ratio: PLANS.plus.priceUsd / PLANS.pro.priceUsd,
+/** Returns false if the account no longer exists. */
+export async function saveSubscription(userId: string, subscription: SavedSubscription) {
+  const { error } = await createAdminClient().from("subscriptions").upsert({
+    user_id: userId,
+    plan: subscription.plan,
+    paid_until: subscription.paidUntil,
+    auto_renew: subscription.autoRenew,
+    status: subscription.status,
+    dodo_subscription_id: subscription.subscriptionId,
+    updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error("Could not record the payment", { cause: error });
-  return data as "ok" | "done";
+  if (error?.code === NO_ACCOUNT) return false;
+  if (error) throw new Error("Could not save the subscription", { cause: error });
+  return true;
 }
 
-export async function setAutoRenew(userId: string, autoRenew: boolean) {
-  const { error } = await createAdminClient().rpc("set_auto_renew", {
-    p_user_id: userId,
-    p_auto_renew: autoRenew,
-  });
-  if (error) throw new Error("Could not change renewal", { cause: error });
+/** Saves a payment once, however often it is reported. */
+export async function savePayment(userId: string, payment: DodoPayment) {
+  const { error } = await createAdminClient()
+    .from("payments")
+    .upsert(
+      {
+        user_id: userId,
+        dodo_payment_id: payment.payment_id,
+        amount: payment.total_amount / 100,
+        currency: payment.currency,
+        paid_at: payment.created_at,
+      },
+      { onConflict: "dodo_payment_id", ignoreDuplicates: true },
+    );
+  if (error && error.code !== NO_ACCOUNT) {
+    throw new Error("Could not save the payment", { cause: error });
+  }
 }

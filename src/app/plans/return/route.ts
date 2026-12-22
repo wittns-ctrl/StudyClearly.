@@ -1,30 +1,27 @@
 import { redirect } from "next/navigation";
-import { FlutterwaveError } from "@/lib/flutterwave";
-import { confirmTransaction } from "@/lib/payments";
+import { DodoError } from "@/lib/dodo";
+import { syncSubscription } from "@/lib/payments";
 
 /**
- * Flutterwave sends the learner here after paying, with ?status=&tx_ref=&transaction_id=.
- * Anyone can type this address, so nothing in it is trusted: the payment is checked with
- * Flutterwave before the plan changes.
+ * Dodo sends the learner here after paying, adding ?subscription_id=&status= to our own
+ * ?plan=. Anyone can type this address, so it only chooses the message shown: the plan is
+ * read from Dodo.
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  const transactionId = Number(params.get("transaction_id"));
-  if (params.get("status") === "cancelled") redirect("/plans?payment=cancelled");
-  if (!Number.isSafeInteger(transactionId) || transactionId <= 0) {
-    redirect("/plans?payment=failed");
-  }
+  const subscriptionId = params.get("subscription_id") ?? "";
+  if (!/^[\w-]{1,100}$/.test(subscriptionId)) redirect("/plans?payment=failed");
 
   let outcome: string;
   try {
-    const { status } = await confirmTransaction(transactionId);
-    outcome = status === "paid" ? "success" : "failed";
+    const { status, plan } = await syncSubscription(subscriptionId);
+    if (status === "active" && plan === params.get("plan")) outcome = "success";
+    else if (status === "failed" || params.get("status") === "failed") outcome = "failed";
+    // A new plan can start a moment after the payment; the webhook reports it.
+    else outcome = "pending";
   } catch (error) {
     console.error("Could not confirm a payment:", error instanceof Error ? error.message : error);
-    // Flutterwave does not know this payment. Otherwise it could not be reached, and the
-    // webhook will still record a real payment, so ask the learner to wait.
-    const isUnknown =
-      error instanceof FlutterwaveError && error.status >= 400 && error.status < 500;
+    const isUnknown = error instanceof DodoError && error.status >= 400 && error.status < 500;
     outcome = isUnknown ? "failed" : "pending";
   }
   redirect(`/plans?payment=${outcome}`);
