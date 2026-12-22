@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { PLANS } from "@/lib/plans";
 import {
   Dialog,
   DialogContent,
@@ -24,8 +25,9 @@ export function GuestLimitDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Create a free account to keep asking, with 15 questions a day. Want unlimited questions?
-            A Pro plan is coming soon.
+            Create a free account to keep asking, with {PLANS.free.questionsPerDay} questions a day.
+            Need more? Plus gives {PLANS.plus.questionsPerDay} a day for ${PLANS.plus.priceUsd} a
+            month, and Pro is unlimited for ${PLANS.pro.priceUsd}.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
@@ -38,6 +40,13 @@ export function GuestLimitDialog({
             className={buttonVariants({ variant: "ghost", size: "lg" })}
           >
             Log in
+          </Link>
+          <Link
+            href="/plans"
+            onClick={onClose}
+            className={buttonVariants({ variant: "link", size: "lg" })}
+          >
+            See plans
           </Link>
         </div>
       </DialogContent>
