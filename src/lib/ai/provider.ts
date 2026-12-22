@@ -4,11 +4,21 @@ import "server-only";
 
 const TOTAL_TIMEOUT_MS = 90_000;
 
-export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+/** A photo or PDF, base64 encoded. */
+export type FilePart = { mimeType: string; data: string };
+
+export type ChatMessage = {
+  role: "system" | "user" | "assistant";
+  content: string;
+  /** Photos or PDFs attached to a user message. */
+  files?: FilePart[];
+};
 
 export type Provider = {
   /** Returns the blocked categories (see settings.ts) that apply to any of the texts. */
   moderate(model: string, texts: string[], signal: AbortSignal): Promise<Set<string>>;
+  /** The same for photos and PDFs. */
+  moderateFiles(model: string, files: FilePart[], signal: AbortSignal): Promise<Set<string>>;
   /** Streams the text of a reply. */
   streamChat(
     model: string,

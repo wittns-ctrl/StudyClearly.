@@ -1,6 +1,13 @@
 import "server-only";
-import { BlockedError, postJson, ProviderError, streamText, type Provider } from "./provider";
-import { BLOCKED_CATEGORIES, MODERATION_PROMPT } from "./settings";
+import {
+  BlockedError,
+  postJson,
+  ProviderError,
+  streamText,
+  type FilePart,
+  type Provider,
+} from "./provider";
+import { BLOCKED_CATEGORIES, fileModerationPrompt, MODERATION_PROMPT } from "./settings";
 
 // The only file that knows Google Gemini's API.
 
@@ -42,37 +49,57 @@ const visibleText = (reply: GeminiReply) =>
     .map(({ text, thought }) => (thought ? "" : (text ?? "")))
     .join("");
 
-export const gemini: Provider = {
-  // Gemini has no moderation service, so a small model sorts the texts instead.
-  async moderate(model, texts, signal) {
-    const path = `${model}:generateContent`;
-    const response = await post(
-      path,
-      {
-        systemInstruction: { parts: [{ text: MODERATION_PROMPT }] },
-        contents: [{ role: "user", parts: [{ text: JSON.stringify({ texts }) }] }],
-        // The filters would stop the check itself from answering.
-        safetySettings: safetySettings("OFF"),
-        generationConfig: {
-          thinkingConfig: { thinkingLevel: THINKING_LEVEL },
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "ARRAY",
-            items: { type: "STRING", enum: BLOCKED_CATEGORIES },
-          },
+const fileParts = (files: FilePart[] = []) =>
+  files.map(({ mimeType, data }) => ({ inlineData: { mimeType, data } }));
+
+// Gemini has no moderation service, so a small model sorts the content instead.
+async function check(
+  model: string,
+  prompt: string,
+  parts: object[],
+  signal: AbortSignal,
+  timeoutMs: number,
+): Promise<Set<string>> {
+  const path = `${model}:generateContent`;
+  const response = await post(
+    path,
+    {
+      systemInstruction: { parts: [{ text: prompt }] },
+      contents: [{ role: "user", parts }],
+      // The filters would stop the check itself from answering.
+      safetySettings: safetySettings("OFF"),
+      generationConfig: {
+        thinkingConfig: { thinkingLevel: THINKING_LEVEL },
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "ARRAY",
+          items: { type: "STRING", enum: BLOCKED_CATEGORIES },
         },
       },
-      AbortSignal.any([signal, AbortSignal.timeout(START_TIMEOUT_MS)]),
-    );
-    const reply: GeminiReply = await response.json().catch(() => ({}));
-    if (reply.promptFeedback?.blockReason) return new Set(["dangerous_and_criminal_content"]);
-    try {
-      const names: unknown = JSON.parse(visibleText(reply));
-      if (Array.isArray(names)) return new Set(names.map(String));
-    } catch {
-      // Handled below: an unreadable check must never count as safe.
-    }
-    throw new ProviderError(`Gemini ${path}: unreadable result`);
+    },
+    AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
+  );
+  const reply: GeminiReply = await response.json().catch(() => ({}));
+  if (reply.promptFeedback?.blockReason) return new Set(["dangerous_and_criminal_content"]);
+  try {
+    const names: unknown = JSON.parse(visibleText(reply));
+    if (Array.isArray(names)) return new Set(names.map(String));
+  } catch {
+    // Handled below: an unreadable check must never count as safe.
+  }
+  throw new ProviderError(`Gemini ${path}: unreadable result`);
+}
+
+export const gemini: Provider = {
+  moderate(model, texts, signal) {
+    const parts = [{ text: JSON.stringify({ texts }) }];
+    return check(model, MODERATION_PROMPT, parts, signal, START_TIMEOUT_MS);
+  },
+
+  moderateFiles(model, files, signal) {
+    // Files take longer to read than text.
+    const prompt = fileModerationPrompt("list");
+    return check(model, prompt, fileParts(files), signal, START_TIMEOUT_MS * 2);
   },
 
   streamChat(model, messages, cancel) {
@@ -82,9 +109,9 @@ export const gemini: Provider = {
       systemInstruction: { parts: system.map(({ content }) => ({ text: content })) },
       contents: messages
         .filter(({ role }) => role !== "system")
-        .map(({ role, content }) => ({
+        .map(({ role, content, files }) => ({
           role: role === "assistant" ? "model" : "user",
-          parts: [{ text: content }],
+          parts: [...fileParts(files), { text: content }],
         })),
       safetySettings: safetySettings("BLOCK_MEDIUM_AND_ABOVE"),
       generationConfig: {

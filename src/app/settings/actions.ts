@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser, savePreferences } from "@/lib/account";
 import { cancelSubscriptions, paymentsReady } from "@/lib/flutterwave";
+import { deleteUserUploads } from "@/lib/uploads";
 import { parsePreferences } from "@/lib/preferences";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,6 +43,14 @@ export async function deleteAccount(
         error: "Could not cancel your plan's renewal, so nothing was deleted. Please try again.",
       };
     }
+  }
+
+  // Stored files are not removed with the database rows, so remove them first.
+  try {
+    await deleteUserUploads(user.id);
+  } catch (error) {
+    console.error("Could not delete uploads:", error instanceof Error ? error.message : error);
+    return { error: "Could not delete your account. Please try again." };
   }
 
   const supabase = await createClient();
