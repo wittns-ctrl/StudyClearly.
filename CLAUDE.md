@@ -17,7 +17,7 @@ No test runner is set up yet.
 
 ## State of the repo
 
-The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects), 3 (answer engine), 4 (learning feed, with answer feedback) and 6 (code canvas) are built.
+The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects), 3 (answer engine), 4 (learning feed, with answer feedback), 5 (plans and payments) and 6 (code canvas) are built.
 
 - `src/lib/account.ts`: `getUser`, `requireUser`, `getProfile`, `savePreferences`. Every server action must check the user itself; `src/proxy.ts` only refreshes the session.
 - `src/lib/chats.ts`: reads and writes `chats` and `messages`. Level and styles are copied into a chat when it starts; the Adjust button changes only that copy. RLS lets users add only `user` messages.
@@ -27,6 +27,8 @@ The product is **Sage AI** (the repo and package are named `studyclearly`): a st
 - A chat answers only questions about its chosen subject; General answers any. `SUBJECT_SCOPES` in `settings.ts` says what each subject covers. The model first sorts the question on a hidden `[[SUBJECT: ...]]` line, which `Reply` in `answer.ts` removes and enforces.
 - `/chats` lists, searches (`search_chats()`), renames and deletes past chats, ordered by `last_used_at`, which a trigger updates on each question. "Was this usable?" marks go in `answer_feedback`; the team reads totals from the `answer_metrics` view in the Supabase dashboard, which website users cannot query.
 - The code canvas (`src/components/canvas/`) runs learners' code only in their browser, inside `public/canvas/sandbox.html`, framed with `sandbox="allow-scripts"` and never `allow-same-origin`. Python is Pyodide, copied into `public/pyodide/<version>` by `scripts/copy-pyodide.mjs` before dev and build, so it is served from our own site. "Explain my error" saves a user message of kind `code_error` through `add_code_error()`; it is counted as a quick fix and left out of `answer_metrics`.
+- Plans are Free, Plus ($3 a month) and Pro ($5, sold as unlimited with a fair-use cap). Prices and daily limits live in `src/lib/plans.ts`; the Flutterwave plans made by `scripts/create-flutterwave-plans.mjs` must charge the same amounts. `getPlan()` in `src/lib/subscriptions.ts` gives a user's plan, and `beginAnswer` enforces its limit.
+- Payments: card only, in USD, on Flutterwave's hosted page; monthly renewal through Flutterwave payment plans. A plan changes only in `confirmTransaction()` (`src/lib/payments.ts`), which verifies the transaction with Flutterwave's API, because the return link (`/plans/return`) and the webhook (`/api/flutterwave/webhook`, checked with `verif-hash`) can both be forged or repeated. `record_payment()` ignores a transaction id it has already seen. Plus to Pro starts at once, converts unused Plus days at 3/5, and cancels the Plus renewal; Pro to Plus waits until Pro ends. Account deletion cancels Flutterwave renewals first. The team reads plans from the `plan_status` view. `FLUTTERWAVE_API_URL` can point at a fake server for tests.
 - Guest chats are deliberately not saved: they live in `src/app/guest-chat.tsx` state, with level and styles in `localStorage`.
 - Categories are listed in `src/lib/categories.ts`. The ids are stored with chats, so never rename one.
 - The approved trusted links are in `src/lib/trusted-links.ts`. Ask before adding or changing one.
@@ -35,11 +37,11 @@ The product is **Sage AI** (the repo and package are named `studyclearly`): a st
 - Every button must show a response at once: the database is in eu-west-1, often 0.5 to 1 s away from learners. State set inside a `<form action>` stays hidden until the server replies, so use `useOptimistic` there, or `onSubmit` (see `src/app/chats/chat-actions.tsx`).
 - Pages stay mounted when hidden, so use `useId` for form field ids. `<form action>` resets radio buttons and checkboxes; see `src/app/settings/preferences-form.tsx`.
 
-**Before launch:** do not launch to students with `AI_PROVIDER=gemini` unless Google permits it in writing. The guest network limit trusts the `x-forwarded-for` header (`src/lib/guest.ts`), so check that the chosen host sets it itself. The team must review the draft `/privacy` page, and update it whenever stored data changes.
+**Before launch:** add the Flutterwave live keys and plan ids, and set the webhook URL to `<site>/api/flutterwave/webhook` with the same secret hash. Do not launch to students with `AI_PROVIDER=gemini` unless Google permits it in writing. The guest network limit trusts the `x-forwarded-for` header (`src/lib/guest.ts`), so check that the chosen host sets it itself. The team must review the draft `/privacy` page, and update it whenever stored data changes.
 
 ## Stack
 
-These choices are confirmed. Flutterwave is not integrated yet.
+These choices are confirmed.
 
 - **App:** Next.js, with shadcn/ui for components.
 - **Backend:** Supabase for auth, Postgres and search (including searching past chats).
@@ -49,7 +51,7 @@ These choices are confirmed. Flutterwave is not integrated yet.
   - `mistral-large-2512`: complex answers, plans and code. Mistral retires it on 2027-04-30 (replacement: Mistral Large 4), so keep model names in one settings file.
   - `mistral-moderation-2603`: screens user input before it reaches a chat model.
   - The free plan allows about 1 request per second per model. Handle 429 errors with a friendly message asking the user to retry; never show the raw error.
-- **Payments:** Flutterwave.
+- **Payments:** Flutterwave (v3 API), cards in USD only for now; no mobile money yet. Needs USD card payments enabled on the Flutterwave account.
 
 Never commit `.env` files. `.gitignore` already excludes `.env*`; do not force-add them.
 
@@ -69,7 +71,7 @@ Build errors about blocking or prerendering have matching pages in `node_modules
 
 Constraints that cut across features:
 
-- **Limits:** guests 3 questions, Free 15 a day, Pro unlimited, enforced on the server. Quick-fix taps (Simpler, Shorter, More detail, Give an example) do not count.
+- **Limits:** guests 3 questions, Free 15 a day, Plus 50 a day, Pro unlimited (fair-use cap 100 a day), enforced on the server. Quick-fix taps (Simpler, Shorter, More detail, Give an example) and Explain my error do not count; they have their own limit of 60 a day.
 - **Preferences:** optional education level plus one or two learning styles, set in skippable onboarding after first log-in and editable in Settings. The Adjust button overrides them for one chat only. Stored in the account when signed in, in the browser for guests.
 - **Answers:** direct explanations, not questions back; short by default; in the language of the question; formulas and code must render properly. Each has 1 to 3 links chosen only from the team's trusted list for that category, never generated by the model.
 - **AI:** Models are routed by category and difficulty, with a fallback on failure or rate limit. Subjects, prompts and the provider must be changeable without rewriting code (NFR-10).
@@ -79,4 +81,4 @@ Constraints that cut across features:
 
 Build order: accounts and onboarding → chat and subjects → answer engine → learning feed (with feedback and metrics alongside) → code canvas → freemium and payments. File upload and diagrams are version 1.1.
 
-Still undecided: Pro price. Ask rather than assume.
+Prices were decided by the team: Plus $3 and Pro $5 a month. Ask before changing them.

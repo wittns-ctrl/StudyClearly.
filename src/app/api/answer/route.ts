@@ -6,7 +6,6 @@ import type { AnswerErrorCode, AnswerEvent } from "@/lib/answer-stream";
 import {
   beginAnswer,
   beginGuestAnswer,
-  QUESTION_LIMIT_MESSAGE,
   QUICK_FIX_LIMIT_MESSAGE,
   refundGuestQuestion,
   releaseAnswer,
@@ -18,7 +17,9 @@ import { getChat } from "@/lib/chats";
 import { getGuestId, getNetworkHash } from "@/lib/guest";
 import { toPreferences } from "@/lib/preferences";
 import { checkQuestion } from "@/lib/questions";
+import { questionLimitMessage } from "@/lib/plans";
 import { findQuickFix } from "@/lib/quick-fixes";
+import { getPlan } from "@/lib/subscriptions";
 
 export const maxDuration = 120;
 
@@ -45,7 +46,10 @@ async function answerUser(body: Record<string, unknown>) {
 
   const quickFix = body.quickFix ? findQuickFix(body.quickFix)?.id : null;
   // getChat returns only the user's own chats.
-  const chat = typeof body.chatId === "string" ? await getChat(body.chatId) : null;
+  const [chat, { plan }] = await Promise.all([
+    typeof body.chatId === "string" ? getChat(body.chatId) : null,
+    getPlan(user.id),
+  ]);
   const sourceIndex = chat?.messages.findIndex(({ id }) => id === body.sourceId) ?? -1;
   const source = chat?.messages[sourceIndex];
   // Refusals have no links, and nothing to simplify or shorten.
@@ -54,7 +58,7 @@ async function answerUser(body: Record<string, unknown>) {
     return refuse(404, "failed", "This message could not be found. Reload the page.");
   }
 
-  const status = await beginAnswer(user.id, source.id, quickFix);
+  const status = await beginAnswer(user.id, plan, source.id, quickFix);
   if (status === "none") return refuse(404, "failed", FAILED_MESSAGE);
   if (status === "done") return refuse(409, "done", "Already answered.");
   if (status === "busy") return refuse(409, "busy", "Already being answered.");
@@ -63,7 +67,7 @@ async function answerUser(body: Record<string, unknown>) {
     return refuse(
       429,
       "limit",
-      countsAsQuickFix ? QUICK_FIX_LIMIT_MESSAGE : QUESTION_LIMIT_MESSAGE,
+      countsAsQuickFix ? QUICK_FIX_LIMIT_MESSAGE : questionLimitMessage(plan),
     );
   }
 

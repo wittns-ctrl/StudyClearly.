@@ -3,12 +3,12 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/account";
+import { SITE_URL } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string; email?: string; sent?: boolean };
 
 const MIN_PASSWORD_LENGTH = 8;
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 function errorMessage(error: AuthError): string {
   switch (error.code) {

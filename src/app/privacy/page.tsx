@@ -15,6 +15,10 @@ export default function PrivacyPage() {
         <li>
           Whether you marked an answer as usable. The team sees only totals, never your chats.
         </li>
+        <li>
+          If you pay for a plan: the plan, when it ends, whether it renews, and each payment&apos;s
+          amount, date and Flutterwave reference number. We never see or store card numbers.
+        </li>
       </Section>
       <Section title="What we store when you are a guest">
         <li>A random number in a cookie, used to count your 3 free questions.</li>
@@ -39,16 +43,21 @@ export default function PrivacyPage() {
         )}
         <li>
           Code you run in the code canvas runs only on your device, and is not sent to us. If you
-          tap Explain my error, we send that code and its error message like a question, and save
-          it in your chat when you have an account.
+          tap Explain my error, we send that code and its error message like a question, and save it
+          in your chat when you have an account.
+        </li>
+        <li>
+          Flutterwave takes card payments for paid plans on its own secure page. We send it your
+          email address and the plan you chose. Your card details go only to Flutterwave.
         </li>
         <li>Supabase stores accounts and chats for us.</li>
         <li>We never sell your data.</li>
       </Section>
       <Section title="Deleting your data">
         <li>
-          Open Settings and choose Delete my account. This removes your account and all your chats.
-          You can also delete a single chat from My chats.
+          Open Settings and choose Delete my account. This removes your account, all your chats and
+          your payment records, and cancels any plan renewal. You can also delete a single chat from
+          My chats.
         </li>
       </Section>
     </main>

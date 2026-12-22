@@ -1,7 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/account";
-import { dailyLimitMessage } from "@/lib/answers";
+import { dailyLimit } from "@/lib/answers";
 import { findCategory } from "@/lib/categories";
 import { createChat } from "@/lib/chats";
 import { toPreferences, type Preferences } from "@/lib/preferences";
@@ -12,7 +12,7 @@ export async function startChat(input: {
   question: string;
   category: string;
   preferences: Preferences;
-}): Promise<{ chatId: string } | { error: string }> {
+}): Promise<{ chatId: string } | { error: string; upgrade?: boolean }> {
   const user = await requireUser();
   const checked = checkQuestion(input.question);
   if ("error" in checked) return checked;
@@ -22,8 +22,8 @@ export async function startChat(input: {
     input.preferences?.learningStyles,
   );
   if (!category || !preferences) return { error: "Choose from the options shown." };
-  const limitMessage = await dailyLimitMessage(user.id);
-  if (limitMessage) return { error: limitMessage };
+  const limit = await dailyLimit(user.id);
+  if (limit) return limit;
 
   const chatId = await createChat(category.id, checked.question, preferences);
   return chatId ? { chatId } : { error: "Something went wrong. Please try again." };

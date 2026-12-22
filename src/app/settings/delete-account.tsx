@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteAccount } from "./actions";
 
-export function DeleteAccount() {
+export function DeleteAccount({ hasPaidPlan }: { hasPaidPlan: boolean }) {
   const [state, formAction] = useActionState(deleteAccount, {});
 
   return (
@@ -24,6 +24,7 @@ export function DeleteAccount() {
       <h2 className="font-medium">Delete account</h2>
       <p className="text-sm text-muted-foreground">
         This removes your account and everything saved in it. It cannot be undone.
+        {hasPaidPlan && " Your plan's renewal is cancelled, and the time already paid for is lost."}
       </p>
       <Dialog>
         <DialogTrigger render={<Button variant="destructive" size="lg" />}>

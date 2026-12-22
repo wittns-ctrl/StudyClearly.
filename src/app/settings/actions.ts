@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser, savePreferences } from "@/lib/account";
+import { cancelSubscriptions, paymentsReady } from "@/lib/flutterwave";
 import { parsePreferences } from "@/lib/preferences";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,9 +28,20 @@ export async function deleteAccount(
   _state: SettingsState,
   formData: FormData,
 ): Promise<SettingsState> {
-  await requireUser();
+  const user = await requireUser();
   if (String(formData.get("confirmation")).trim().toUpperCase() !== "DELETE") {
     return { error: "Type DELETE to confirm." };
+  }
+  // Stop card renewals first, or Flutterwave would keep charging a deleted account.
+  if (paymentsReady()) {
+    try {
+      await cancelSubscriptions(user.email);
+    } catch (error) {
+      console.error("Could not cancel renewal:", error instanceof Error ? error.message : error);
+      return {
+        error: "Could not cancel your plan's renewal, so nothing was deleted. Please try again.",
+      };
+    }
   }
 
   const supabase = await createClient();
