@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useOptimistic, useState } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { CategoryField } from "@/components/chat/category-field";
 import { GuestLimitDialog } from "@/components/chat/guest-limit-dialog";
@@ -11,6 +11,7 @@ import { Notice } from "@/components/form-message";
 import { requestAnswer } from "@/lib/answer-stream";
 import type { CategoryId } from "@/lib/categories";
 import type { Message } from "@/lib/chats";
+import { CODE_ERROR_HEADING, formatCodeError, type CodeError } from "@/lib/code-errors";
 import type { QuickFixId } from "@/lib/quick-fixes";
 import { useGuestPreferences } from "./use-guest-preferences";
 
@@ -44,6 +45,7 @@ export function GuestChat() {
             role: item.role,
             content: item.content,
             quickFix: item.quickFix,
+            kind: item.kind,
           })),
         },
         {
@@ -96,6 +98,26 @@ export function GuestChat() {
     return write([...messages, question], null);
   }
 
+  function explainError(request: CodeError) {
+    const checked = formatCodeError(request);
+    if ("error" in checked) return Promise.resolve(checked);
+    const question: Message = {
+      id: messages.length,
+      role: "user",
+      content: checked.content,
+      sourceId: null,
+      quickFix: null,
+      links: [],
+      kind: "code_error",
+    };
+    return new Promise<AskResult>((resolve) =>
+      startTransition(async () => {
+        showPendingQuestion(CODE_ERROR_HEADING);
+        resolve(await write([...messages, question], null));
+      }),
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm">
@@ -110,6 +132,7 @@ export function GuestChat() {
           messages={messages}
           live={live}
           pendingQuestion={pendingQuestion}
+          onExplainError={explainError}
           failure={failure && { message: failure.message, onRetry: failure.retry }}
           onQuickFix={(sourceId, quickFix) => void write(messages.slice(0, sourceId + 1), quickFix)}
         />

@@ -13,6 +13,8 @@ export type Message = {
   sourceId: number | null;
   quickFix: QuickFixId | null;
   links: string[];
+  /** For questions: "code_error" when it asks to explain an error from the code canvas. */
+  kind?: "code_error" | null;
 };
 export type Chat = {
   id: string;
@@ -53,7 +55,7 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       .maybeSingle(),
     supabase
       .from("messages")
-      .select("id, role, content, source_id, quick_fix, links")
+      .select("id, role, content, source_id, quick_fix, links, kind")
       .eq("chat_id", chatId)
       .order("id"),
     supabase
@@ -78,6 +80,7 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       sourceId: message.source_id,
       quickFix: message.quick_fix,
       links: message.links,
+      kind: message.kind,
     })),
     feedback: Object.fromEntries(
       (feedback.data ?? []).map(({ message_id, usable }) => [message_id, usable]),
@@ -178,6 +181,17 @@ export async function addQuestion(chatId: string, question: string): Promise<boo
     .from("messages")
     .insert({ chat_id: chatId, role: "user", content: question });
   if (error) console.error("Could not save question:", error.message);
+  return !error;
+}
+
+/** Adds an "Explain my error" request, already checked by formatCodeError. */
+export async function addCodeError(chatId: string, content: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_code_error", {
+    p_chat_id: chatId,
+    p_content: content,
+  });
+  if (error) console.error("Could not save the error to explain:", error.message);
   return !error;
 }
 

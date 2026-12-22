@@ -1,0 +1,110 @@
+<!doctype html>
+<!--
+  Runs learners' Python and JavaScript for the code canvas. The canvas loads this page in an
+  iframe with sandbox="allow-scripts" and no allow-same-origin, so the code here cannot read the
+  site's cookies, storage or pages, and requests it makes carry no login. The code itself runs in
+  a Web Worker, so an endless loop never freezes the page; removing the iframe stops everything.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Code runner</title>
+  </head>
+  <body>
+    <script>
+      "use strict";
+      // The site this page came from. location keeps the URL even though the origin is opaque.
+      const site = new URL(location.href).origin;
+      // The Python version, from the canvas. Its files are in public/pyodide/<version>/.
+      const pythonVersion = new URL(location.href).searchParams.get("python") ?? "";
+      const pythonIndexURL = /^[\w.-]+$/.test(pythonVersion) ? `${site}/pyodide/${pythonVersion}/` : null;
+      let python = null;
+      let javascript = null;
+
+      const toParent = (message) => parent.postMessage(message, site);
+
+      function startWorker(source) {
+        const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+        const worker = new Worker(url);
+        worker.onmessage = ({ data }) => toParent(data);
+        worker.onerror = (event) => {
+          event.preventDefault();
+          toParent({ type: "done", runId: worker.runId, error: event.message || "The code stopped." });
+        };
+        return worker;
+      }
+
+      const JAVASCRIPT_WORKER = `
+        let runId = null;
+        const show = (value) => {
+          if (typeof value === "string") return value;
+          if (value instanceof Error) return value.stack || String(value);
+          try { return JSON.stringify(value, null, 2) ?? String(value); } catch { return String(value); }
+        };
+        const write = (stream) => (...values) =>
+          postMessage({ type: "output", runId, stream, text: values.map(show).join(" ") + "\\n" });
+        console.log = console.info = console.debug = write("stdout");
+        console.warn = console.error = write("stderr");
+        // There is no page here: alert() prints, and prompt() reads the Input box.
+        let lines = [];
+        self.alert = write("stdout");
+        self.prompt = (question) => {
+          if (question !== undefined) write("stdout")(String(question));
+          return lines.length > 0 ? lines.shift() : null;
+        };
+        // Points at the learner's own line, not at this runner.
+        const describe = (error) => {
+          const line = /<anonymous>:(\\d+):\\d+/.exec(error && error.stack || "");
+          return (error && error.name ? error.name + ": " + error.message : String(error)) +
+            (line ? " (line " + line[1] + ")" : "");
+        };
+        self.addEventListener("unhandledrejection", (event) => {
+          event.preventDefault();
+          postMessage({ type: "output", runId, stream: "stderr", text: "Uncaught " + describe(event.reason) + "\\n" });
+        });
+        onmessage = ({ data }) => {
+          runId = data.runId;
+          lines = data.stdin === "" ? [] : data.stdin.replace(/\\n$/, "").split("\\n");
+          postMessage({ type: "started", runId });
+          try {
+            (0, eval)(data.code);
+            postMessage({ type: "done", runId });
+          } catch (error) {
+            postMessage({ type: "done", runId, error: describe(error) });
+          }
+        };
+      `;
+
+      addEventListener("message", (event) => {
+        if (event.source !== parent || event.origin !== site) return;
+        const { type, runId, language, code, stdin } = event.data ?? {};
+        if (type !== "run" || typeof code !== "string") return;
+
+        if (language === "python" && !pythonIndexURL) {
+          toParent({ type: "done", runId, error: "Python could not be loaded. Check your connection and try again." });
+        } else if (language === "python") {
+          // Module workers do not start from this sandboxed page, so a classic worker loads
+          // the module and passes on the messages that arrive while it loads.
+          python ??= startWorker(`
+            const waiting = [];
+            self.onmessage = (event) => waiting.push(event);
+            import("${site}/canvas/python-worker.mjs").then(
+              () => waiting.forEach((event) => self.onmessage(event)),
+              () => postMessage({ type: "done", runId: waiting.at(-1)?.data.runId, error: "Python could not be loaded. Check your connection and try again." }),
+            );
+          `);
+          python.runId = runId;
+          python.postMessage({ runId, code, stdin: String(stdin ?? ""), indexURL: pythonIndexURL });
+        } else if (language === "javascript") {
+          // A fresh worker each time, so nothing is left over from the last run.
+          javascript?.terminate();
+          javascript = startWorker(JAVASCRIPT_WORKER);
+          javascript.runId = runId;
+          javascript.postMessage({ runId, code, stdin: String(stdin ?? "") });
+        }
+      });
+
+      toParent({ type: "ready" });
+    </script>
+  </body>
+</html>
