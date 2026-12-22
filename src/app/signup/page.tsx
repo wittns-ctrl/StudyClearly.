@@ -3,6 +3,7 @@ import Link from "next/link";
 import { signUp } from "@/app/auth/actions";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
+import { LegalLinks } from "@/components/legal-links";
 
 export const metadata: Metadata = { title: "Sign up" };
 
@@ -21,9 +22,7 @@ export default function SignUpPage() {
           Log in
         </Link>
       </p>
-      <Link href="/privacy" className="py-2 text-sm underline underline-offset-4">
-        How we handle your data
-      </Link>
+      <LegalLinks />
     </AuthCard>
   );
 }

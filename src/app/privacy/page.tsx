@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { LegalLinks } from "@/components/legal-links";
+import { LegalSection as Section } from "@/components/legal-section";
 import { PROVIDER } from "@/lib/ai/settings";
 
 export const metadata: Metadata = { title: "Privacy" };
@@ -23,7 +25,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           If you pay for a plan: the plan, when it ends, whether it renews, and each payment&apos;s
-          amount, date and Flutterwave reference number. We never see or store card numbers.
+          amount, date and Dodo Payments reference number. We never see or store card numbers.
         </li>
       </Section>
       <Section title="What we store when you are a guest">
@@ -53,8 +55,10 @@ export default function PrivacyPage() {
           in your chat when you have an account.
         </li>
         <li>
-          Flutterwave takes card payments for paid plans on its own secure page. We send it your
-          email address and the plan you chose. Your card details go only to Flutterwave.
+          Dodo Payments sells paid plans and takes the payment on its own secure page. We send it
+          your email address, the plan you chose and your account&apos;s number with us. The card
+          and billing details you enter there go only to Dodo Payments, which keeps its own payment
+          records.
         </li>
         <li>Supabase stores accounts and chats for us.</li>
         <li>We never sell your data.</li>
@@ -63,18 +67,10 @@ export default function PrivacyPage() {
         <li>
           Open Settings and choose Delete my account. This removes your account, all your chats and
           your payment records, and cancels any plan renewal. You can also delete a single chat from
-          My chats.
+          My chats. Dodo Payments keeps the records of past payments that the law requires.
         </li>
       </Section>
+      <LegalLinks />
     </main>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="font-semibold">{title}</h2>
-      <ul className="list-disc space-y-1 pl-6">{children}</ul>
-    </section>
   );
 }

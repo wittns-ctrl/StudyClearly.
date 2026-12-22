@@ -2,7 +2,7 @@
 
 Sage AI is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
 
-> **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini writes the answers, with quick fixes and trusted links. Past chats can be searched, reopened, renamed and deleted, and answers marked as usable. Code from answers opens in a code canvas that runs Python, JavaScript and HTML/CSS in the browser, with "Explain my error". Answers can include graphs of functions, flowcharts, mind maps and timelines. Plus and Pro plans are paid by card through Flutterwave. Signed-in learners can ask about a photo, PDF or Word file.
+> **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini writes the answers, with quick fixes and trusted links. Past chats can be searched, reopened, renamed and deleted, and answers marked as usable. Code from answers opens in a code canvas that runs Python, JavaScript and HTML/CSS in the browser, with "Explain my error". Answers can include graphs of functions, flowcharts, mind maps and timelines. Plus and Pro plans are paid by card through Dodo Payments. Signed-in learners can ask about a photo, PDF or Word file.
 
 ## Features
 
@@ -26,7 +26,7 @@ Sage AI is a study website that shapes AI answers to each learner's level and le
 | Plus  | $3 a month | 50 a day                        |
 | Pro   | $5 a month | Unlimited (fair use: 100 a day) |
 
-Quick fixes and Explain my error do not count towards the limit; every plan gets 60 of them a day. Paid plans are paid by card in US dollars through Flutterwave and renew monthly until cancelled.
+Quick fixes and Explain my error do not count towards the limit; every plan gets 60 of them a day. Paid plans are paid in US dollars, tax included, through Dodo Payments and renew monthly until cancelled.
 
 ## Stack
 
@@ -36,7 +36,7 @@ Quick fixes and Explain my error do not count towards the limit; every plan gets
 | Components             | shadcn/ui                                |
 | Auth, database, search | Supabase (Postgres)                      |
 | AI                     | Google Gemini, from the server only      |
-| Payments               | Flutterwave                              |
+| Payments               | Dodo Payments                            |
 
 The interface is designed mobile-first, for screens from 360 px wide and slow connections.
 
@@ -58,12 +58,15 @@ You need Node.js, npm and a Supabase project.
    # The site's public address. Optional locally; required when deployed.
    NEXT_PUBLIC_SITE_URL=http://localhost:3000
    # Payments (optional locally; without them the Plans page says paid plans are coming soon).
-   # From Flutterwave's dashboard, Settings > API keys and Webhooks. Server only.
-   FLUTTERWAVE_SECRET_KEY=...
-   FLUTTERWAVE_WEBHOOK_HASH=...
-   # Printed by: node --env-file=.env.local scripts/create-flutterwave-plans.mjs
-   FLUTTERWAVE_PLUS_PLAN_ID=...
-   FLUTTERWAVE_PRO_PLAN_ID=...
+   # From Dodo Payments' dashboard, under Developer. Server only. Test keys start with dodo_test_.
+   DODO_PAYMENTS_API_KEY=...
+   # The webhook's signing key. Required with a live key; optional in test mode.
+   DODO_PAYMENTS_WEBHOOK_KEY=...
+   # Printed by: node --env-file=.env.local scripts/create-dodo-products.mjs
+   DODO_PLUS_PRODUCT_ID=...
+   DODO_PRO_PRODUCT_ID=...
+   # Shown on the site for support and refunds.
+   NEXT_PUBLIC_SUPPORT_EMAIL=...
    ```
 
 2. Apply the migrations in `supabase/migrations` to your project:

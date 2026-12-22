@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Notice } from "@/components/form-message";
+import { LegalLinks } from "@/components/legal-links";
 import { LocalDate } from "@/components/local-date";
 import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
-import { paymentsReady } from "@/lib/flutterwave";
+import { paymentsReady } from "@/lib/dodo";
 import { PAID_PLANS, PLANS, QUICK_FIXES_PER_DAY, type PlanId } from "@/lib/plans";
 import { getPlan, type CurrentPlan } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
-import { CancelRenewalButton, ChoosePlanButton } from "./plan-buttons";
+import { CancelRenewalButton, ChoosePlanButton, ResumeRenewalButton } from "./plan-buttons";
 
 export const metadata: Metadata = { title: "Plans" };
 
@@ -27,7 +28,7 @@ export default function PlansPage({ searchParams }: PageProps<"/plans">) {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">Plans</h1>
         <p className="text-muted-foreground">
-          Paid plans are billed monthly in US dollars, by card. Cancel any time.
+          Paid plans are billed monthly in US dollars, tax included. Cancel any time.
         </p>
       </div>
       <Suspense fallback={<p className="animate-pulse text-muted-foreground">Loading…</p>}>
@@ -54,9 +55,12 @@ async function Plans({ searchParams }: Pick<PageProps<"/plans">, "searchParams">
             <LocalDate iso={current.paidUntil} />
             {current.autoRenew ? `, for $${PLANS[current.plan].priceUsd}.` : ". It will not renew."}
           </p>
-          {current.autoRenew && ready && (
-            <CancelRenewalButton endsOn={<LocalDate iso={current.paidUntil} />} />
-          )}
+          {ready &&
+            (current.autoRenew ? (
+              <CancelRenewalButton endsOn={<LocalDate iso={current.paidUntil} />} />
+            ) : (
+              <ResumeRenewalButton />
+            ))}
         </section>
       )}
       {!ready && <Notice>Paid plans are coming soon. You can keep using the Free plan.</Notice>}
@@ -66,9 +70,10 @@ async function Plans({ searchParams }: Pick<PageProps<"/plans">, "searchParams">
         ))}
       </ul>
       <p className="text-sm text-muted-foreground">
-        Questions reset at midnight UTC. Card details are entered on Flutterwave&apos;s secure page;
-        Sage AI never sees or stores them.
+        Questions reset at midnight UTC. Dodo Payments sells the plans for us: you enter your card
+        details on its secure page, and Sage AI never sees or stores them.
       </p>
+      <LegalLinks />
     </>
   );
 }
@@ -151,7 +156,7 @@ function PlanAction({
       <ChoosePlanButton plan={plan} disabled={!ready} />
       {current.plan === "plus" && plan === "pro" && (
         <p className="text-xs text-muted-foreground">
-          Starts now. Your unused Plus days become extra Pro days, and Plus stops renewing.
+          Starts now, in place of Plus. The time left on Plus is taken off the first payment.
         </p>
       )}
     </div>
