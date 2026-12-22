@@ -15,6 +15,8 @@ import { AttachmentIcon } from "./question-form";
 // Loaded only when there is an answer to show; the math renderer is large.
 const AnswerText = dynamic(() => import("./answer-text").then((module) => module.AnswerText));
 
+const ANSWER = "flex flex-col gap-3 rounded-3xl rounded-bl-lg bg-card p-4 shadow-soft sm:p-5";
+
 /** An answer that is being written. */
 export type LiveAnswer = { sourceId: number; quickFix: QuickFixId | null; text: string };
 
@@ -63,11 +65,11 @@ export function MessageList({
           ) : message.role === "user" ? (
             <div
               key={message.id}
-              className="ml-8 self-end rounded-xl bg-muted px-4 py-3 wrap-anywhere whitespace-pre-wrap"
+              className="ml-8 self-end rounded-3xl rounded-br-lg bg-brand-soft px-4 py-3 wrap-anywhere whitespace-pre-wrap"
             >
               <span className="sr-only">You: </span>
               {message.attachment && (
-                <span className="mb-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                <span className="mb-1 flex items-center gap-1.5 text-sm">
                   <AttachmentIcon type={message.attachment.kind} />
                   <span className="truncate">{message.attachment.name}</span>
                   <span className="sr-only">(attached file)</span>
@@ -76,7 +78,7 @@ export function MessageList({
               {message.content}
             </div>
           ) : (
-            <section key={message.id} aria-label="Answer" className="flex flex-col gap-3">
+            <section key={message.id} aria-label="Answer" className={ANSWER}>
               <QuickFixLabel id={message.quickFix} />
               <AnswerText>{message.content}</AnswerText>
               <TrustedLinks urls={message.links} />
@@ -102,7 +104,7 @@ export function MessageList({
         )}
         {pendingQuestion && !live && <PendingQuestion question={pendingQuestion} />}
         {live && (
-          <section aria-label="Answer" aria-busy className="flex flex-col gap-3">
+          <section aria-label="Answer" aria-busy className={ANSWER}>
             <QuickFixLabel id={live.quickFix} />
             {live.text ? (
               <AnswerText writing>{live.text}</AnswerText>
@@ -125,7 +127,7 @@ export function MessageList({
           {isWriting ? "Sage AI is writing an answer." : ""}
         </p>
         {/* The margin keeps the end clear of the pinned question box. */}
-        <div ref={endRef} className="scroll-mb-60" />
+        <div ref={endRef} className="scroll-mb-64" />
       </div>
     </CanvasProvider>
   );
@@ -134,13 +136,13 @@ export function MessageList({
 /** An "Explain my error" request, with the code and error folded away. */
 function CodeErrorRequest({ content }: { content: string }) {
   return (
-    <div className="ml-8 flex flex-col gap-1 self-end rounded-xl bg-muted px-4 py-3 wrap-anywhere">
+    <div className="ml-8 flex flex-col gap-1 self-end rounded-3xl rounded-br-lg bg-brand-soft px-4 py-3 wrap-anywhere">
       <p>
         <span className="sr-only">You: </span>
         {CODE_ERROR_HEADING}
       </p>
       <details className="text-sm">
-        <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground">
+        <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-4">
           Show my code and error
         </summary>
         <div className="[&_pre]:bg-background">
@@ -155,13 +157,13 @@ function CodeErrorRequest({ content }: { content: string }) {
 export function PendingQuestion({ question }: { question: string }) {
   return (
     <>
-      <div className="ml-8 self-end rounded-xl bg-muted px-4 py-3 wrap-anywhere whitespace-pre-wrap">
+      <div className="ml-8 self-end rounded-3xl rounded-br-lg bg-brand-soft px-4 py-3 wrap-anywhere whitespace-pre-wrap">
         <span className="sr-only">You: </span>
         {question}
       </div>
-      <p aria-busy className="animate-pulse text-muted-foreground">
-        Sage AI is thinking…
-      </p>
+      <div aria-busy className={ANSWER}>
+        <p className="animate-pulse text-muted-foreground">Sage AI is thinking…</p>
+      </div>
     </>
   );
 }

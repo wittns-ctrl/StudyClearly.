@@ -1,10 +1,5 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { LogoOrb } from "@/components/logo";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function AuthCard({
   title,
@@ -16,10 +11,11 @@ export function AuthCard({
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto w-full max-w-sm px-4 py-8">
+    <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-8">
+      <LogoOrb />
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">
+          <CardTitle className="text-2xl font-semibold tracking-tight">
             <h1>{title}</h1>
           </CardTitle>
           {description && <CardDescription>{description}</CardDescription>}

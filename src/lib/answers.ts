@@ -48,21 +48,27 @@ export type LimitReached = {
   /** True when a bigger plan would help. */ upgrade: boolean;
 };
 
+/** Questions used today, not counting quick fixes. Null if it could not be read. */
+export async function questionsToday(userId: string): Promise<number | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("daily_usage")
+    .select("questions")
+    .eq("user_id", userId)
+    .eq("day", new Date().toISOString().slice(0, 10))
+    .maybeSingle();
+  if (error) {
+    console.error("Could not read daily usage:", error.message);
+    return null;
+  }
+  return data?.questions ?? 0;
+}
+
 /** Set when a user has no questions left today on their plan. Lets them keep their text. */
 export async function dailyLimit(userId: string): Promise<LimitReached | null> {
-  const supabase = await createClient();
-  const [{ data, error }, { plan }] = await Promise.all([
-    supabase
-      .from("daily_usage")
-      .select("questions")
-      .eq("user_id", userId)
-      .eq("day", new Date().toISOString().slice(0, 10))
-      .maybeSingle(),
-    getPlan(userId),
-  ]);
+  const [used, { plan }] = await Promise.all([questionsToday(userId), getPlan(userId)]);
   // beginAnswer enforces the limit, so a failed check here is not a problem.
-  if (error) console.error("Could not read daily usage:", error.message);
-  if ((data?.questions ?? 0) < PLANS[plan].questionsPerDay) return null;
+  if ((used ?? 0) < PLANS[plan].questionsPerDay) return null;
   return { error: questionLimitMessage(plan), upgrade: plan !== "pro" };
 }
 

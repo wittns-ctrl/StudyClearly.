@@ -9,7 +9,7 @@ export function FormError({ children }: { children?: React.ReactNode }) {
 
 export function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm">
+    <p role="status" className="rounded-2xl bg-brand-soft px-4 py-3 text-sm">
       {children}
     </p>
   );

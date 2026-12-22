@@ -6,7 +6,10 @@ const LINK = "inline-block py-2 underline underline-offset-4";
 /** Dodo Payments requires these to be easy to find on the site. */
 export function LegalLinks() {
   return (
-    <nav aria-label="Legal and support" className="flex flex-wrap gap-x-4 text-sm">
+    <nav
+      aria-label="Legal and support"
+      className="flex flex-wrap justify-center gap-x-4 text-sm text-muted-foreground"
+    >
       <Link href="/plans" className={LINK}>
         Plans
       </Link>
