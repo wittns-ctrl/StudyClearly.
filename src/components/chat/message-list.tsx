@@ -97,7 +97,7 @@ export function MessageList({
           <section aria-label="Answer" aria-busy className="flex flex-col gap-3">
             <QuickFixLabel id={live.quickFix} />
             {live.text ? (
-              <AnswerText>{live.text}</AnswerText>
+              <AnswerText writing>{live.text}</AnswerText>
             ) : (
               <p className="animate-pulse text-muted-foreground">Sage AI is thinking…</p>
             )}

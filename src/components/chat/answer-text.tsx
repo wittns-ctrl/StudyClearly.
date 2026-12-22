@@ -3,7 +3,7 @@
 import "katex/dist/katex.min.css";
 import type { Element, ElementContent } from "hast";
 import { CodeIcon } from "lucide-react";
-import { useEffect, type ComponentProps } from "react";
+import { createContext, use, useEffect, useMemo, type ComponentProps } from "react";
 import Markdown, { type Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -11,6 +11,12 @@ import remarkMath from "remark-math";
 import { preloadCanvas, useCanvas } from "@/components/canvas/canvas-context";
 import { Button } from "@/components/ui/button";
 import { canvasLanguage, CANVAS_LANGUAGES } from "@/lib/code-errors";
+import { parseGraph } from "@/lib/function-graph";
+import { FunctionGraph } from "./function-graph";
+import { MermaidDiagram } from "./mermaid-diagram";
+
+/** True while the answer is still arriving, when diagrams may be incomplete. */
+const WritingContext = createContext(false);
 
 // react-markdown shows raw HTML as plain text and never runs it. Links and images are dropped because
 // answers may link only to the approved sites, which are shown separately.
@@ -44,16 +50,47 @@ const components: Components = {
   td: ({ children }) => <td className="border px-2 py-1">{children}</td>,
 };
 
-function CodeBlock({ children, node }: ComponentProps<"pre"> & { node?: Element }) {
-  const canvas = useCanvas();
-  const code = node?.children.find(
+function CodeBlock(props: ComponentProps<"pre"> & { node?: Element }) {
+  const code = props.node?.children.find(
     (child): child is Element => child.type === "element" && child.tagName === "code",
   );
   const tag = [code?.properties.className ?? []]
     .flat()
     .map(String)
     .find((name) => name.startsWith("language-"))
-    ?.slice("language-".length);
+    ?.slice("language-".length)
+    .toLowerCase();
+  if (code && (tag === "mermaid" || tag === "graph")) {
+    return <Drawing kind={tag} source={textOf(code).trim()} />;
+  }
+  return <PlainCodeBlock {...props} code={code} tag={tag} />;
+}
+
+function Drawing({ kind, source }: { kind: "mermaid" | "graph"; source: string }) {
+  const writing = use(WritingContext);
+  const graph = useMemo(() => (kind === "graph" ? parseGraph(source) : null), [kind, source]);
+  if (writing) {
+    return (
+      <p className="animate-pulse rounded-lg border p-3 text-sm text-muted-foreground">
+        {kind === "graph" ? "Drawing the graph…" : "Drawing the diagram…"}
+      </p>
+    );
+  }
+  if (kind === "mermaid") return <MermaidDiagram key={source} code={source} />;
+  if (graph) return <FunctionGraph spec={graph} />;
+  return (
+    <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+      This graph could not be drawn.
+    </p>
+  );
+}
+
+function PlainCodeBlock({
+  children,
+  code,
+  tag,
+}: ComponentProps<"pre"> & { code: Element | undefined; tag: string | undefined }) {
+  const canvas = useCanvas();
   const language = canvasLanguage(tag);
   const canOpen = canvas !== null && language !== undefined;
   useEffect(() => {
@@ -96,17 +133,19 @@ function heading({ children }: ComponentProps<"h2">) {
   return <h2 className="pt-2 font-semibold">{children}</h2>;
 }
 
-export function AnswerText({ children }: { children: string }) {
+export function AnswerText({ children, writing = false }: { children: string; writing?: boolean }) {
   return (
-    <div className="flex flex-col gap-3 wrap-anywhere [&_.katex-display]:my-0 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1">
-      <Markdown
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
-        components={components}
-      >
-        {withDollarMath(children)}
-      </Markdown>
-    </div>
+    <WritingContext value={writing}>
+      <div className="flex flex-col gap-3 wrap-anywhere [&_.katex-display]:my-0 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1">
+        <Markdown
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[rehypeKatex]}
+          components={components}
+        >
+          {withDollarMath(children)}
+        </Markdown>
+      </div>
+    </WritingContext>
   );
 }
 

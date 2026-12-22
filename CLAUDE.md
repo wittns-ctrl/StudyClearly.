@@ -17,7 +17,7 @@ No test runner is set up yet.
 
 ## State of the repo
 
-The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects), 3 (answer engine), 4 (learning feed, with answer feedback), 5 (plans and payments) and 6 (code canvas) are built.
+The product is **Sage AI** (the repo and package are named `studyclearly`): a study website that shapes AI answers to each learner's level and style so the first answer is usable. Units 1 (accounts and onboarding), 2 (chat and subjects), 3 (answer engine), 4 (learning feed, with answer feedback), 5 (plans and payments), 6 (code canvas) and 7 (diagrams) are built.
 
 - `src/lib/account.ts`: `getUser`, `requireUser`, `getProfile`, `savePreferences`. Every server action must check the user itself; `src/proxy.ts` only refreshes the session.
 - `src/lib/chats.ts`: reads and writes `chats` and `messages`. Level and styles are copied into a chat when it starts; the Adjust button changes only that copy. RLS lets users add only `user` messages.
@@ -29,6 +29,7 @@ The product is **Sage AI** (the repo and package are named `studyclearly`): a st
 - The code canvas (`src/components/canvas/`) runs learners' code only in their browser, inside `public/canvas/sandbox.html`, framed with `sandbox="allow-scripts"` and never `allow-same-origin`. Python is Pyodide, copied into `public/pyodide/<version>` by `scripts/copy-pyodide.mjs` before dev and build, so it is served from our own site. "Explain my error" saves a user message of kind `code_error` through `add_code_error()`; it is counted as a quick fix and left out of `answer_metrics`.
 - Plans are Free, Plus ($3 a month) and Pro ($5, sold as unlimited with a fair-use cap). Prices and daily limits live in `src/lib/plans.ts`; the Flutterwave plans made by `scripts/create-flutterwave-plans.mjs` must charge the same amounts. `getPlan()` in `src/lib/subscriptions.ts` gives a user's plan, and `beginAnswer` enforces its limit.
 - Payments: card only, in USD, on Flutterwave's hosted page; monthly renewal through Flutterwave payment plans. A plan changes only in `confirmTransaction()` (`src/lib/payments.ts`), which verifies the transaction with Flutterwave's API, because the return link (`/plans/return`) and the webhook (`/api/flutterwave/webhook`, checked with `verif-hash`) can both be forged or repeated. `record_payment()` ignores a transaction id it has already seen. Plus to Pro starts at once, converts unused Plus days at 3/5, and cancels the Plus renewal; Pro to Plus waits until Pro ends. Account deletion cancels Flutterwave renewals first. The team reads plans from the `plan_status` view. `FLUTTERWAVE_API_URL` can point at a fake server for tests.
+- Diagrams: answers may hold a ```graph block (JSON with formulas in x) or a ```mermaid block, drawn in the browser by `CodeBlock` in `answer-text.tsx` once the answer has finished arriving. Formulas are parsed by `src/lib/function-graph.ts` and never run as code. Mermaid loads only when needed, uses `securityLevel: "stricter"`, accepts only the types in `ALLOWED_TYPES`, and its SVG is shown as an `<img>` data URL so it cannot run scripts. Timelines are drawn as an HTML list (`timeline-list.tsx`) to fit phones. The prompt rules are in `BASE_PROMPT`.
 - Guest chats are deliberately not saved: they live in `src/app/guest-chat.tsx` state, with level and styles in `localStorage`.
 - Categories are listed in `src/lib/categories.ts`. The ids are stored with chats, so never rename one.
 - The approved trusted links are in `src/lib/trusted-links.ts`. Ask before adding or changing one.
@@ -79,6 +80,6 @@ Constraints that cut across features:
 - **Privacy:** auth goes through Supabase; store only email, hashed password, and optional level and styles as personal data; never card numbers. Users can delete their account and all chats.
 - **Mobile-first:** must work at 360 px and on slow connections; answers start within 3 seconds.
 
-Build order: accounts and onboarding → chat and subjects → answer engine → learning feed (with feedback and metrics alongside) → code canvas → freemium and payments. File upload and diagrams are version 1.1.
+Build order: accounts and onboarding → chat and subjects → answer engine → learning feed (with feedback and metrics alongside) → code canvas → freemium and payments → diagrams → file upload. There is no later version: everything ships before launch.
 
 Prices were decided by the team: Plus $3 and Pro $5 a month. Ask before changing them.
