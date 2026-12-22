@@ -32,7 +32,8 @@ const PROVIDER_MODELS: Record<ProviderName, Models> = {
   // Google does not allow Gemini in a service that under-18s are likely to use.
   gemini: {
     normal: GEMINI_MODELS,
-    // gemini-3.8-flash is stronger, but was too busy on the free tier in December 2026.
+    // gemini-3.8-flash is stronger, but on the free tier (December 2026) it allows 5 requests a
+    // minute, needs thinking "low" or more, and took 5 s to 230 s to start. Try it on a paid tier.
     complex: GEMINI_MODELS,
     moderation: GEMINI_MODELS,
     files: GEMINI_MODELS,
