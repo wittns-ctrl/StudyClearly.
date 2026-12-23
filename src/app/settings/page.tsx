@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { logOut } from "@/app/auth/actions";
 import { LocalDate } from "@/components/local-date";
+import { BandPage, LoadingCard } from "@/components/page-band";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getProfile, requireUser } from "@/lib/account";
@@ -16,12 +17,11 @@ export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-col gap-5 px-4 py-8">
-      <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
-      <Suspense fallback={<p>Loading…</p>}>
+    <BandPage width="max-w-xl" title="Settings">
+      <Suspense fallback={<LoadingCard />}>
         <Settings />
       </Suspense>
-    </main>
+    </BandPage>
   );
 }
 
@@ -32,7 +32,7 @@ async function Settings() {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 rounded-3xl bg-card p-5 shadow-soft">
         <p className="text-sm break-all text-muted-foreground">Signed in as {user.email}</p>
         <form action={logOut}>
           <SubmitButton variant="outline">Log out</SubmitButton>

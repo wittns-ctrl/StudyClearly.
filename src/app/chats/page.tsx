@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BandPage, LoadingCard } from "@/components/page-band";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/account";
 import { listChats, searchChats } from "@/lib/chats";
@@ -16,17 +17,18 @@ const MAX_SHOWN = 300;
 
 export default function ChatsPage({ searchParams }: PageProps<"/chats">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">My chats</h1>
+    <BandPage
+      title="My chats"
+      aside={
         <Link href="/" className={buttonVariants({ size: "lg" })}>
           New chat
         </Link>
-      </div>
-      <Suspense fallback={<p>Loading…</p>}>
+      }
+    >
+      <Suspense fallback={<LoadingCard />}>
         <ChatList searchParams={searchParams} />
       </Suspense>
-    </main>
+    </BandPage>
   );
 }
 
@@ -47,7 +49,9 @@ async function ChatList({ searchParams }: Pick<PageProps<"/chats">, "searchParam
 
   return (
     <div className="flex flex-col gap-4">
-      <SearchForm query={query} maxLength={MAX_QUESTION_LENGTH} />
+      <div className="rounded-3xl bg-card p-3 shadow-soft">
+        <SearchForm query={query} maxLength={MAX_QUESTION_LENGTH} />
+      </div>
       {query && (
         <p role="status" className="text-sm text-muted-foreground">
           {chats.length === 0

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BandPage } from "@/components/page-band";
 import { LegalLinks } from "@/components/legal-links";
 import { LegalSection } from "@/components/legal-section";
 import { PLANS, QUICK_FIXES_PER_DAY } from "@/lib/plans";
@@ -9,8 +10,7 @@ export const metadata: Metadata = { title: "Terms" };
 // Draft: the team must review this before launch.
 export default function TermsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-3xl font-semibold tracking-tight">Terms of use</h1>
+    <BandPage title="Terms of use">
       <div className="flex flex-col gap-6 rounded-3xl bg-card p-5 shadow-soft sm:p-8">
         <p>By using Sage AI, you agree to these terms.</p>
         <LegalSection title="The service">
@@ -60,6 +60,6 @@ export default function TermsPage() {
         </LegalSection>
       </div>
       <LegalLinks />
-    </main>
+    </BandPage>
   );
 }

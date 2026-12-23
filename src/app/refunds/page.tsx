@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BandPage } from "@/components/page-band";
 import { LegalLinks } from "@/components/legal-links";
 import { LegalSection } from "@/components/legal-section";
 import { SUPPORT_EMAIL } from "@/lib/support";
@@ -10,8 +11,7 @@ const REFUND_DAYS = 7;
 // Draft: the team must review this before launch.
 export default function RefundsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-3xl font-semibold tracking-tight">Refunds</h1>
+    <BandPage title="Refunds">
       <div className="flex flex-col gap-6 rounded-3xl bg-card p-5 shadow-soft sm:p-8">
         <LegalSection title="When you can get a refund">
           <li>
@@ -50,6 +50,6 @@ export default function RefundsPage() {
         </LegalSection>
       </div>
       <LegalLinks />
-    </main>
+    </BandPage>
   );
 }

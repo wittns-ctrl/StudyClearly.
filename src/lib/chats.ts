@@ -21,6 +21,7 @@ export type Message = {
 };
 export type Chat = {
   id: string;
+  title: string;
   category: string;
   preferences: Preferences;
   messages: Message[];
@@ -53,7 +54,7 @@ export async function getChat(chatId: string): Promise<Chat | null> {
   const [chat, messages, feedback] = await Promise.all([
     supabase
       .from("chats")
-      .select("category, education_level, learning_styles")
+      .select("title, category, education_level, learning_styles")
       .eq("id", chatId)
       .maybeSingle(),
     supabase
@@ -73,6 +74,7 @@ export async function getChat(chatId: string): Promise<Chat | null> {
   if (!chat.data) return null;
   return {
     id: chatId,
+    title: chat.data.title,
     category: chat.data.category,
     preferences: {
       educationLevel: chat.data.education_level,

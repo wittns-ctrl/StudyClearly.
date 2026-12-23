@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { LIMITS } from "@/lib/ai/settings";
 import { PLANS, questionLimitMessage, type PlanId } from "@/lib/plans";
 import type { Answer } from "@/lib/ai/answer";
@@ -49,7 +50,7 @@ export type LimitReached = {
 };
 
 /** Questions used today, not counting quick fixes. Null if it could not be read. */
-export async function questionsToday(userId: string): Promise<number | null> {
+export const questionsToday = cache(async (userId: string): Promise<number | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("daily_usage")
@@ -62,7 +63,7 @@ export async function questionsToday(userId: string): Promise<number | null> {
     return null;
   }
   return data?.questions ?? 0;
-}
+});
 
 /** Set when a user has no questions left today on their plan. Lets them keep their text. */
 export async function dailyLimit(userId: string): Promise<LimitReached | null> {

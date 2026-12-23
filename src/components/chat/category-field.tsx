@@ -14,12 +14,12 @@ export function CategoryField({
   const name = useId();
   return (
     <fieldset>
-      <legend className="sr-only">Subject</legend>
+      <legend className="mb-3 font-semibold">Choose a subject</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
         {CATEGORIES.map(({ id, label, hint }) => (
           <label
             key={id}
-            className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-transparent bg-card p-2.5 text-sm shadow-soft transition-colors hover:border-border has-checked:border-brand has-checked:ring-1 has-checked:ring-brand has-focus-visible:ring-3 has-focus-visible:ring-ring/60 sm:flex-col sm:items-start sm:p-4"
+            className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-transparent bg-card p-2.5 text-sm shadow-soft transition-colors hover:border-border has-checked:border-brand has-checked:ring-1 has-checked:ring-brand has-focus-visible:ring-3 has-focus-visible:ring-ring/60 sm:p-3.5"
           >
             <input
               type="radio"

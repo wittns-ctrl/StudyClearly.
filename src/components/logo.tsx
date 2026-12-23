@@ -9,7 +9,7 @@ export function LogoMark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-block size-9 shrink-0 rounded-full bg-[linear-gradient(135deg,#f9b08c,#ec6a4a_50%,#8d6be8)]",
+        "inline-block size-9 shrink-0 rounded-full bg-[linear-gradient(135deg,#5eead4,#0d9488_50%,#155e75)]",
         className,
       )}
     >
@@ -20,23 +20,12 @@ export function LogoMark({ className }: { className?: string }) {
         />
         <path
           fill="none"
-          stroke="#d9573a"
+          stroke="#0d8579"
           strokeWidth="2.4"
           strokeLinecap="round"
           d="M11.5 38C16 31 21.5 25 29 19.5"
         />
       </svg>
     </span>
-  );
-}
-
-/** The mark with a soft glow, above the greeting. */
-export function LogoOrb() {
-  return (
-    <div aria-hidden className="relative mx-auto grid size-20 place-items-center sm:size-28">
-      <div className="absolute inset-0 rounded-full bg-brand/35 blur-2xl" />
-      <div className="absolute inset-1 rounded-full border border-brand/25 sm:inset-2" />
-      <LogoMark className="relative size-14 shadow-md sm:size-20" />
-    </div>
   );
 }
