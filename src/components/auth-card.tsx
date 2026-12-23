@@ -1,4 +1,5 @@
-import { PageBand } from "@/components/page-band";
+import { Em } from "@/components/accents";
+import { ForestPage } from "@/components/forest-page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function AuthCard({
@@ -11,21 +12,22 @@ export function AuthCard({
   children: React.ReactNode;
 }) {
   return (
-    <main className="flex w-full flex-1 flex-col">
-      <PageBand className="pt-8 pb-32 sm:pb-36">
-        <p className="text-center text-lg font-medium text-balance">
-          Study answers that fit <span className="text-brand">how you learn</span>
-        </p>
-      </PageBand>
-      <Card className="relative mx-4 -mt-24 mb-10 sm:mx-auto sm:w-full sm:max-w-md">
+    <ForestPage
+      heading={
+        <>
+          Study answers that fit <Em>how you learn</Em>
+        </>
+      }
+    >
+      <Card>
         <CardHeader>
-          <CardTitle className="text-2xl font-semibold tracking-tight">
+          <CardTitle className="text-2xl font-medium tracking-tight">
             <h1>{title}</h1>
           </CardTitle>
           {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">{children}</CardContent>
       </Card>
-    </main>
+    </ForestPage>
   );
 }

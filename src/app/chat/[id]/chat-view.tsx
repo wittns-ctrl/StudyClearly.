@@ -91,7 +91,7 @@ export function ChatView({ chat }: { chat: Chat }) {
 
   return (
     <>
-      <PageBand className="pt-6 pb-6 sm:pt-6 sm:pb-6">
+      <PageBand compact>
         <div className="flex flex-col gap-2.5">
           <Link
             href="/chats"

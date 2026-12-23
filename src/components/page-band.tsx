@@ -1,18 +1,36 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** The navy band at the top of a page. It joins the navy bar of SiteHeader. */
+/** The top of a page: misty mountains that fade into it, or nothing behind it when `compact`. */
 export function PageBand({
   children,
   width = "max-w-3xl",
+  compact = false,
   className,
 }: {
   children: React.ReactNode;
   width?: string;
+  compact?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("night relative isolate px-4 pt-6 pb-20 sm:pt-10 sm:pb-24", className)}>
-      <div aria-hidden className="night-glow absolute inset-0 -z-10" />
+    <div
+      className={cn(
+        "relative isolate px-4",
+        compact ? "pt-4 lg:pt-8" : "pt-6 pb-20 sm:pt-12 sm:pb-24",
+        className,
+      )}
+    >
+      {!compact && (
+        <Image
+          src="/scenery/misty-mountains.webp"
+          alt=""
+          fill
+          sizes="(min-width: 640px) 100vw, 200vw"
+          loading="eager"
+          className="-z-10 mask-t-from-60% mask-b-from-55% object-cover object-[70%_42%]"
+        />
+      )}
       <div className={cn("mx-auto w-full", width)}>{children}</div>
     </div>
   );
@@ -37,8 +55,8 @@ export function BandPage({
       <PageBand width={width}>
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-            {description && <p className="text-muted-foreground">{description}</p>}
+            <h1 className="text-4xl font-medium tracking-tight">{title}</h1>
+            {description && <p>{description}</p>}
           </div>
           {aside}
         </div>

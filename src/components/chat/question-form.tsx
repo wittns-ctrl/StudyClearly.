@@ -121,7 +121,7 @@ export function QuestionForm({
             value={text}
             onChange={(event) => setText(event.target.value)}
             // The box around it shows the focus.
-            className="max-h-40 min-h-13 resize-none rounded-none border-0 p-0 focus-visible:ring-0 dark:bg-transparent"
+            className="max-h-40 min-h-13 resize-none rounded-none border-0 p-0 focus-visible:ring-0"
           />
         </div>
         {file && (

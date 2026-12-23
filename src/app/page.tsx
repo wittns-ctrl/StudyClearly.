@@ -33,7 +33,7 @@ async function Start() {
   // No profile means the account was deleted on another device.
   if (!profile) {
     return (
-      <GuestChat hero={<WelcomeHero />} scenery={<AskScenery />} topBar={<GuestBar />}>
+      <GuestChat hero={<WelcomeHero />} scenery={<AskScenery />} topBar={<GuestBar inChat />}>
         <WelcomeSections />
       </GuestChat>
     );
@@ -44,13 +44,13 @@ async function Start() {
     <NewChat
       accountPreferences={{ educationLevel, learningStyles }}
       hero={
-        <PageBand className="pb-28 sm:pb-32">
+        <PageBand className="pb-32 sm:pt-14 sm:pb-36">
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-1.5">
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">
                 <Greeting />
               </h1>
-              <p className="text-muted-foreground">What do you want to understand today?</p>
+              <p className="sm:text-lg">What do you want to understand today?</p>
             </div>
             <Suspense fallback={<div className="size-24 shrink-0" />}>
               <QuestionsRing userId={user.id} />

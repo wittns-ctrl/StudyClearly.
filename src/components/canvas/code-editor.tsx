@@ -28,7 +28,6 @@ function load(language: CanvasLanguage) {
       : language === "javascript"
         ? import("@codemirror/lang-javascript").then((module) => module.javascript())
         : import("@codemirror/lang-html").then((module) => module.html()),
-    import("@codemirror/theme-one-dark"),
   ]);
 }
 
@@ -57,17 +56,15 @@ export function CodeEditor({
     let view: EditorView | undefined;
     let isCancelled = false;
     void (async () => {
-      const [{ EditorView, basicSetup }, { keymap }, { Prec }, languageSupport, { oneDark }] =
+      const [{ EditorView, basicSetup }, { keymap }, { Prec }, languageSupport] =
         await loadEditor(language);
       if (isCancelled || !parent.current) return;
-      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       view = new EditorView({
         doc: initial,
         parent: parent.current,
         extensions: [
           basicSetup,
           languageSupport,
-          ...(isDark ? [oneDark] : []),
           Prec.highest(
             keymap.of([
               {
