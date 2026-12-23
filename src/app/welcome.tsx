@@ -8,13 +8,14 @@ import {
   WandSparklesIcon,
   type LucideIcon,
 } from "lucide-react";
-import { Newsreader } from "next/font/google";
 import Link from "next/link";
 import { AskLink } from "@/components/ask-link";
 import { CategoryIcon } from "@/components/category-tile";
+import { Arrow, DARK_PILL, Em, PILL } from "@/components/accents";
 import { FloatingBar } from "@/components/floating-bar";
 import { LogoMark } from "@/components/logo";
 import { PlanFeatures, PlanPrice } from "@/components/plan-details";
+import { ForestScene } from "@/components/scenery/forest-scene";
 import { WindButton } from "@/components/scenery/wind-button";
 import { WindScene } from "@/components/scenery/wind-scene";
 import { CATEGORIES } from "@/lib/categories";
@@ -23,12 +24,9 @@ import { PAID_PLANS, PLANS, type PlanId } from "@/lib/plans";
 import { SUPPORT_EMAIL } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
-const newsreader = Newsreader({ subsets: ["latin"], style: "italic", weight: "400" });
-
 const PAGE = "mx-auto w-[calc(100%-2rem)] max-w-5xl";
 const HEADING = "text-3xl leading-[1.15] font-medium tracking-tight text-balance sm:text-4xl";
 const TEXT = "text-sm leading-relaxed text-muted-foreground";
-const GREEN = "#24503e";
 /** Frosted glass over scenery. Tinted enough for white words without the blur, too. */
 const GLASS =
   "rounded-2xl border border-white/20 bg-[#1d3a2c]/70 text-white md:bg-[#1d3a2c]/50 md:backdrop-blur-md";
@@ -40,15 +38,7 @@ export function WelcomeHero() {
     <>
       <TopBar />
       <section className="relative isolate flex flex-col pt-20 pb-56 sm:min-h-[min(58vw,56rem)] sm:pb-64">
-        <WindScene
-          src="/scenery/fir-trees.webp"
-          backdrop="/scenery/misty-mountains.webp"
-          sway="/scenery/fir-trees-sway.png"
-          focus={[0.62, 1]}
-          sizes="(min-width: 640px) 100vw, 240vw"
-          mist={0.75}
-          eager
-        />
+        <ForestScene sizes="(min-width: 640px) 100vw, 240vw" />
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-4 pt-12 text-center sm:gap-5 sm:pt-[4.5vw]">
           <h1 className="text-[2.6rem] leading-[1.08] font-medium tracking-[-0.04em] sm:text-6xl lg:text-7xl">
             Clear study answers built for <Em>how you learn</Em>
@@ -272,7 +262,7 @@ function Pricing() {
 
 function TopBar() {
   return (
-    <FloatingBar>
+    <FloatingBar overlay>
       <Link href="/" className="flex h-11 items-center gap-2.5 text-xl font-bold tracking-tight">
         <LogoMark />
         Sage
@@ -442,30 +432,4 @@ function FooterLinks({ title, children }: { title: string; children: React.React
       {children}
     </div>
   );
-}
-
-const PILL =
-  "flex h-12 items-center gap-4 rounded-full py-1.5 pr-1.5 pl-5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/60";
-const DARK_PILL = cn(PILL, "bg-primary text-primary-foreground hover:bg-primary/90");
-
-/** The round arrow at the end of a button. */
-function Arrow({ light = false, small = false }: { light?: boolean; small?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid shrink-0 place-items-center rounded-full",
-        small ? "size-6" : "size-9",
-        light ? "bg-white" : "bg-primary text-white",
-      )}
-      style={light ? { color: GREEN } : undefined}
-    >
-      <ArrowUpRightIcon className={small ? "size-3.5" : "size-4"} />
-    </span>
-  );
-}
-
-/** The slanted words in a heading. */
-function Em({ children }: { children: React.ReactNode }) {
-  return <em className={cn(newsreader.className, "tracking-[-0.03em]")}>{children}</em>;
 }

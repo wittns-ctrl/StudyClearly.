@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const viewport: Viewport = {
-  // The navy bar at the top of every page.
-  themeColor: "#081420",
+  // The cream at the top of every page.
+  themeColor: "#f3f8e8",
 };
 
 export const metadata: Metadata = {

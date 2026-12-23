@@ -27,7 +27,7 @@ export async function Sidebar() {
   const user = await getUser();
   if (!user) return null;
   return (
-    <aside className="night sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 border-r p-4 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 border-r bg-card/60 p-4 lg:flex">
       <Link href="/" className="flex h-11 items-center gap-2.5 px-1 text-lg font-semibold">
         <LogoMark />
         Sage
@@ -133,7 +133,7 @@ async function AccountCard({ userId, email }: { userId: string; email: string })
           </p>
           <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-linear-to-r from-[#38a3c9] to-brand"
+              className="h-full rounded-full bg-linear-to-r from-[#d3e59a] to-brand"
               style={{ width: `${Math.min(100, (used / questionsPerDay) * 100)}%` }}
             />
           </div>

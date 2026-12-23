@@ -58,7 +58,7 @@ export function TimelineList({ timeline }: { timeline: Timeline }) {
                 {/* The line and dot. */}
                 <span
                   aria-hidden
-                  className="absolute top-1.5 left-0 size-2.5 rounded-full bg-blue-600 dark:bg-blue-400"
+                  className="absolute top-1.5 left-0 size-2.5 rounded-full bg-blue-600"
                 />
                 <span
                   aria-hidden

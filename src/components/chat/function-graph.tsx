@@ -8,12 +8,12 @@ const HEIGHT = 280;
 const PAD = { left: 44, right: 12, top: 12, bottom: 30 };
 const SAMPLES = 600;
 
-// Colours that read on light and dark backgrounds, and dashes so lines differ without colour.
+// Colours that read on the cream cards, and dashes so lines differ without colour.
 const LINES = [
-  { className: "stroke-blue-600 dark:stroke-blue-400", dash: undefined },
-  { className: "stroke-orange-600 dark:stroke-orange-400", dash: "8 4" },
-  { className: "stroke-green-600 dark:stroke-green-400", dash: "2 4" },
-  { className: "stroke-purple-600 dark:stroke-purple-400", dash: "10 4 2 4" },
+  { className: "stroke-blue-600", dash: undefined },
+  { className: "stroke-orange-600", dash: "8 4" },
+  { className: "stroke-green-600", dash: "2 4" },
+  { className: "stroke-purple-600", dash: "10 4 2 4" },
 ];
 
 /** Draws the graph of one to four functions of x. */

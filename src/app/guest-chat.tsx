@@ -142,12 +142,12 @@ export function GuestChat({
   // typed survives if the question is refused. Until then the wrappers draw the home page.
   return (
     <>
-      <div className={started ? "contents" : "meadow bg-[#24382f] lg:p-4"}>
+      <div className={started ? "contents" : "bg-[#24382f] lg:p-4"}>
         <div className={started ? "contents" : "overflow-clip bg-background lg:rounded-md"}>
           {started ? (
             <>
               {topBar}
-              <PageBand className="pt-6 pb-6 sm:pt-6 sm:pb-6">
+              <PageBand compact>
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h1 className="text-xl font-semibold">Guest chat</h1>

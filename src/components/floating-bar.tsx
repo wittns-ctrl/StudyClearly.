@@ -9,14 +9,25 @@ function subscribe(listener: () => void) {
 }
 
 /** A top bar that stays in view, and turns to frosted glass once the page is scrolled. */
-export function FloatingBar({ children }: { children: React.ReactNode }) {
+export function FloatingBar({
+  overlay = false,
+  className,
+  children,
+}: {
+  /** Lies over the top of the page instead of pushing it down. */
+  overlay?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
   const scrolled = useSyncExternalStore(
     subscribe,
     () => window.scrollY > 24,
     () => false,
   );
   return (
-    <header className="sticky top-0 z-40 -mb-20 h-20 px-2 pt-2 sm:px-4">
+    <header
+      className={cn("sticky top-0 z-40 h-20 px-2 pt-2 sm:px-4", overlay && "-mb-20", className)}
+    >
       <div
         className={cn(
           "mx-auto flex h-16 max-w-[66rem] items-center justify-between gap-2 rounded-full border px-2 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4",

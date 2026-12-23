@@ -50,7 +50,7 @@ export function NewChat({
       started={pending !== null}
       hero={hero}
       band={
-        <PageBand className="pt-6 pb-6 sm:pt-6 sm:pb-6">
+        <PageBand compact>
           <h1 className="text-xl font-semibold">New chat</h1>
         </PageBand>
       }

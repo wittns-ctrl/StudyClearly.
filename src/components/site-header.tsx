@@ -1,6 +1,8 @@
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Arrow, PILL } from "@/components/accents";
+import { FloatingBar } from "@/components/floating-bar";
 import { LogoMark } from "@/components/logo";
 import { ExceptHome } from "@/components/nav-link";
 import { buttonVariants } from "@/components/ui/button";
@@ -50,41 +52,46 @@ async function AccountHeader() {
   );
 }
 
-export function GuestBar() {
+/** The bar for visitors. `inChat` leaves out the link to the home page they are already on. */
+export function GuestBar({ inChat = false }: { inChat?: boolean }) {
   return (
     <Bar>
-      <nav aria-label="Main menu" className="flex flex-1 items-center justify-end gap-1">
-        <div className="mx-auto hidden md:flex">
-          <Link href="/#features" className={LINK}>
-            Features
+      <nav aria-label="Main menu" className="contents">
+        <div className="hidden items-center gap-7 text-sm md:flex">
+          {!inChat && (
+            <Link href="/#features" className="py-3 hover:underline">
+              Features
+            </Link>
+          )}
+          <Link href="/plans" className="py-3 hover:underline">
+            Pricing
           </Link>
-          <Link href="/plans" className={LINK}>
-            Plans
+          <Link href="/login" className="py-3 hover:underline">
+            Log in
           </Link>
         </div>
-        <Link href="/login" className={LINK}>
-          Log in
-        </Link>
-        <Link href="/signup" className={cn(buttonVariants({ size: "lg" }), "text-sm")}>
-          <span>
-            Sign up<span className="hidden sm:inline"> free</span>
-          </span>
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link href="/login" className="px-3 py-3 text-sm font-medium md:hidden">
+            Log in
+          </Link>
+          <Link href="/signup" className={cn(PILL, "bg-card/90 hover:bg-card")}>
+            Sign up<span className="-ml-3 hidden sm:inline">free</span>
+            <Arrow />
+          </Link>
+        </div>
       </nav>
     </Bar>
   );
 }
 
-function Bar({ className, children }: { className?: string; children?: React.ReactNode }) {
+function Bar({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <header className={cn("night px-4 pt-3", className)}>
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between rounded-full border bg-card/60 pr-1.5 pl-2">
-        <Link href="/" className="flex h-11 items-center gap-2 font-semibold whitespace-nowrap">
-          <LogoMark className="size-8" />
-          Sage
-        </Link>
-        {children}
-      </div>
-    </header>
+    <FloatingBar className={className}>
+      <Link href="/" className="flex h-11 items-center gap-2.5 text-xl font-bold tracking-tight">
+        <LogoMark />
+        Sage
+      </Link>
+      {children}
+    </FloatingBar>
   );
 }

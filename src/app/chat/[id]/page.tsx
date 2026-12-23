@@ -13,7 +13,7 @@ export default function ChatPage({ params }: PageProps<"/chat/[id]">) {
     <main className="flex w-full flex-1 flex-col">
       <Suspense
         fallback={
-          <PageBand className="pt-6 pb-6 sm:pt-6 sm:pb-6">
+          <PageBand compact>
             <p className="animate-pulse text-muted-foreground">Loading…</p>
           </PageBand>
         }

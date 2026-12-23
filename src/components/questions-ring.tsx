@@ -12,7 +12,7 @@ export async function QuestionsRing({ userId }: { userId: string }) {
   if (used === null || unlimited) return null;
   const left = Math.max(0, questionsPerDay - used);
   return (
-    <div className="relative grid size-24 shrink-0 place-items-center">
+    <div className="relative grid size-24 shrink-0 place-items-center rounded-full bg-card/85">
       <svg aria-hidden viewBox="0 0 96 96" className="absolute inset-0 -rotate-90">
         <circle cx="48" cy="48" r={RADIUS} fill="none" strokeWidth="7" className="stroke-muted" />
         {left > 0 && (
