@@ -125,7 +125,7 @@ export function MessageList({
           </div>
         )}
         <p role="status" className="sr-only">
-          {isWriting ? "Sage AI is writing an answer." : ""}
+          {isWriting ? "Sage is writing an answer." : ""}
         </p>
         {/* The margin keeps the end clear of the pinned question box. */}
         <div ref={endRef} className="scroll-mb-64" />
@@ -184,15 +184,15 @@ function Question({ children }: { children: React.ReactNode }) {
 }
 
 function Thinking() {
-  return <p className="animate-pulse text-muted-foreground">Sage AI is thinking…</p>;
+  return <p className="animate-pulse text-muted-foreground">Sage is thinking…</p>;
 }
 
-/** "Sage AI" above an answer, with a Copy button once it is finished. */
+/** "Sage" above an answer, with a Copy button once it is finished. */
 function AnswerName({ copy }: { copy?: string }) {
   return (
     <div className="flex min-h-9 items-center gap-2 text-sm font-medium">
       <LogoMark className="size-7" />
-      Sage AI
+      Sage
       {copy && <CopyButton text={copy} />}
     </div>
   );

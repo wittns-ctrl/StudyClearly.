@@ -16,3 +16,8 @@ export function NavLink({ href, children }: { href: string; children: React.Reac
     </Link>
   );
 }
+
+/** Shows its children on every page but the home page. */
+export function ExceptHome({ children }: { children: React.ReactNode }) {
+  return usePathname() === "/" ? null : children;
+}

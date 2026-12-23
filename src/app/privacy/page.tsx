@@ -68,8 +68,8 @@ export default function PrivacyPage() {
             payment records.
           </li>
           <li>
-            If you continue with Google, Google knows that you logged in to Sage AI. We do not send
-            it your chats that way.
+            If you continue with Google, Google knows that you logged in to Sage. We do not send it
+            your chats that way.
           </li>
           <li>Supabase stores accounts and chats for us.</li>
           <li>We never sell your data.</li>

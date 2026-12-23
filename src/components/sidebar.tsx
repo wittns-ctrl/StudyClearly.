@@ -30,7 +30,7 @@ export async function Sidebar() {
     <aside className="night sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 border-r p-4 lg:flex">
       <Link href="/" className="flex h-11 items-center gap-2.5 px-1 text-lg font-semibold">
         <LogoMark />
-        Sage AI
+        Sage
       </Link>
       <Link href="/" className={cn(buttonVariants({ size: "lg" }), "text-sm")}>
         <PlusIcon aria-hidden />

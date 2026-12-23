@@ -3,7 +3,7 @@
 import { PlusIcon } from "lucide-react";
 import { startTransition, useOptimistic, useRef, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
-import { ChatStart, SubjectPicker } from "@/components/chat/chat-start";
+import { SubjectPicker } from "@/components/chat/chat-start";
 import { GuestLimitDialog } from "@/components/chat/guest-limit-dialog";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
 import { QuestionForm, type AskResult, type QuestionBox } from "@/components/chat/question-form";
@@ -15,6 +15,7 @@ import { findCategory, type CategoryId } from "@/lib/categories";
 import type { Message } from "@/lib/chats";
 import { CODE_ERROR_HEADING, formatCodeError, type CodeError } from "@/lib/code-errors";
 import type { QuickFixId } from "@/lib/quick-fixes";
+import { cn } from "@/lib/utils";
 import { useGuestPreferences } from "./use-guest-preferences";
 
 type Failure = { message: string; retry: () => void };
@@ -22,9 +23,16 @@ type Failure = { message: string; retry: () => void };
 /** A guest's chat. It lives only on this page and is never saved. */
 export function GuestChat({
   hero,
+  scenery,
+  topBar,
   children,
 }: {
+  /** The visitor home page, down to the question box. */
   hero: React.ReactNode;
+  /** Behind the question box. */
+  scenery: React.ReactNode;
+  /** Takes the place of the home page's own top bar once the chat starts. */
+  topBar: React.ReactNode;
   /** The rest of the visitor home page, hidden once the chat starts. */
   children: React.ReactNode;
 }) {
@@ -130,80 +138,111 @@ export function GuestChat({
 
   const started = messages.length > 0 || pendingQuestion !== null;
 
+  // The question box keeps its place in the tree when the chat starts, so what the visitor
+  // typed survives if the question is refused. Until then the wrappers draw the home page.
   return (
     <>
-      <ChatStart
-        started={started}
-        hero={hero}
-        band={
-          <PageBand className="pt-6 pb-6 sm:pt-6 sm:pb-6">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h1 className="text-xl font-semibold">Guest chat</h1>
-                <p className="text-sm text-muted-foreground">
-                  {findCategory(category)?.label} · not saved
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="lg"
-                className="text-sm"
-                disabled={live !== null || pendingQuestion !== null}
-                onClick={() => {
-                  setMessages([]);
-                  setFailure(null);
-                }}
-              >
-                <PlusIcon aria-hidden />
-                New chat
-              </Button>
-            </div>
-          </PageBand>
-        }
-        messages={
-          <>
-            <MessageList
-              messages={messages}
-              live={live}
-              pendingQuestion={pendingQuestion}
-              onExplainError={explainError}
-              failure={failure && { message: failure.message, onRetry: failure.retry }}
-              onQuickFix={(sourceId, quickFix) =>
-                void write(messages.slice(0, sourceId + 1), quickFix)
-              }
-            />
-            {questionsLeft !== null && !live && !failure && (
-              <Notice>{leftMessage(questionsLeft)}</Notice>
+      <div className={started ? "contents" : "meadow bg-[#24382f] lg:p-4"}>
+        <div className={started ? "contents" : "overflow-clip bg-background lg:rounded-md"}>
+          {started ? (
+            <>
+              {topBar}
+              <PageBand className="pt-6 pb-6 sm:pt-6 sm:pb-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h1 className="text-xl font-semibold">Guest chat</h1>
+                    <p className="text-sm text-muted-foreground">
+                      {findCategory(category)?.label} · not saved
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="text-sm"
+                    disabled={live !== null || pendingQuestion !== null}
+                    onClick={() => {
+                      setMessages([]);
+                      setFailure(null);
+                    }}
+                  >
+                    <PlusIcon aria-hidden />
+                    New chat
+                  </Button>
+                </div>
+              </PageBand>
+            </>
+          ) : (
+            hero
+          )}
+          <div
+            className={cn(
+              "mx-auto flex w-[calc(100%-2rem)] flex-col gap-6",
+              started ? "max-w-3xl flex-1 pt-6" : "max-w-5xl",
             )}
-          </>
-        }
-        form={
-          <QuestionForm
-            ref={box}
-            pinned={started}
-            disabled={live !== null}
-            attach="signup"
-            onAsk={ask}
-            adjustButton={
-              <AdjustButton
-                preferences={preferences}
-                description="Your choices are remembered in this browser."
-                onSave={(next) => {
-                  savePreferences(next);
-                  return {};
-                }}
+          >
+            {started && (
+              <>
+                <MessageList
+                  messages={messages}
+                  live={live}
+                  pendingQuestion={pendingQuestion}
+                  onExplainError={explainError}
+                  failure={failure && { message: failure.message, onRetry: failure.retry }}
+                  onQuickFix={(sourceId, quickFix) =>
+                    void write(messages.slice(0, sourceId + 1), quickFix)
+                  }
+                />
+                {questionsLeft !== null && !live && !failure && (
+                  <Notice>{leftMessage(questionsLeft)}</Notice>
+                )}
+              </>
+            )}
+            <div
+              id="ask"
+              className={
+                started
+                  ? "contents"
+                  : "relative isolate scroll-mt-6 overflow-hidden rounded-3xl bg-card px-3 pt-24 pb-6 sm:px-8 sm:pt-52 sm:pb-10"
+              }
+            >
+              {!started && scenery}
+              <div
+                className={
+                  started
+                    ? "contents"
+                    : "mx-auto max-w-2xl rounded-[2rem] border border-white/50 bg-card/85 p-2.5 md:bg-card/60 md:backdrop-blur-md"
+                }
+              >
+                <QuestionForm
+                  ref={box}
+                  pinned={started}
+                  disabled={live !== null}
+                  attach="signup"
+                  onAsk={ask}
+                  adjustButton={
+                    <AdjustButton
+                      preferences={preferences}
+                      description="Your choices are remembered in this browser."
+                      onSave={(next) => {
+                        savePreferences(next);
+                        return {};
+                      }}
+                    />
+                  }
+                />
+              </div>
+            </div>
+            {!started && (
+              <SubjectPicker
+                value={category}
+                onChange={setCategory}
+                onExample={(question) => box.current?.fill(question)}
               />
-            }
-          />
-        }
-      >
-        <SubjectPicker
-          value={category}
-          onChange={setCategory}
-          onExample={(question) => box.current?.fill(question)}
-        />
-      </ChatStart>
-      {!started && children}
+            )}
+          </div>
+          {!started && children}
+        </div>
+      </div>
       <GuestLimitDialog title={limitTitle} onClose={() => setLimitTitle(null)} />
     </>
   );

@@ -190,7 +190,7 @@ export function QuestionForm({
         </Notice>
       )}
       <p className="text-center text-xs text-muted-foreground">
-        Sage AI can make mistakes. Check important facts.
+        Sage can make mistakes. Check important facts.
       </p>
     </form>
   );

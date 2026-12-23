@@ -139,6 +139,31 @@
   }
 }
 
+/* The visitor home page: always light, in forest green on cream. */
+.meadow {
+  --brand: #2f7d5c;
+  --brand-soft: #dcebd5;
+  --brand-text: #1f5a41;
+  --soft-shadow: 0 1px 2px rgb(36 56 47 / 5%);
+  --background: #f3f8e8;
+  --foreground: #1c2b25;
+  --card: #fafdf2;
+  --card-foreground: #1c2b25;
+  --primary: #24503e;
+  --primary-foreground: #ffffff;
+  --secondary: #e6edd9;
+  --secondary-foreground: #1c2b25;
+  --muted: #e6edd9;
+  --accent: #e6edd9;
+  --accent-foreground: #1c2b25;
+  --muted-foreground: #4d5c53;
+  --destructive: #b3261e;
+  --border: #dbe4cd;
+  --input: #c4d0b6;
+  --ring: #2f7d5c;
+  color: var(--foreground);
+}
+
 /* A faint grid and a teal glow, fading out at the top so bands join the bar above them. */
 @utility night-glow {
   background-image:

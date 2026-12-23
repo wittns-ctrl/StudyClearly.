@@ -30,7 +30,7 @@ import {
 
 export const maxDuration = 120;
 
-const BUSY_MESSAGE = "Sage AI is busy right now. Please wait a moment and try again.";
+const BUSY_MESSAGE = "Sage is busy right now. Please wait a moment and try again.";
 const FAILED_MESSAGE = "Something went wrong. Please try again.";
 const MAX_GUEST_MESSAGES = 40;
 const MAX_MESSAGE_LENGTH = 20_000;
