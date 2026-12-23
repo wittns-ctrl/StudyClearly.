@@ -4,8 +4,8 @@
 // Prices are in cents and include tax; keep them the same as src/lib/plans.ts.
 
 const PRODUCTS = [
-  { env: "DODO_PLUS_PRODUCT_ID", name: "Sage AI Plus", price: 300 },
-  { env: "DODO_PRO_PRODUCT_ID", name: "Sage AI Pro", price: 500 },
+  { env: "DODO_PLUS_PRODUCT_ID", name: "Sage Plus", price: 300 },
+  { env: "DODO_PRO_PRODUCT_ID", name: "Sage Pro", price: 500 },
 ];
 
 const key = process.env.DODO_PAYMENTS_API_KEY;

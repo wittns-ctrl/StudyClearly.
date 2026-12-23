@@ -12,9 +12,9 @@ export default function TermsPage() {
   return (
     <BandPage title="Terms of use">
       <div className="flex flex-col gap-6 rounded-3xl bg-card p-5 shadow-soft sm:p-8">
-        <p>By using Sage AI, you agree to these terms.</p>
+        <p>By using Sage, you agree to these terms.</p>
         <LegalSection title="The service">
-          <li>Sage AI answers study questions. The answers are written by an AI.</li>
+          <li>Sage answers study questions. The answers are written by an AI.</li>
           <li>
             Answers can be wrong. Check anything important, and do not use them as medical, legal or
             financial advice.

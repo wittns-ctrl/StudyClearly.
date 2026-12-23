@@ -35,3 +35,15 @@ export function CategoryTile({ category, className }: { category: string; classN
     </span>
   );
 }
+
+/** A subject's icon on its own, in the colour of the words beside it. */
+export function CategoryIcon({
+  category,
+  className,
+}: {
+  category: CategoryId;
+  className?: string;
+}) {
+  const { icon: Icon } = LOOKS[category];
+  return <Icon aria-hidden className={className} />;
+}

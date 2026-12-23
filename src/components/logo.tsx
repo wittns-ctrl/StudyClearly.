@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The Sage AI mark: a sage leaf. src/app/icon.svg is the same drawing. The gradient is CSS,
+ * The Sage mark: a sage leaf. src/app/icon.svg is the same drawing. The gradient is CSS,
  * because an SVG gradient needs an id, and ids clash with pages that stay mounted but hidden.
  */
 export function LogoMark({ className }: { className?: string }) {
@@ -9,7 +9,7 @@ export function LogoMark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-block size-9 shrink-0 rounded-full bg-[linear-gradient(135deg,#5eead4,#0d9488_50%,#155e75)]",
+        "inline-block size-9 shrink-0 rounded-full bg-[linear-gradient(135deg,#9ccfa9,#2f7d5c_55%,#1c4534)]",
         className,
       )}
     >
@@ -20,7 +20,7 @@ export function LogoMark({ className }: { className?: string }) {
         />
         <path
           fill="none"
-          stroke="#0d8579"
+          stroke="#2f7d5c"
           strokeWidth="2.4"
           strokeLinecap="round"
           d="M11.5 38C16 31 21.5 25 29 19.5"

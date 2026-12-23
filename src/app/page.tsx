@@ -2,20 +2,23 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getProfile, getUser } from "@/lib/account";
 import { Greeting } from "@/components/greeting";
+import { LogoMark } from "@/components/logo";
 import { PageBand } from "@/components/page-band";
 import { QuestionsRing } from "@/components/questions-ring";
+import { GuestBar } from "@/components/site-header";
 import { GuestChat } from "./guest-chat";
 import { NewChat } from "./new-chat";
-import { WelcomeHero, WelcomeSections } from "./welcome";
+import { AskScenery, WelcomeHero, WelcomeSections } from "./welcome";
 
 export default function HomePage() {
   return (
     <main className="flex w-full flex-1 flex-col">
       <Suspense
         fallback={
-          <PageBand className="pb-40 sm:pb-40">
-            <p className="animate-pulse text-muted-foreground">Loading…</p>
-          </PageBand>
+          <div className="grid min-h-dvh place-items-center">
+            <LogoMark className="size-14 animate-pulse" />
+            <p className="sr-only">Loading…</p>
+          </div>
         }
       >
         <Start />
@@ -30,7 +33,7 @@ async function Start() {
   // No profile means the account was deleted on another device.
   if (!profile) {
     return (
-      <GuestChat hero={<WelcomeHero />}>
+      <GuestChat hero={<WelcomeHero />} scenery={<AskScenery />} topBar={<GuestBar />}>
         <WelcomeSections />
       </GuestChat>
     );

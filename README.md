@@ -1,6 +1,6 @@
-# Sage AI
+# Sage
 
-Sage AI is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
+Sage is a study website that shapes AI answers to each learner's level and learning style, so the first answer is usable without rephrasing. It is for learners everywhere, at any education level, with Rwanda as the first test market.
 
 > **Status:** early development. Accounts, onboarding, settings, daily limits, subjects and saved chats are built. Google Gemini writes the answers, with quick fixes and trusted links. Past chats can be searched, reopened, renamed and deleted, and answers marked as usable. Code from answers opens in a code canvas that runs Python, JavaScript and HTML/CSS in the browser, with "Explain my error". Answers can include graphs of functions, flowcharts, mind maps and timelines. Plus and Pro plans are paid by card through Dodo Payments. Signed-in learners can ask about a photo, PDF or Word file.
 

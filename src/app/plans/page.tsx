@@ -5,10 +5,11 @@ import { Notice } from "@/components/form-message";
 import { LegalLinks } from "@/components/legal-links";
 import { LocalDate } from "@/components/local-date";
 import { BandPage, LoadingCard } from "@/components/page-band";
+import { PlanFeatures, PlanPrice } from "@/components/plan-details";
 import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
 import { paymentsReady } from "@/lib/dodo";
-import { PAID_PLANS, PLANS, QUICK_FIXES_PER_DAY, type PlanId } from "@/lib/plans";
+import { PAID_PLANS, PLANS, type PlanId } from "@/lib/plans";
 import { getPlan, type CurrentPlan } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
 import { CancelRenewalButton, ChoosePlanButton, ResumeRenewalButton } from "./plan-buttons";
@@ -70,7 +71,7 @@ async function Plans({ searchParams }: Pick<PageProps<"/plans">, "searchParams">
       </ul>
       <p className="text-sm text-muted-foreground">
         Questions reset at midnight UTC. Dodo Payments sells the plans for us: you enter your card
-        details on its secure page, and Sage AI never sees or stores them.
+        details on its secure page, and Sage never sees or stores them.
       </p>
       <LegalLinks />
     </>
@@ -104,23 +105,9 @@ function PlanCard({
             </span>
           )}
         </h2>
-        <p>
-          <span className="text-4xl font-semibold tracking-tight">${details.priceUsd}</span>
-          <span className="text-muted-foreground"> / month</span>
-        </p>
+        <PlanPrice plan={plan} />
       </div>
-      <ul className="flex flex-1 list-disc flex-col gap-1 pl-5 text-sm">
-        <li>
-          {details.unlimited ? "Unlimited questions" : `${details.questionsPerDay} questions a day`}
-        </li>
-        <li>{QUICK_FIXES_PER_DAY} quick fixes and error explanations a day</li>
-        <li>All subjects, the code canvas and saved chats</li>
-        {details.unlimited && (
-          <li className="text-muted-foreground">
-            Fair use: up to {details.questionsPerDay} questions a day
-          </li>
-        )}
-      </ul>
+      <PlanFeatures plan={plan} />
       <PlanAction plan={plan} current={current} ready={ready} />
     </li>
   );

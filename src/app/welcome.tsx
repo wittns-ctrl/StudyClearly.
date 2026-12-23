@@ -1,218 +1,471 @@
 import {
+  ArrowUpRightIcon,
   ChartSplineIcon,
-  CheckIcon,
-  CodeXmlIcon,
-  LinkIcon,
+  MessageCircleIcon,
   PaperclipIcon,
-  SlidersHorizontalIcon,
+  PlayIcon,
   SparklesIcon,
   WandSparklesIcon,
   type LucideIcon,
 } from "lucide-react";
+import { Newsreader } from "next/font/google";
 import Link from "next/link";
-import { LegalLinks } from "@/components/legal-links";
+import { AskLink } from "@/components/ask-link";
+import { CategoryIcon } from "@/components/category-tile";
+import { FloatingBar } from "@/components/floating-bar";
 import { LogoMark } from "@/components/logo";
-import { PageBand } from "@/components/page-band";
-import { buttonVariants } from "@/components/ui/button";
+import { PlanFeatures, PlanPrice } from "@/components/plan-details";
+import { WindButton } from "@/components/scenery/wind-button";
+import { WindScene } from "@/components/scenery/wind-scene";
+import { CATEGORIES } from "@/lib/categories";
+import { paymentsReady } from "@/lib/dodo";
 import { PAID_PLANS, PLANS, type PlanId } from "@/lib/plans";
+import { SUPPORT_EMAIL } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
-/** The top of the home page for visitors. The question box overlaps its lower edge. */
+const newsreader = Newsreader({ subsets: ["latin"], style: "italic", weight: "400" });
+
+const PAGE = "mx-auto w-[calc(100%-2rem)] max-w-5xl";
+const HEADING = "text-3xl leading-[1.15] font-medium tracking-tight text-balance sm:text-4xl";
+const TEXT = "text-sm leading-relaxed text-muted-foreground";
+const GREEN = "#24503e";
+/** Frosted glass over scenery. Tinted enough for white words without the blur, too. */
+const GLASS =
+  "rounded-2xl border border-white/20 bg-[#1d3a2c]/70 text-white md:bg-[#1d3a2c]/50 md:backdrop-blur-md";
+const HALF = "(min-width: 768px) 32rem, 100vw";
+
+/** The forest at the top, and everything above the question box. */
 export function WelcomeHero() {
   return (
-    <PageBand width="max-w-6xl" className="pt-8 pb-28 sm:pt-16 sm:pb-36">
-      <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
-        <div className="flex flex-col items-center gap-4 text-center sm:gap-5 lg:items-start lg:text-left">
-          <p className="flex items-center gap-2 rounded-full border bg-card py-1 pr-3.5 pl-1 text-sm">
-            <span className="grid size-7 place-items-center rounded-full bg-primary text-primary-foreground">
-              <SparklesIcon aria-hidden className="size-4" />
-            </span>
-            Your AI study assistant
-          </p>
-          <h1 className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-6xl">
-            Study answers that fit <span className="text-brand">how you learn</span>
+    <>
+      <TopBar />
+      <section className="relative isolate flex flex-col pt-20 pb-56 sm:min-h-[min(58vw,56rem)] sm:pb-64">
+        <WindScene
+          src="/scenery/fir-trees.webp"
+          backdrop="/scenery/misty-mountains.webp"
+          sway="/scenery/fir-trees-sway.png"
+          focus={[0.62, 1]}
+          sizes="(min-width: 640px) 100vw, 240vw"
+          mist={0.75}
+          eager
+        />
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-4 pt-12 text-center sm:gap-5 sm:pt-[4.5vw]">
+          <h1 className="text-[2.6rem] leading-[1.08] font-medium tracking-[-0.04em] sm:text-6xl lg:text-7xl">
+            Clear study answers built for <Em>how you learn</Em>
           </h1>
-          <p className="max-w-lg text-balance text-muted-foreground sm:text-lg">
-            Ask any study question and get a clear answer at your level. Try 3 questions free,
-            without an account.
+          <p className="max-w-xl text-balance sm:text-lg">
+            Sage explains any study question at your level, step by step or with examples, so the
+            first answer already makes sense
           </p>
+          <AskLink className={cn(PILL, "bg-card/90 hover:bg-card")}>
+            Ask your first question
+            <Arrow />
+          </AskLink>
         </div>
-        <SampleChat />
-      </div>
-    </PageBand>
+        <div className="absolute right-4 bottom-4 sm:right-6">
+          <WindButton />
+        </div>
+      </section>
+
+      <section
+        id="subjects"
+        className={cn(PAGE, "flex scroll-mt-24 flex-col items-center gap-4 pt-6 pb-16")}
+      >
+        <h2 className="text-sm text-muted-foreground">One helper for every subject</h2>
+        <ul className="flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm font-semibold text-muted-foreground">
+          {CATEGORIES.map(({ id, label }) => (
+            <li key={id} className="flex items-center gap-2">
+              <CategoryIcon category={id} className="size-5" />
+              {label}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={cn(PAGE, "grid items-center gap-8 pb-20 md:grid-cols-2 md:gap-14")}>
+        <div className="relative isolate grid aspect-[10/7] place-items-center overflow-hidden rounded-3xl p-5 sm:p-7">
+          <WindScene src="/scenery/sunrise.webp" sizes={HALF} grassTop={0.55} />
+          <div
+            className={cn(
+              GLASS,
+              "grid size-full place-content-center justify-items-center gap-3 bg-[#1d3a3c]/60 text-center md:bg-[#1d3a3c]/25",
+            )}
+          >
+            <LogoMark className="size-16 rounded-2xl shadow-lg" />
+            <p className="text-2xl tracking-tight sm:text-3xl">3 free questions</p>
+            <p>No account needed</p>
+          </div>
+        </div>
+        <div className="flex flex-col items-start gap-4">
+          <h2 className={HEADING}>
+            Try Sage before you <Em>sign up</Em>
+          </h2>
+          <p className={TEXT}>
+            Ask three questions right now, on this page. Nothing to install, no card and no account.
+          </p>
+          <p className={TEXT}>
+            Like the answers? A free account gives you {PLANS.free.questionsPerDay} questions every
+            day and keeps your chats.
+          </p>
+          <AskLink className={DARK_PILL}>
+            Ask now
+            <Arrow light />
+          </AskLink>
+        </div>
+      </section>
+
+      <section
+        id="features"
+        className={cn(PAGE, "grid scroll-mt-28 items-end gap-4 pb-8 md:grid-cols-2 md:gap-14")}
+      >
+        <h2 className={HEADING}>
+          Your everyday study <Em>toolkit</Em>
+        </h2>
+        <p className={TEXT}>
+          Type a question below, in the language you study in. You get a direct explanation with
+          formulas, graphs and diagrams where they help, and links to learn more that our team
+          chose.
+        </p>
+      </section>
+    </>
   );
 }
 
-function SampleChat() {
+/** Behind the question box. */
+export function AskScenery() {
   return (
-    <figure className="hidden flex-col gap-4 lg:flex">
-      <figcaption className="sr-only">An example chat</figcaption>
-      <p className="max-w-xs rotate-1 self-end rounded-3xl rounded-br-lg bg-primary px-5 py-3 text-primary-foreground">
-        Why does ice float on water?
-      </p>
-      <div className="flex max-w-md -rotate-1 gap-3 rounded-3xl rounded-bl-lg bg-white p-5 text-[#0b1a24] shadow-2xl">
-        <LogoMark className="size-8" />
-        <p>
-          Ice is <strong>less dense</strong> than liquid water. When water freezes, its molecules
-          lock into an open pattern with more space between them, so the same amount of water takes
-          up more room.
+    <WindScene
+      src="/scenery/green-valley.webp"
+      sizes="(min-width: 1024px) 64rem, 200vw"
+      grassTop={0.42}
+    />
+  );
+}
+
+/** The rest of the visitor home page, under the question box. */
+export function WelcomeSections() {
+  return (
+    <>
+      <section className={cn(PAGE, "grid gap-4 pt-6 md:grid-cols-2")}>
+        <FeatureCard
+          title="Answers you can shape"
+          text="Not clear yet? One tap makes an answer simpler, shorter or more detailed, or adds an example. Set your level once and every answer follows it."
+          src="/scenery/peaks.webp"
+          grassTop={0.5}
+        >
+          <div className="grid grid-cols-2 gap-2.5">
+            <Tile icon={WandSparklesIcon} title="Make it simpler" note="1 tap" />
+            <Tile icon={SparklesIcon} title="Give an example" note="1 tap" />
+          </div>
+        </FeatureCard>
+        <FeatureCard
+          title="Code you can run"
+          text="Learning to program? Edit and run Python, JavaScript and web pages in your browser, and get any error explained."
+          src="/scenery/hill.webp"
+          grassTop={0.3}
+        >
+          <div className={cn(GLASS, "flex flex-col gap-3 p-4")}>
+            <p className="flex items-center gap-2 text-xs">
+              <span className="rounded-full bg-white/20 px-2.5 py-1">Python</span>
+              <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1">
+                <PlayIcon aria-hidden className="size-3" />
+                Run
+              </span>
+            </p>
+            <pre className="border-l-3 border-white/80 pl-3 font-mono text-sm leading-relaxed">
+              {"for n in range(1, 4):\n    print(n * n)"}
+            </pre>
+            <p className="self-start rounded-full bg-white/20 px-2.5 py-1 font-mono text-xs">
+              1 4 9
+            </p>
+          </div>
+        </FeatureCard>
+      </section>
+
+      <section className={cn(PAGE, "grid items-center gap-8 py-20 md:grid-cols-2 md:gap-14")}>
+        <div className="flex flex-col items-start gap-4">
+          <h2 className={HEADING}>
+            One account, saved on <Em>every device</Em>
+          </h2>
+          <p className={TEXT}>
+            Start on your phone and carry on at a computer. Your chats are saved to your account, so
+            you can search them and pick up where you stopped. You can also ask about a photo, PDF
+            or Word file.
+          </p>
+          <Link href="/signup" className={DARK_PILL}>
+            Create a free account
+            <Arrow light />
+          </Link>
+        </div>
+        <div className="relative isolate h-104 overflow-hidden rounded-3xl px-8 pt-8 sm:px-14">
+          <WindScene src="/scenery/mountains.webp" focus={[0.35, 1]} sizes={HALF} grassTop={0.52} />
+          <PhonePreview />
+        </div>
+      </section>
+
+      <Pricing />
+
+      <section className={PAGE}>
+        <div className="relative isolate flex flex-col items-center gap-4 overflow-hidden rounded-3xl bg-card px-4 pt-16 pb-44 text-center sm:pb-52">
+          <WindScene
+            src="/scenery/meadow.webp"
+            focus={[0.1, 1]}
+            sizes="(min-width: 1024px) 64rem, 220vw"
+            grassTop={0.55}
+            className="top-auto h-52 sm:h-72"
+          />
+          <h2 className={HEADING}>
+            Ready for answers you can <Em>use?</Em>
+          </h2>
+          <p className={cn(TEXT, "max-w-md")}>
+            Create a free account and ask your next question in a minute.
+          </p>
+          <Link href="/signup" className={DARK_PILL}>
+            Sign up free
+            <Arrow light />
+          </Link>
+        </div>
+      </section>
+
+      <Footer />
+    </>
+  );
+}
+
+function Pricing() {
+  return (
+    <section id="pricing" className={cn(PAGE, "flex scroll-mt-28 flex-col gap-8 pb-20")}>
+      <div className="flex flex-col items-center gap-3 text-center">
+        <h2 className={HEADING}>
+          Start free, pay only for <Em>more</Em>
+        </h2>
+        <p className={cn(TEXT, "max-w-md")}>
+          {paymentsReady()
+            ? "Paid plans are billed monthly in US dollars, tax included. Cancel any time."
+            : "Paid plans are coming soon. You can start with the Free plan today."}
         </p>
       </div>
-      <p className="mr-6 flex items-center gap-2 self-end rounded-full border bg-card px-4 py-2 text-sm">
-        <WandSparklesIcon aria-hidden className="size-4 text-brand" />
-        Give an example
+      <ul className="grid gap-4 md:grid-cols-3">
+        {(["free", ...PAID_PLANS] as PlanId[]).map((plan) => (
+          <li key={plan} className="flex flex-col gap-5 rounded-3xl border bg-card p-6">
+            <div className="flex flex-col gap-1">
+              <h3 className="text-lg font-medium">{PLANS[plan].label}</h3>
+              <PlanPrice plan={plan} />
+            </div>
+            <PlanFeatures plan={plan} />
+            <Link
+              href="/signup"
+              className={cn(
+                plan === "free" ? DARK_PILL : cn(PILL, "bg-muted hover:bg-border"),
+                "justify-between",
+              )}
+            >
+              {plan === "free" ? "Sign up free" : `Sign up for ${PLANS[plan].label}`}
+              <Arrow light={plan === "free"} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function TopBar() {
+  return (
+    <FloatingBar>
+      <Link href="/" className="flex h-11 items-center gap-2.5 text-xl font-bold tracking-tight">
+        <LogoMark />
+        Sage
+      </Link>
+      <nav aria-label="Main menu" className="contents">
+        <div className="hidden items-center gap-7 text-sm md:flex">
+          <a href="#subjects" className="py-3 hover:underline">
+            Subjects
+          </a>
+          <a href="#features" className="py-3 hover:underline">
+            Features
+          </a>
+          <a href="#pricing" className="py-3 hover:underline">
+            Pricing
+          </a>
+          <Link href="/login" className="py-3 hover:underline">
+            Log in
+          </Link>
+        </div>
+        <div className="flex items-center gap-1">
+          <Link href="/login" className="px-3 py-3 text-sm font-medium md:hidden">
+            Log in
+          </Link>
+          <Link href="/signup" className={cn(PILL, "bg-card/90 hover:bg-card")}>
+            Sign up<span className="-ml-3 hidden sm:inline">free</span>
+            <Arrow />
+          </Link>
+        </div>
+      </nav>
+    </FloatingBar>
+  );
+}
+
+function FeatureCard({
+  title,
+  text,
+  src,
+  grassTop,
+  children,
+}: {
+  title: string;
+  text: string;
+  src: string;
+  grassTop: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative isolate flex flex-col gap-3 overflow-hidden rounded-3xl bg-card p-5 sm:p-7">
+      <WindScene src={src} sizes={HALF} grassTop={grassTop} className="top-auto h-72 sm:h-80" />
+      <h3 className="text-2xl font-medium tracking-tight">{title}</h3>
+      <p className={cn(TEXT, "max-w-sm")}>{text}</p>
+      <AskLink className="flex h-11 items-center gap-6 self-start rounded-full bg-muted px-4 text-sm font-medium hover:bg-border">
+        Try it
+        <ArrowUpRightIcon aria-hidden className="size-4" />
+      </AskLink>
+      <div className="mt-auto pt-36">{children}</div>
+    </div>
+  );
+}
+
+function Tile({ icon: Icon, title, note }: { icon: LucideIcon; title: string; note: string }) {
+  return (
+    <div className={cn(GLASS, "flex flex-col gap-3 p-3.5")}>
+      <Icon aria-hidden className="size-5" />
+      <p className="text-sm font-medium">{title}</p>
+      <p className="mt-6 flex items-center justify-between rounded-full bg-white/20 py-1 pr-1 pl-3 text-xs">
+        {note}
+        <Arrow light small />
+      </p>
+    </div>
+  );
+}
+
+const SAVED = [
+  { icon: MessageCircleIcon, title: "Why is the sky blue?", note: "Sciences" },
+  { icon: ChartSplineIcon, title: "Graph of y = x² − 4", note: "Mathematics" },
+  { icon: PaperclipIcon, title: "Explain my notes", note: "biology-notes.pdf" },
+];
+
+/** A picture of the saved chats on a phone. */
+function PhonePreview() {
+  return (
+    <figure
+      className={cn(
+        GLASS,
+        "mx-auto flex h-full max-w-72 flex-col gap-3 rounded-t-[2rem] rounded-b-none border-b-0 p-4",
+      )}
+    >
+      <figcaption className="flex items-center justify-between pb-1 text-lg font-medium">
+        My chats
+        <LogoMark className="size-8" />
+      </figcaption>
+      {SAVED.map(({ icon: Icon, title, note }) => (
+        <div key={title} className="flex items-center gap-3 rounded-2xl bg-white/15 p-3">
+          <Icon aria-hidden className="size-5 shrink-0" />
+          <p className="min-w-0 text-sm font-medium">
+            {title}
+            <span className="block text-xs font-normal">{note}</span>
+          </p>
+        </div>
+      ))}
+      <p className="mt-1 flex items-center justify-between rounded-full bg-white/20 py-1 pr-1 pl-4 text-sm">
+        New chat
+        <Arrow light small />
       </p>
     </figure>
   );
 }
 
-const STEPS = [
-  {
-    title: "Choose a subject",
-    text: "Pick the one you are studying, or General for any question.",
-  },
-  { title: "Ask your question", text: "Use your own words, in the language you study in." },
-  {
-    title: "Make it fit",
-    text: "Tap Simpler, Shorter, More detail or Give an example until it is clear.",
-  },
-];
-
-const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
-  {
-    icon: SlidersHorizontalIcon,
-    title: "Made for your level",
-    text: "From primary school to university, step by step, with examples or as a short summary.",
-  },
-  {
-    icon: ChartSplineIcon,
-    title: "Graphs and diagrams",
-    text: "See formulas, graphs, timelines and diagrams drawn inside the answer.",
-  },
-  {
-    icon: CodeXmlIcon,
-    title: "Code you can run",
-    text: "Edit and run Python, JavaScript and web pages in your browser, and get errors explained.",
-  },
-  {
-    icon: PaperclipIcon,
-    title: "Ask about your notes",
-    text: "Attach a photo, PDF or Word file to your question. Needs a free account.",
-  },
-  {
-    icon: LinkIcon,
-    title: "Links you can trust",
-    text: "Answers come with links to learn more, chosen by our team and not by the AI.",
-  },
-  {
-    icon: SparklesIcon,
-    title: "Your chats, saved",
-    text: "With a free account you can search old chats and carry on where you stopped.",
-  },
-];
-
-/** The rest of the home page for visitors. */
-export function WelcomeSections() {
+function Footer() {
   return (
-    <>
-      <Section id="how-it-works" title="How it works">
-        <ol className="grid gap-4 md:grid-cols-3">
-          {STEPS.map(({ title, text }, index) => (
-            <li key={title} className={CARD}>
-              <span
-                aria-hidden
-                className="grid size-10 place-items-center rounded-full bg-brand-soft font-semibold text-brand-text"
-              >
-                {index + 1}
-              </span>
-              <h3 className="font-semibold">{title}</h3>
-              <p className="text-sm text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ol>
-      </Section>
-      <Section id="features" title="More than a chat">
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, text }) => (
-            <li key={title} className={CARD}>
-              <span
-                aria-hidden
-                className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand-text"
-              >
-                <Icon className="size-5" />
-              </span>
-              <h3 className="font-semibold">{title}</h3>
-              <p className="text-sm text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ul>
-      </Section>
-      <Section id="plans" title="Simple plans">
-        <ul className="grid gap-4 md:grid-cols-3">
-          {(["free", ...PAID_PLANS] as PlanId[]).map((plan) => {
-            const { label, priceUsd, questionsPerDay, unlimited } = PLANS[plan];
-            return (
-              <li key={plan} className={CARD}>
-                <h3 className="font-semibold">{label}</h3>
-                <p>
-                  <span className="text-3xl font-semibold tracking-tight">${priceUsd}</span>
-                  <span className="text-muted-foreground"> / month</span>
-                </p>
-                <p className="flex items-center gap-2 text-sm">
-                  <CheckIcon aria-hidden className="size-4 text-brand" />
-                  {unlimited
-                    ? "Unlimited questions, with fair use"
-                    : `${questionsPerDay} questions a day`}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-        <Link
-          href="/plans"
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "self-center")}
-        >
-          Compare plans
-        </Link>
-      </Section>
-      <PageBand className="mt-8 pt-14 pb-8 sm:pt-16 sm:pb-8">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <h2 className="text-3xl font-semibold tracking-tight text-balance">
-            Ready for answers you can use?
+    <footer className="relative isolate mt-20 overflow-hidden">
+      <WindScene
+        src="/scenery/valley-pass.webp"
+        sizes="(min-width: 640px) 100vw, 200vw"
+        grassTop={0.62}
+        className="top-auto h-[max(23rem,50vw)] mask-t-from-85%"
+      />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-[max(9rem,20vw)] bg-linear-to-t from-[#1d3a2c]/70 via-[#1d3a2c]/45 to-transparent" />
+      <div
+        className={cn(
+          PAGE,
+          "grid gap-8 pb-[max(21rem,47vw)] sm:grid-cols-2 md:grid-cols-[1fr_auto] md:gap-14",
+        )}
+      >
+        <div className="flex flex-col gap-3">
+          <h2 className={HEADING}>
+            Study help that fits <Em>your day</Em>
           </h2>
-          <p className="text-muted-foreground">
-            A free account gives you {PLANS.free.questionsPerDay} questions every day.
+          <p className={cn(TEXT, "max-w-xs")}>
+            Clear explanations at your level, whenever you get stuck.
           </p>
-          <Link href="/signup" className={cn(buttonVariants({ size: "lg" }), "px-6")}>
-            Create a free account
-          </Link>
-          <div className="mt-8 w-full border-t pt-4">
-            <LegalLinks />
-          </div>
         </div>
-      </PageBand>
-    </>
+        <nav aria-label="Footer" className="grid grid-cols-3 gap-6 text-sm sm:gap-14">
+          <FooterLinks title="Product">
+            <a href="#features">Features</a>
+            <a href="#subjects">Subjects</a>
+            <a href="#pricing">Pricing</a>
+          </FooterLinks>
+          <FooterLinks title="Account">
+            <Link href="/signup">Sign up</Link>
+            <Link href="/login">Log in</Link>
+          </FooterLinks>
+          <FooterLinks title="Help">
+            <Link href="/terms">Terms</Link>
+            <Link href="/refunds">Refunds</Link>
+            <Link href="/privacy">Privacy</Link>
+            {SUPPORT_EMAIL && <a href={`mailto:${SUPPORT_EMAIL}`}>Contact us</a>}
+          </FooterLinks>
+        </nav>
+      </div>
+      {/* The letters are the colour of the sky, so they must stay below the lowest hills. */}
+      <p
+        aria-hidden
+        className="absolute inset-x-0 bottom-0 text-center text-[max(21vw,min(34vw,8rem))] leading-[1.08] font-bold tracking-[-0.05em] whitespace-nowrap text-background select-none"
+      >
+        Sage
+      </p>
+    </footer>
   );
 }
 
-const CARD = "flex flex-col gap-2.5 rounded-3xl bg-card p-5 shadow-soft";
-
-function Section({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: React.ReactNode;
-}) {
+function FooterLinks({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section
-      id={id}
-      className="mx-auto flex w-full max-w-5xl scroll-mt-4 flex-col gap-6 px-4 py-8 sm:py-10"
-    >
-      <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h2>
+    <div className="flex flex-col text-muted-foreground [&_a]:py-1.5 [&_a:hover]:underline">
+      <h3 className="pb-1 font-medium text-foreground">{title}</h3>
       {children}
-    </section>
+    </div>
   );
+}
+
+const PILL =
+  "flex h-12 items-center gap-4 rounded-full py-1.5 pr-1.5 pl-5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/60";
+const DARK_PILL = cn(PILL, "bg-primary text-primary-foreground hover:bg-primary/90");
+
+/** The round arrow at the end of a button. */
+function Arrow({ light = false, small = false }: { light?: boolean; small?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full",
+        small ? "size-6" : "size-9",
+        light ? "bg-white" : "bg-primary text-white",
+      )}
+      style={light ? { color: GREEN } : undefined}
+    >
+      <ArrowUpRightIcon className={small ? "size-3.5" : "size-4"} />
+    </span>
+  );
+}
+
+/** The slanted words in a heading. */
+function Em({ children }: { children: React.ReactNode }) {
+  return <em className={cn(newsreader.className, "tracking-[-0.03em]")}>{children}</em>;
 }

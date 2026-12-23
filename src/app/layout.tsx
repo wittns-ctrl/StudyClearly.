@@ -21,7 +21,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: { default: "Sage AI", template: "%s | Sage AI" },
+  title: { default: "Sage", template: "%s | Sage" },
   description: "Clear study answers that fit your level and learning style.",
 };
 
