@@ -1,5 +1,8 @@
 // Moves a still picture as if wind blew through it. Runs on the graphics card, one small
-// program per picture; see wind-scene.tsx.
+// program per picture; see wind-scene.tsx. With a word, water-shader.ts draws the scene instead.
+
+import { NOISE } from "./noise";
+import { WATER_FRAGMENT, type FloatingWord } from "./water-shader";
 
 const VERTEX = `
 attribute vec2 corner;
@@ -21,17 +24,7 @@ uniform float hasTrees;
 uniform float grassTop;
 uniform float mist;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
-             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
+${NOISE}
 
 void main() {
   vec2 uv = cropStart + spot * crop;
@@ -87,6 +80,9 @@ void main() {
   gl_FragColor = color;
 }`;
 
+/** The tallest a floating capital letter may be, as a part of the scene's height. */
+const MAX_CAPITAL = 0.36;
+
 export type Wind = {
   /** The picture's grass starts this far down it, from 0 (top) to 1 (none). */
   grassTop: number;
@@ -104,6 +100,7 @@ export function createWind(
   picture: HTMLImageElement,
   sway: HTMLImageElement | null,
   { grassTop, mist }: Wind,
+  word: FloatingWord | null = null,
 ): WindProgram | null {
   const gl = canvas.getContext("webgl", { powerPreference: "low-power", antialias: false });
   if (!gl) return null;
@@ -111,7 +108,7 @@ export function createWind(
   const shape = (picture.naturalWidth / picture.naturalHeight).toFixed(4);
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT.replace("SHAPE", shape)],
+    [gl.FRAGMENT_SHADER, word ? WATER_FRAGMENT : FRAGMENT.replace("SHAPE", shape)],
   ] as const) {
     const shader = gl.createShader(type);
     if (!shader) return null;
@@ -130,7 +127,7 @@ export function createWind(
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
 
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  [picture, sway].forEach((image, unit) => {
+  [picture, word?.picture ?? sway].forEach((image, unit) => {
     if (!image) return;
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -143,13 +140,17 @@ export function createWind(
 
   const at = (name: string) => gl.getUniformLocation(program, name);
   gl.uniform1i(at("picture"), 0);
-  gl.uniform1i(at("sway"), 1);
+  gl.uniform1i(at(word ? "word" : "sway"), 1);
   gl.uniform1f(at("hasTrees"), sway ? 1 : 0);
   gl.uniform1f(at("grassTop"), grassTop);
   gl.uniform1f(at("mist"), mist);
   const time = at("time");
   const crop = at("crop");
   const cropStart = at("cropStart");
+  const aspect = at("aspect");
+  const wordSize = at("wordSize");
+  // The foot of the letters sits a little under water.
+  if (word) gl.uniform1f(at("wordBase"), word.baseline - word.capital * 0.1);
 
   return {
     draw(seconds, start, size) {
@@ -157,6 +158,13 @@ export function createWind(
       gl.uniform1f(time, seconds);
       gl.uniform2f(cropStart, ...start);
       gl.uniform2f(crop, ...size);
+      if (word) {
+        const scene = canvas.width / canvas.height;
+        // As wide as fits, but no taller than the U of the valley.
+        const width = Math.min(scene * 0.94, (MAX_CAPITAL / word.capital) * word.shape);
+        gl.uniform1f(aspect, scene);
+        gl.uniform2f(wordSize, width, width / word.shape);
+      }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
   };
