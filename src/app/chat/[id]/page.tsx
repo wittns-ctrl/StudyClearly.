@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageBand } from "@/components/page-band";
 import { requireUser } from "@/lib/account";
 import { getChat } from "@/lib/chats";
 import { ChatView } from "./chat-view";
@@ -9,9 +10,14 @@ export const metadata: Metadata = { title: "Chat" };
 
 export default function ChatPage({ params }: PageProps<"/chat/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-4">
-      <h1 className="sr-only">Chat</h1>
-      <Suspense fallback={<p>Loading…</p>}>
+    <main className="flex w-full flex-1 flex-col">
+      <Suspense
+        fallback={
+          <PageBand className="pt-6 pb-6 sm:pt-6 sm:pb-6">
+            <p className="animate-pulse text-muted-foreground">Loading…</p>
+          </PageBand>
+        }
+      >
         <SavedChat params={params} />
       </Suspense>
     </main>

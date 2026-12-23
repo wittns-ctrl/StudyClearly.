@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useFormStatus } from "react-dom";
 import { FormError, Notice } from "@/components/form-message";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -30,13 +30,18 @@ export type AskResult = {
   upgrade?: boolean;
 };
 
+/** Lets the page put an example question in the box. */
+export type QuestionBox = { fill: (question: string) => void };
+
 export function QuestionForm({
+  ref,
   onAsk,
   adjustButton,
   pinned = false,
   disabled = false,
   attach,
 }: {
+  ref?: Ref<QuestionBox>;
   onAsk: (question: string, file: File | null) => Promise<AskResult>;
   adjustButton: React.ReactNode;
   /** Keeps the form at the bottom of the screen. */
@@ -53,6 +58,14 @@ export function QuestionForm({
   const [upgrade, setUpgrade] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  useImperativeHandle(ref, () => ({
+    fill(question) {
+      setText(question);
+      box.current?.focus();
+    },
+  }));
 
   async function ask() {
     const question = text.trim() || (file ? DEFAULT_FILE_QUESTION : "");
@@ -89,7 +102,7 @@ export function QuestionForm({
         // Hides the chat behind the box, fading out at the top and sides.
         <span
           aria-hidden
-          className="absolute -inset-x-4 inset-y-0 -z-10 bg-linear-to-t from-background from-70% to-transparent sm:-inset-x-10 sm:mask-x-from-90%"
+          className="absolute -inset-x-4 inset-y-0 -z-10 bg-linear-to-t from-background from-70% to-transparent xl:-inset-x-10 xl:mask-x-from-96%"
         />
       )}
       <div className="flex flex-col gap-2 rounded-3xl border bg-card p-3 shadow-soft transition-colors focus-within:border-brand">
@@ -99,6 +112,7 @@ export function QuestionForm({
         <div className="flex gap-2 px-1 pt-1">
           <SparklesIcon aria-hidden className="mt-1 size-4.5 shrink-0 text-brand" />
           <Textarea
+            ref={box}
             id={id}
             rows={2}
             maxLength={MAX_QUESTION_LENGTH}

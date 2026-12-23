@@ -11,9 +11,9 @@ import { findCategory, type CategoryId } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 
 const LOOKS: Record<CategoryId, { icon: LucideIcon; color: string }> = {
-  general: { icon: LightbulbIcon, color: "from-[#f59a7c] to-[#dd5b3c]" },
+  general: { icon: LightbulbIcon, color: "from-[#38cdbb] to-[#0f766e]" },
   mathematics: { icon: SigmaIcon, color: "from-[#ab98f2] to-[#7a5fdc]" },
-  sciences: { icon: FlaskConicalIcon, color: "from-[#5fc3a4] to-[#26896c]" },
+  sciences: { icon: FlaskConicalIcon, color: "from-[#7cc56a] to-[#3d8a35]" },
   languages: { icon: LanguagesIcon, color: "from-[#f194b8] to-[#d0558a]" },
   humanities_history: { icon: LandmarkIcon, color: "from-[#efb54f] to-[#bd7a12]" },
   computer_science: { icon: CodeXmlIcon, color: "from-[#7fb5ea] to-[#3a7cc4]" },

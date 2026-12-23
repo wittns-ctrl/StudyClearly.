@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Notice } from "@/components/form-message";
 import { LegalLinks } from "@/components/legal-links";
 import { LocalDate } from "@/components/local-date";
+import { BandPage, LoadingCard } from "@/components/page-band";
 import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
 import { paymentsReady } from "@/lib/dodo";
@@ -24,17 +25,15 @@ const PAYMENT_NOTICES: Record<string, string> = {
 
 export default function PlansPage({ searchParams }: PageProps<"/plans">) {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">Plans</h1>
-        <p className="text-muted-foreground">
-          Paid plans are billed monthly in US dollars, tax included. Cancel any time.
-        </p>
-      </div>
-      <Suspense fallback={<p className="animate-pulse text-muted-foreground">Loading…</p>}>
+    <BandPage
+      width="max-w-4xl"
+      title="Plans"
+      description="Paid plans are billed monthly in US dollars, tax included. Cancel any time."
+    >
+      <Suspense fallback={<LoadingCard />}>
         <Plans searchParams={searchParams} />
       </Suspense>
-    </main>
+    </BandPage>
   );
 }
 

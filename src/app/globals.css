@@ -40,57 +40,86 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Teal on clean white. brand-text is dark enough to read; brand is for lines and shapes. */
 :root {
-  /* Coral. brand-text is dark enough to read; brand is for lines and shapes. */
-  --brand: #e2664a;
-  --brand-soft: #fde6dd;
-  --brand-text: #a83c22;
-  --soft-shadow: 0 1px 2px rgb(94 56 40 / 5%), 0 6px 20px rgb(94 56 40 / 6%);
-  --background: #f8f3ef;
-  --foreground: #1a1614;
+  --brand: #0d9488;
+  --brand-soft: #d5f2ec;
+  --brand-text: #0f5d57;
+  --soft-shadow: 0 1px 2px rgb(12 38 48 / 6%), 0 8px 24px rgb(12 38 48 / 7%);
+  --background: #f3f7f8;
+  --foreground: #0b1a24;
   --card: #ffffff;
-  --card-foreground: #1a1614;
+  --card-foreground: #0b1a24;
   --popover: #ffffff;
-  --popover-foreground: #1a1614;
-  --primary: #1a1614;
-  --primary-foreground: #fdfaf8;
-  --secondary: #f3ece7;
-  --secondary-foreground: #1a1614;
-  --muted: #f3ece7;
-  --muted-foreground: #6d625c;
-  --accent: #f3ece7;
-  --accent-foreground: #1a1614;
-  --destructive: #c22b1c;
-  --border: #e8dfd8;
-  --input: #d9cdc5;
-  --ring: #e2795c;
+  --popover-foreground: #0b1a24;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eff1;
+  --secondary-foreground: #0b1a24;
+  --muted: #e8eff1;
+  --accent: #e8eff1;
+  --accent-foreground: #0b1a24;
+  --muted-foreground: #50626c;
+  --destructive: #c2261c;
+  --border: #d9e3e6;
+  --input: #c3d1d6;
+  --ring: #14a394;
   --radius: 0.75rem;
+}
+
+/*
+ * The dark colours. `.night` uses them in light mode too, for the navy top bands and sidebar.
+ * Keep the two lists the same.
+ */
+.night {
+  --brand: #2dd4bf;
+  --brand-soft: #123f41;
+  --brand-text: #7ff0df;
+  --soft-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --background: #0d1a24;
+  --foreground: #eef6f6;
+  --card: #152631;
+  --card-foreground: #eef6f6;
+  --popover: #152631;
+  --popover-foreground: #eef6f6;
+  --primary: #2dd4bf;
+  --primary-foreground: #04211e;
+  --secondary: #20343f;
+  --secondary-foreground: #eef6f6;
+  --muted: #20343f;
+  --accent: #20343f;
+  --accent-foreground: #eef6f6;
+  --muted-foreground: #a3b6be;
+  --destructive: #ff8f80;
+  --border: #253a46;
+  --input: #3a525f;
+  --ring: #2dd4bf;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --brand: #f0805f;
-    --brand-soft: #4a2a20;
-    --brand-text: #ffb59f;
+    --brand: #2dd4bf;
+    --brand-soft: #123f41;
+    --brand-text: #7ff0df;
     --soft-shadow: 0 1px 2px rgb(0 0 0 / 30%);
-    --background: #171311;
-    --foreground: #f8f3ef;
-    --card: #231d1a;
-    --card-foreground: #f8f3ef;
-    --popover: #231d1a;
-    --popover-foreground: #f8f3ef;
-    --primary: #f8f3ef;
-    --primary-foreground: #1a1614;
-    --secondary: #342b27;
-    --secondary-foreground: #f8f3ef;
-    --muted: #342b27;
-    --muted-foreground: #b5a79f;
-    --accent: #342b27;
-    --accent-foreground: #f8f3ef;
-    --destructive: #ff8a78;
-    --border: #3d332e;
-    --input: #52453f;
-    --ring: #f08a6c;
+    --background: #0d1a24;
+    --foreground: #eef6f6;
+    --card: #152631;
+    --card-foreground: #eef6f6;
+    --popover: #152631;
+    --popover-foreground: #eef6f6;
+    --primary: #2dd4bf;
+    --primary-foreground: #04211e;
+    --secondary: #20343f;
+    --secondary-foreground: #eef6f6;
+    --muted: #20343f;
+    --accent: #20343f;
+    --accent-foreground: #eef6f6;
+    --muted-foreground: #a3b6be;
+    --destructive: #ff8f80;
+    --border: #253a46;
+    --input: #3a525f;
+    --ring: #2dd4bf;
   }
 }
 
@@ -101,17 +130,24 @@
   body {
     @apply text-foreground;
   }
-  /* A soft glow behind every page. Its own layer, so scrolling does not repaint it. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background:
-      radial-gradient(60rem 40rem at 100% 105%, rgb(240 128 95 / 26%), transparent 70%),
-      radial-gradient(50rem 34rem at 0% -5%, rgb(150 170 200 / 20%), transparent 70%);
-  }
   html {
-    @apply bg-background font-sans;
+    @apply scroll-smooth bg-background font-sans motion-reduce:scroll-auto;
   }
+  .night {
+    color: var(--foreground);
+    background-color: #081420;
+  }
+}
+
+/* A faint grid and a teal glow, fading out at the top so bands join the bar above them. */
+@utility night-glow {
+  background-image:
+    radial-gradient(40rem 22rem at 78% 75%, rgb(45 212 191 / 16%), transparent 70%),
+    linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    4rem 4rem,
+    4rem 4rem;
+  mask-image: linear-gradient(to bottom, transparent, black 55%);
 }

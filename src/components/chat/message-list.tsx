@@ -1,10 +1,11 @@
 "use client";
 
-import { ExternalLinkIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, ExternalLinkIcon, UserIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { CanvasProvider } from "@/components/canvas/canvas-context";
 import { FormError } from "@/components/form-message";
+import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import type { Message } from "@/lib/chats";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
@@ -15,7 +16,9 @@ import { AttachmentIcon } from "./question-form";
 // Loaded only when there is an answer to show; the math renderer is large.
 const AnswerText = dynamic(() => import("./answer-text").then((module) => module.AnswerText));
 
-const ANSWER = "flex flex-col gap-3 rounded-3xl rounded-bl-lg bg-card p-4 shadow-soft sm:p-5";
+const ANSWER = "flex flex-col gap-3 rounded-3xl rounded-tl-lg bg-card p-4 shadow-soft sm:p-5";
+const QUESTION =
+  "rounded-3xl rounded-tr-lg border border-brand/30 bg-brand-soft px-4 py-3 wrap-anywhere whitespace-pre-wrap";
 
 /** An answer that is being written. */
 export type LiveAnswer = { sourceId: number; quickFix: QuickFixId | null; text: string };
@@ -63,11 +66,7 @@ export function MessageList({
           message.role === "user" && message.kind === "code_error" ? (
             <CodeErrorRequest key={message.id} content={message.content} />
           ) : message.role === "user" ? (
-            <div
-              key={message.id}
-              className="ml-8 self-end rounded-3xl rounded-br-lg bg-brand-soft px-4 py-3 wrap-anywhere whitespace-pre-wrap"
-            >
-              <span className="sr-only">You: </span>
+            <Question key={message.id}>
               {message.attachment && (
                 <span className="mb-1 flex items-center gap-1.5 text-sm">
                   <AttachmentIcon type={message.attachment.kind} />
@@ -76,41 +75,43 @@ export function MessageList({
                 </span>
               )}
               {message.content}
-            </div>
+            </Question>
           ) : (
-            <section key={message.id} aria-label="Answer" className={ANSWER}>
-              <QuickFixLabel id={message.quickFix} />
-              <AnswerText>{message.content}</AnswerText>
-              <TrustedLinks urls={message.links} />
-              {/* Refusals have no links, and nothing to simplify, shorten or mark. */}
-              {feedback && message.links.length > 0 && (
-                <UsableQuestion
-                  value={feedback.values[message.id]}
-                  onMark={(usable) => feedback.onMark(message.id, usable)}
-                  quickFixesLeft={QUICK_FIXES.filter(
-                    ({ id }) => !usedQuickFixes(messages, message.id).includes(id),
-                  ).map(({ label }) => label)}
-                />
-              )}
-              {message.links.length > 0 && (
-                <QuickFixButtons
-                  used={usedQuickFixes(messages, message.id)}
-                  disabled={isWriting}
-                  onPick={(quickFix) => onQuickFix(message.id, quickFix)}
-                />
-              )}
+            <section key={message.id} aria-label="Answer" className="flex flex-col gap-2">
+              <AnswerName copy={message.content} />
+              <div className={ANSWER}>
+                <QuickFixLabel id={message.quickFix} />
+                <AnswerText>{message.content}</AnswerText>
+                <TrustedLinks urls={message.links} />
+                {/* Refusals have no links, and nothing to simplify, shorten or mark. */}
+                {feedback && message.links.length > 0 && (
+                  <UsableQuestion
+                    value={feedback.values[message.id]}
+                    onMark={(usable) => feedback.onMark(message.id, usable)}
+                    quickFixesLeft={QUICK_FIXES.filter(
+                      ({ id }) => !usedQuickFixes(messages, message.id).includes(id),
+                    ).map(({ label }) => label)}
+                  />
+                )}
+                {message.links.length > 0 && (
+                  <QuickFixButtons
+                    used={usedQuickFixes(messages, message.id)}
+                    disabled={isWriting}
+                    onPick={(quickFix) => onQuickFix(message.id, quickFix)}
+                  />
+                )}
+              </div>
             </section>
           ),
         )}
         {pendingQuestion && !live && <PendingQuestion question={pendingQuestion} />}
         {live && (
-          <section aria-label="Answer" aria-busy className={ANSWER}>
-            <QuickFixLabel id={live.quickFix} />
-            {live.text ? (
-              <AnswerText writing>{live.text}</AnswerText>
-            ) : (
-              <p className="animate-pulse text-muted-foreground">Sage AI is thinking…</p>
-            )}
+          <section aria-label="Answer" aria-busy className="flex flex-col gap-2">
+            <AnswerName />
+            <div className={ANSWER}>
+              <QuickFixLabel id={live.quickFix} />
+              {live.text ? <AnswerText writing>{live.text}</AnswerText> : <Thinking />}
+            </div>
           </section>
         )}
         {failure && (
@@ -136,12 +137,9 @@ export function MessageList({
 /** An "Explain my error" request, with the code and error folded away. */
 function CodeErrorRequest({ content }: { content: string }) {
   return (
-    <div className="ml-8 flex flex-col gap-1 self-end rounded-3xl rounded-br-lg bg-brand-soft px-4 py-3 wrap-anywhere">
-      <p>
-        <span className="sr-only">You: </span>
-        {CODE_ERROR_HEADING}
-      </p>
-      <details className="text-sm">
+    <Question>
+      <p>{CODE_ERROR_HEADING}</p>
+      <details className="text-sm whitespace-normal">
         <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-4">
           Show my code and error
         </summary>
@@ -149,7 +147,7 @@ function CodeErrorRequest({ content }: { content: string }) {
           <AnswerText>{content.slice(CODE_ERROR_HEADING.length).trim()}</AnswerText>
         </div>
       </details>
-    </div>
+    </Question>
   );
 }
 
@@ -157,14 +155,74 @@ function CodeErrorRequest({ content }: { content: string }) {
 export function PendingQuestion({ question }: { question: string }) {
   return (
     <>
-      <div className="ml-8 self-end rounded-3xl rounded-br-lg bg-brand-soft px-4 py-3 wrap-anywhere whitespace-pre-wrap">
-        <span className="sr-only">You: </span>
-        {question}
-      </div>
-      <div aria-busy className={ANSWER}>
-        <p className="animate-pulse text-muted-foreground">Sage AI is thinking…</p>
+      <Question>{question}</Question>
+      <div aria-busy className="flex flex-col gap-2">
+        <AnswerName />
+        <div className={ANSWER}>
+          <Thinking />
+        </div>
       </div>
     </>
+  );
+}
+
+function Question({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="ml-8 flex flex-col items-end gap-2 self-end">
+      <p className="flex items-center gap-2 text-sm font-medium">
+        You
+        <span
+          aria-hidden
+          className="grid size-7 place-items-center rounded-full bg-brand-soft text-brand-text"
+        >
+          <UserIcon className="size-4" />
+        </span>
+      </p>
+      <div className={QUESTION}>{children}</div>
+    </div>
+  );
+}
+
+function Thinking() {
+  return <p className="animate-pulse text-muted-foreground">Sage AI is thinking…</p>;
+}
+
+/** "Sage AI" above an answer, with a Copy button once it is finished. */
+function AnswerName({ copy }: { copy?: string }) {
+  return (
+    <div className="flex min-h-9 items-center gap-2 text-sm font-medium">
+      <LogoMark className="size-7" />
+      Sage AI
+      {copy && <CopyButton text={copy} />}
+    </div>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+    setTimeout(() => setState("idle"), 2_000);
+  }
+
+  return (
+    <Button
+      variant="ghost"
+      size="lg"
+      className="ml-auto px-3 text-sm text-muted-foreground"
+      onClick={() => void copy()}
+    >
+      {state === "copied" ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
+      <span aria-live="polite">
+        {state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : "Copy"}
+      </span>
+    </Button>
   );
 }
 

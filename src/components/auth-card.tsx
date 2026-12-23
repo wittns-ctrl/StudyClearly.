@@ -1,4 +1,4 @@
-import { LogoOrb } from "@/components/logo";
+import { PageBand } from "@/components/page-band";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function AuthCard({
@@ -11,9 +11,13 @@ export function AuthCard({
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-8">
-      <LogoOrb />
-      <Card>
+    <main className="flex w-full flex-1 flex-col">
+      <PageBand className="pt-8 pb-32 sm:pb-36">
+        <p className="text-center text-lg font-medium text-balance">
+          Study answers that fit <span className="text-brand">how you learn</span>
+        </p>
+      </PageBand>
+      <Card className="relative mx-4 -mt-24 mb-10 sm:mx-auto sm:w-full sm:max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl font-semibold tracking-tight">
             <h1>{title}</h1>

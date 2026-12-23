@@ -1,14 +1,17 @@
 "use client";
 
-import { startTransition, useOptimistic, useState } from "react";
+import { PlusIcon } from "lucide-react";
+import { startTransition, useOptimistic, useRef, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
-import { CategoryField } from "@/components/chat/category-field";
+import { ChatStart, SubjectPicker } from "@/components/chat/chat-start";
 import { GuestLimitDialog } from "@/components/chat/guest-limit-dialog";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
-import { QuestionForm, type AskResult } from "@/components/chat/question-form";
+import { QuestionForm, type AskResult, type QuestionBox } from "@/components/chat/question-form";
 import { Notice } from "@/components/form-message";
+import { PageBand } from "@/components/page-band";
+import { Button } from "@/components/ui/button";
 import { requestAnswer } from "@/lib/answer-stream";
-import type { CategoryId } from "@/lib/categories";
+import { findCategory, type CategoryId } from "@/lib/categories";
 import type { Message } from "@/lib/chats";
 import { CODE_ERROR_HEADING, formatCodeError, type CodeError } from "@/lib/code-errors";
 import type { QuickFixId } from "@/lib/quick-fixes";
@@ -17,7 +20,15 @@ import { useGuestPreferences } from "./use-guest-preferences";
 type Failure = { message: string; retry: () => void };
 
 /** A guest's chat. It lives only on this page and is never saved. */
-export function GuestChat() {
+export function GuestChat({
+  hero,
+  children,
+}: {
+  hero: React.ReactNode;
+  /** The rest of the visitor home page, hidden once the chat starts. */
+  children: React.ReactNode;
+}) {
+  const box = useRef<QuestionBox>(null);
   const [category, setCategory] = useState<CategoryId>("general");
   const [preferences, savePreferences] = useGuestPreferences();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -117,40 +128,84 @@ export function GuestChat() {
     );
   }
 
+  const started = messages.length > 0 || pendingQuestion !== null;
+
   return (
-    <div className="flex flex-col gap-6">
-      <p className="text-center text-sm">
-        Try 3 questions without an account. Guest chats are not saved.
-      </p>
-      <CategoryField value={category} onChange={setCategory} />
-      {(messages.length > 0 || pendingQuestion) && (
-        <MessageList
-          messages={messages}
-          live={live}
-          pendingQuestion={pendingQuestion}
-          onExplainError={explainError}
-          failure={failure && { message: failure.message, onRetry: failure.retry }}
-          onQuickFix={(sourceId, quickFix) => void write(messages.slice(0, sourceId + 1), quickFix)}
-        />
-      )}
-      {questionsLeft !== null && !live && !failure && <Notice>{leftMessage(questionsLeft)}</Notice>}
-      <QuestionForm
-        disabled={live !== null}
-        attach="signup"
-        onAsk={ask}
-        adjustButton={
-          <AdjustButton
-            preferences={preferences}
-            description="Your choices are remembered in this browser."
-            onSave={(next) => {
-              savePreferences(next);
-              return {};
-            }}
+    <>
+      <ChatStart
+        started={started}
+        hero={hero}
+        band={
+          <PageBand className="pt-6 pb-6 sm:pt-6 sm:pb-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h1 className="text-xl font-semibold">Guest chat</h1>
+                <p className="text-sm text-muted-foreground">
+                  {findCategory(category)?.label} · not saved
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="lg"
+                className="text-sm"
+                disabled={live !== null || pendingQuestion !== null}
+                onClick={() => {
+                  setMessages([]);
+                  setFailure(null);
+                }}
+              >
+                <PlusIcon aria-hidden />
+                New chat
+              </Button>
+            </div>
+          </PageBand>
+        }
+        messages={
+          <>
+            <MessageList
+              messages={messages}
+              live={live}
+              pendingQuestion={pendingQuestion}
+              onExplainError={explainError}
+              failure={failure && { message: failure.message, onRetry: failure.retry }}
+              onQuickFix={(sourceId, quickFix) =>
+                void write(messages.slice(0, sourceId + 1), quickFix)
+              }
+            />
+            {questionsLeft !== null && !live && !failure && (
+              <Notice>{leftMessage(questionsLeft)}</Notice>
+            )}
+          </>
+        }
+        form={
+          <QuestionForm
+            ref={box}
+            pinned={started}
+            disabled={live !== null}
+            attach="signup"
+            onAsk={ask}
+            adjustButton={
+              <AdjustButton
+                preferences={preferences}
+                description="Your choices are remembered in this browser."
+                onSave={(next) => {
+                  savePreferences(next);
+                  return {};
+                }}
+              />
+            }
           />
         }
-      />
+      >
+        <SubjectPicker
+          value={category}
+          onChange={setCategory}
+          onExample={(question) => box.current?.fill(question)}
+        />
+      </ChatStart>
+      {!started && children}
       <GuestLimitDialog title={limitTitle} onClose={() => setLimitTitle(null)} />
-    </div>
+    </>
   );
 }
 

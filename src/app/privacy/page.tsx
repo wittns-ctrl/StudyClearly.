@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BandPage } from "@/components/page-band";
 import { LegalLinks } from "@/components/legal-links";
 import { LegalSection as Section } from "@/components/legal-section";
 import { PROVIDER } from "@/lib/ai/settings";
@@ -8,8 +9,7 @@ export const metadata: Metadata = { title: "Privacy" };
 // Draft: the team must review this before launch.
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-3xl font-semibold tracking-tight">Privacy</h1>
+    <BandPage title="Privacy">
       <div className="flex flex-col gap-6 rounded-3xl bg-card p-5 shadow-soft sm:p-8">
         <Section title="What we store when you have an account">
           <li>Your email address. Your password is stored only in a scrambled (hashed) form.</li>
@@ -84,6 +84,6 @@ export default function PrivacyPage() {
         </Section>
       </div>
       <LegalLinks />
-    </main>
+    </BandPage>
   );
 }

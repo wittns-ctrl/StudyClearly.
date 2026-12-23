@@ -2,25 +2,21 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getProfile, getUser } from "@/lib/account";
 import { Greeting } from "@/components/greeting";
-import { LegalLinks } from "@/components/legal-links";
-import { LogoOrb } from "@/components/logo";
+import { PageBand } from "@/components/page-band";
+import { QuestionsRing } from "@/components/questions-ring";
 import { GuestChat } from "./guest-chat";
 import { NewChat } from "./new-chat";
+import { WelcomeHero, WelcomeSections } from "./welcome";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 sm:py-10">
-      <div className="flex flex-col gap-1 text-center sm:gap-2">
-        <LogoOrb />
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
-          <Greeting />
-        </h1>
-        <p className="text-muted-foreground">
-          What do you want to understand? Get clear answers that fit your level and style.
-        </p>
-      </div>
+    <main className="flex w-full flex-1 flex-col">
       <Suspense
-        fallback={<p className="animate-pulse text-center text-muted-foreground">Loading…</p>}
+        fallback={
+          <PageBand className="pb-40 sm:pb-40">
+            <p className="animate-pulse text-muted-foreground">Loading…</p>
+          </PageBand>
+        }
       >
         <Start />
       </Suspense>
@@ -34,13 +30,31 @@ async function Start() {
   // No profile means the account was deleted on another device.
   if (!profile) {
     return (
-      <>
-        <GuestChat />
-        <LegalLinks />
-      </>
+      <GuestChat hero={<WelcomeHero />}>
+        <WelcomeSections />
+      </GuestChat>
     );
   }
   if (!profile.onboarded) redirect("/onboarding");
   const { educationLevel, learningStyles } = profile;
-  return <NewChat accountPreferences={{ educationLevel, learningStyles }} />;
+  return (
+    <NewChat
+      accountPreferences={{ educationLevel, learningStyles }}
+      hero={
+        <PageBand className="pb-28 sm:pb-32">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col gap-1.5">
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+                <Greeting />
+              </h1>
+              <p className="text-muted-foreground">What do you want to understand today?</p>
+            </div>
+            <Suspense fallback={<div className="size-24 shrink-0" />}>
+              <QuestionsRing userId={user.id} />
+            </Suspense>
+          </div>
+        </PageBand>
+      }
+    />
+  );
 }

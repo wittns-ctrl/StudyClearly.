@@ -1,6 +1,7 @@
 import {
   HouseIcon,
   LogOutIcon,
+  MessageCircleIcon,
   MessagesSquareIcon,
   PlusIcon,
   SettingsIcon,
@@ -14,86 +15,89 @@ import { NavLink } from "@/components/nav-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
 import { questionsToday } from "@/lib/answers";
+import { listChats, type ChatSummary } from "@/lib/chats";
 import { PLANS } from "@/lib/plans";
 import { getPlan } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
 
-/** The menu on wide screens. Phones and tablets get SiteHeader instead. */
-export function Sidebar() {
+const RECENT_CHATS = 12;
+
+/** The menu for signed-in learners on wide screens. Guests and small screens get SiteHeader. */
+export async function Sidebar() {
+  const user = await getUser();
+  if (!user) return null;
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border/60 bg-card/35 p-4 lg:flex">
+    <aside className="night sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 border-r p-4 lg:flex">
       <Link href="/" className="flex h-11 items-center gap-2.5 px-1 text-lg font-semibold">
         <LogoMark />
         Sage AI
       </Link>
-      <Link
-        href="/"
-        className={cn(buttonVariants({ variant: "outline", size: "lg" }), "justify-start text-sm")}
-      >
+      <Link href="/" className={cn(buttonVariants({ size: "lg" }), "text-sm")}>
         <PlusIcon aria-hidden />
         New chat
       </Link>
-      <Suspense fallback={<div className="flex-1" />}>
-        <Menu />
+      <nav aria-label="Main menu" className="flex flex-col gap-0.5">
+        <NavLink href="/">
+          <HouseIcon aria-hidden />
+          Home
+        </NavLink>
+        <NavLink href="/chats">
+          <MessagesSquareIcon aria-hidden />
+          My chats
+        </NavLink>
+        <NavLink href="/plans">
+          <SparklesIcon aria-hidden />
+          Plans
+        </NavLink>
+        <NavLink href="/settings">
+          <SettingsIcon aria-hidden />
+          Settings
+        </NavLink>
+      </nav>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <Suspense fallback={null}>
+          <RecentChats />
+        </Suspense>
+      </div>
+      <Suspense fallback={null}>
+        <AccountCard userId={user.id} email={user.email} />
       </Suspense>
     </aside>
   );
 }
 
-async function Menu() {
-  const user = await getUser();
+async function RecentChats() {
+  let chats: ChatSummary[];
+  try {
+    chats = await listChats(RECENT_CHATS);
+  } catch (error) {
+    // An extra on the page, so it must never stop a chat from opening.
+    console.error("Could not load recent chats:", error);
+    return null;
+  }
+  if (chats.length === 0) return null;
   return (
-    <>
-      <nav aria-label="Main menu" className="flex flex-1 flex-col gap-1">
-        <NavLink href="/">
-          <HouseIcon aria-hidden />
-          Home
-        </NavLink>
-        {user && (
-          <NavLink href="/chats">
-            <MessagesSquareIcon aria-hidden />
-            My chats
-          </NavLink>
-        )}
-        <NavLink href="/plans">
-          <SparklesIcon aria-hidden />
-          Plans
-        </NavLink>
-        {user && (
-          <NavLink href="/settings">
-            <SettingsIcon aria-hidden />
-            Settings
-          </NavLink>
-        )}
-      </nav>
-      {user ? (
-        <Suspense fallback={null}>
-          <AccountCard userId={user.id} email={user.email} />
-        </Suspense>
-      ) : (
-        <GuestCard />
-      )}
-    </>
+    <nav aria-labelledby="recent-chats" className="flex min-h-0 flex-col gap-1 border-t pt-3">
+      <h2 id="recent-chats" className="px-3 text-xs font-medium text-muted-foreground">
+        Recent chats
+      </h2>
+      <ul className="flex flex-col gap-0.5 overflow-y-auto">
+        {chats.map(({ id, title }) => (
+          <li key={id}>
+            <NavLink href={`/chat/${id}`}>
+              <MessageCircleIcon aria-hidden className="shrink-0" />
+              <span className="truncate" title={title}>
+                {title}
+              </span>
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
-const CARD = "flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-soft";
-
-function GuestCard() {
-  return (
-    <div className={CARD}>
-      <p className="text-sm text-muted-foreground">
-        Sign up free to save your chats and ask {PLANS.free.questionsPerDay} questions a day.
-      </p>
-      <Link href="/signup" className={buttonVariants({ size: "lg" })}>
-        Sign up
-      </Link>
-      <Link href="/login" className={buttonVariants({ variant: "ghost", size: "lg" })}>
-        Log in
-      </Link>
-    </div>
-  );
-}
+const CARD = "flex flex-col gap-3 rounded-3xl border bg-card p-4";
 
 async function AccountCard({ userId, email }: { userId: string; email: string }) {
   const [{ plan }, used] = await Promise.all([getPlan(userId), questionsToday(userId)]);
@@ -129,14 +133,17 @@ async function AccountCard({ userId, email }: { userId: string; email: string })
           </p>
           <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-linear-to-r from-[#8d6be8] to-brand"
+              className="h-full rounded-full bg-linear-to-r from-[#38a3c9] to-brand"
               style={{ width: `${Math.min(100, (used / questionsPerDay) * 100)}%` }}
             />
           </div>
         </div>
       )}
       {plan !== "pro" && (
-        <Link href="/plans" className={cn(buttonVariants({ size: "lg" }), "text-sm")}>
+        <Link
+          href="/plans"
+          className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "text-sm")}
+        >
           <SparklesIcon aria-hidden />
           {plan === "free" ? "Upgrade" : "Upgrade to Pro"}
         </Link>

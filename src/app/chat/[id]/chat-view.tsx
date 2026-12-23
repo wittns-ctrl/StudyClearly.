@@ -1,20 +1,20 @@
 "use client";
 
+import { ChevronLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useEffectEvent, useOptimistic, useRef, useState } from "react";
-import { CategoryTile } from "@/components/category-tile";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
 import { QuestionForm } from "@/components/chat/question-form";
 import { uploadFile } from "@/components/chat/upload-file";
-import { buttonVariants } from "@/components/ui/button";
+import { PageBand } from "@/components/page-band";
 import { requestAnswer } from "@/lib/answer-stream";
 import { findCategory } from "@/lib/categories";
 import type { Chat } from "@/lib/chats";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
+import { EDUCATION_LEVELS, LEARNING_STYLES } from "@/lib/preferences";
 import type { QuickFixId } from "@/lib/quick-fixes";
-import { cn } from "@/lib/utils";
 import { adjustChat, askInChat, explainErrorInChat, markAnswer } from "./actions";
 
 const BUSY_WAIT_MS = 3_000;
@@ -82,46 +82,64 @@ export function ChatView({ chat }: { chat: Chat }) {
     if (waitingId !== null) answerQuestion(waitingId);
   }, [waitingId]);
 
+  const { educationLevel, learningStyles } = chat.preferences;
+  const tags = [
+    findCategory(chat.category)?.label ?? "General",
+    ...EDUCATION_LEVELS.filter(({ id }) => id === educationLevel && id !== "not_sure"),
+    ...LEARNING_STYLES.filter(({ id }) => learningStyles.includes(id)),
+  ].map((tag) => (typeof tag === "string" ? tag : tag.label));
+
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex min-w-0 items-center gap-2.5 text-sm font-medium">
-          <CategoryTile category={chat.category} />
-          {findCategory(chat.category)?.label ?? "General"}
-        </p>
-        <Link
-          href="/"
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "text-sm lg:hidden")}
-        >
-          New chat
-        </Link>
+      <PageBand className="pt-6 pb-6 sm:pt-6 sm:pb-6">
+        <div className="flex flex-col gap-2.5">
+          <Link
+            href="/chats"
+            className="flex items-center gap-1 self-start py-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ChevronLeftIcon aria-hidden className="size-4" />
+            My chats
+          </Link>
+          <h1 className="line-clamp-2 text-xl font-semibold wrap-anywhere sm:text-2xl">
+            {chat.title}
+          </h1>
+          <ul aria-label="Settings for this chat" className="flex flex-wrap gap-2 text-xs">
+            {tags.map((tag) => (
+              <li key={tag} className="rounded-full border bg-card px-3 py-1">
+                {tag}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </PageBand>
+      <div className="mx-auto flex w-[calc(100%-2rem)] max-w-3xl flex-1 flex-col gap-6 pt-6">
+        <MessageList
+          messages={chat.messages}
+          live={live}
+          failure={failure && { message: failure.message, onRetry: () => write(failure) }}
+          onQuickFix={(sourceId, quickFix) => write({ sourceId, quickFix })}
+          feedback={{ values: chat.feedback, onMark: markAnswer }}
+          pendingQuestion={pendingQuestion}
+          onExplainError={explainError}
+        />
+        <QuestionForm
+          pinned
+          disabled={live !== null}
+          attach="allowed"
+          onAsk={async (question, file) => {
+            showPendingQuestion(question);
+            const upload = file ? await uploadFile(file) : null;
+            if (upload && "error" in upload) return upload;
+            return askInChat(chat.id, question, upload?.uploadId);
+          }}
+          adjustButton={
+            <AdjustButton
+              preferences={chat.preferences}
+              onSave={(preferences) => adjustChat(chat.id, preferences)}
+            />
+          }
+        />
       </div>
-      <MessageList
-        messages={chat.messages}
-        live={live}
-        failure={failure && { message: failure.message, onRetry: () => write(failure) }}
-        onQuickFix={(sourceId, quickFix) => write({ sourceId, quickFix })}
-        feedback={{ values: chat.feedback, onMark: markAnswer }}
-        pendingQuestion={pendingQuestion}
-        onExplainError={explainError}
-      />
-      <QuestionForm
-        pinned
-        disabled={live !== null}
-        attach="allowed"
-        onAsk={async (question, file) => {
-          showPendingQuestion(question);
-          const upload = file ? await uploadFile(file) : null;
-          if (upload && "error" in upload) return upload;
-          return askInChat(chat.id, question, upload?.uploadId);
-        }}
-        adjustButton={
-          <AdjustButton
-            preferences={chat.preferences}
-            onSave={(preferences) => adjustChat(chat.id, preferences)}
-          />
-        }
-      />
     </>
   );
 }
