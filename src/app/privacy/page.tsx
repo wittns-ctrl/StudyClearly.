@@ -1,89 +1,122 @@
 import type { Metadata } from "next";
-import { BandPage } from "@/components/page-band";
-import { LegalLinks } from "@/components/legal-links";
-import { LegalSection as Section } from "@/components/legal-section";
+import { LegalPage, type LegalSection } from "@/components/info-page";
 import { PROVIDER } from "@/lib/ai/settings";
 
 export const metadata: Metadata = { title: "Privacy" };
 
+const GEMINI = PROVIDER === "gemini";
+const AI_COMPANY = GEMINI ? "Google Gemini" : "Mistral AI";
+
+const SECTIONS: LegalSection[] = [
+  {
+    title: "What we store when you have an account",
+    points: [
+      {
+        label: "Email and password",
+        text: "Your email address. Your password is stored only in a scrambled (hashed) form. We also keep a scrambled code made from your email address, so that each inbox has only one account.",
+      },
+      {
+        label: "If you continue with Google",
+        text: "The name, email address, profile picture link and account number that Google sends us. We use only the email address and account number, to log you in. We never see your Google password.",
+      },
+      {
+        label: "Level and learning styles",
+        text: "Your education level and learning styles, if you choose to give them.",
+      },
+      { label: "Chats", text: "Your chats, and how many questions you ask each day." },
+      {
+        label: "Files you attach",
+        text: "Files you attach to a question (photos, PDFs and Word files). Each file is kept only until its answer is written, then deleted; files that are never used are deleted within an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken.",
+      },
+      {
+        label: "Your feedback",
+        text: "Whether you marked an answer as usable. The team sees only totals, never your chats.",
+      },
+      {
+        label: "If you pay for a plan",
+        text: "The plan, when it ends, whether it renews, and each payment's amount, date and Dodo Payments reference number. We never see or store card numbers.",
+      },
+    ],
+  },
+  {
+    title: "What we store when you are a guest",
+    points: [
+      {
+        label: "A cookie",
+        text: "A random number in a cookie, used to count your 3 free questions.",
+      },
+      {
+        label: "A network code",
+        text: "A scrambled code made from your network (IP) address, used to stop misuse. It cannot be read as an address, and we delete it after a day.",
+      },
+      {
+        label: "Chats and choices",
+        text: "Guest chats are not saved. Your level and style choices stay in your browser.",
+      },
+    ],
+  },
+  {
+    title: "Who else handles your data",
+    points: [
+      {
+        label: `${AI_COMPANY}, for answers`,
+        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach to that question. We do not send your email address. Do not put private details in your questions or files.`,
+      },
+      ...(GEMINI
+        ? [
+            {
+              label: "How Google may use them",
+              text: "Google may use these questions and answers to improve its products, and people at Google may read them.",
+            },
+          ]
+        : []),
+      {
+        label: "The code canvas",
+        text: "Code you run in the code canvas runs only on your device, and is not sent to us. If you tap Explain my error, we send that code and its error message like a question, and save it in your chat when you have an account.",
+      },
+      {
+        label: "Dodo Payments, for paid plans",
+        text: "Dodo Payments sells paid plans and takes the payment on its own secure page. We send it your email address, the plan you chose and your account's number with us. The card and billing details you enter there go only to Dodo Payments, which keeps its own payment records.",
+      },
+      {
+        label: "Google, for logging in",
+        text: "If you continue with Google, Google knows that you logged in to Sage. We do not send it your chats that way.",
+      },
+      { label: "Supabase, for storage", text: "Supabase stores accounts and chats for us." },
+      { label: "No selling", text: "We never sell your data." },
+    ],
+  },
+  {
+    title: "Deleting your data",
+    points: [
+      {
+        label: "Your whole account",
+        text: "Open Settings and choose Delete my account. This removes your account, all your chats and your payment records, and cancels any plan renewal.",
+      },
+      { label: "One chat", text: "You can also delete a single chat from My chats." },
+      {
+        label: "What Dodo Payments keeps",
+        text: "Dodo Payments keeps the records of past payments that the law requires.",
+      },
+    ],
+  },
+];
+
 // Draft: the team must review this before launch.
 export default function PrivacyPage() {
   return (
-    <BandPage title="Privacy">
-      <div className="flex flex-col gap-6 rounded-3xl bg-card p-5 shadow-soft sm:p-8">
-        <Section title="What we store when you have an account">
-          <li>Your email address. Your password is stored only in a scrambled (hashed) form.</li>
-          <li>
-            If you continue with Google: the name, email address, profile picture link and account
-            number that Google sends us. We use only the email address and account number, to log
-            you in. We never see your Google password.
-          </li>
-          <li>Your education level and learning styles, if you choose to give them.</li>
-          <li>Your chats, and how many questions you ask each day.</li>
-          <li>
-            Files you attach to a question (photos, PDFs and Word files). Each file is kept only
-            until its answer is written, then deleted; files that are never used are deleted within
-            an hour. The chat keeps only the file&apos;s name. Photos are made smaller in your
-            browser before they are sent, which also removes details such as where they were taken.
-          </li>
-          <li>
-            Whether you marked an answer as usable. The team sees only totals, never your chats.
-          </li>
-          <li>
-            If you pay for a plan: the plan, when it ends, whether it renews, and each
-            payment&apos;s amount, date and Dodo Payments reference number. We never see or store
-            card numbers.
-          </li>
-        </Section>
-        <Section title="What we store when you are a guest">
-          <li>A random number in a cookie, used to count your 3 free questions.</li>
-          <li>
-            A scrambled code made from your network (IP) address, used to stop misuse. It cannot be
-            read as an address, and we delete it after a day.
-          </li>
-          <li>Guest chats are not saved. Your level and style choices stay in your browser.</li>
-        </Section>
-        <Section title="Who else handles your questions">
-          <li>
-            {PROVIDER === "gemini" ? "Google Gemini" : "Mistral AI"} writes the answers and checks
-            questions for safety. We send it your question, the recent messages in that chat, and
-            your level and learning styles, and any file you attach to that question. We do not send
-            your email address. Do not put private details in your questions or files.
-          </li>
-          {PROVIDER === "gemini" && (
-            <li>
-              Google may use these questions and answers to improve its products, and people at
-              Google may read them.
-            </li>
-          )}
-          <li>
-            Code you run in the code canvas runs only on your device, and is not sent to us. If you
-            tap Explain my error, we send that code and its error message like a question, and save
-            it in your chat when you have an account.
-          </li>
-          <li>
-            Dodo Payments sells paid plans and takes the payment on its own secure page. We send it
-            your email address, the plan you chose and your account&apos;s number with us. The card
-            and billing details you enter there go only to Dodo Payments, which keeps its own
-            payment records.
-          </li>
-          <li>
-            If you continue with Google, Google knows that you logged in to Sage. We do not send it
-            your chats that way.
-          </li>
-          <li>Supabase stores accounts and chats for us.</li>
-          <li>We never sell your data.</li>
-        </Section>
-        <Section title="Deleting your data">
-          <li>
-            Open Settings and choose Delete my account. This removes your account, all your chats
-            and your payment records, and cancels any plan renewal. You can also delete a single
-            chat from My chats. Dodo Payments keeps the records of past payments that the law
-            requires.
-          </li>
-        </Section>
-      </div>
-      <LegalLinks />
-    </BandPage>
+    <LegalPage
+      path="/privacy"
+      title="Privacy"
+      description="What we store, who else handles it, and how to delete it."
+      summary={[
+        "We store your email address and your chats. We never see card numbers or sell your data.",
+        GEMINI
+          ? "Google Gemini writes the answers, and Google may use and read your questions. Keep private details out of them."
+          : `${AI_COMPANY} writes the answers. Keep private details out of your questions.`,
+        "You can delete your account and all your chats in Settings at any time.",
+      ]}
+      sections={SECTIONS}
+    />
   );
 }

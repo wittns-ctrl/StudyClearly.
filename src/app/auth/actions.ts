@@ -3,12 +3,18 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/account";
+import { passwordProblem } from "@/lib/password";
 import { SITE_URL } from "@/lib/site-url";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export type AuthState = { error?: string; email?: string; sent?: boolean };
-
-const MIN_PASSWORD_LENGTH = 8;
+export type AuthState = {
+  error?: string;
+  email?: string;
+  sent?: boolean;
+  /** Set when signing up with an inbox that already has an account. */
+  hasAccount?: boolean;
+};
 
 function errorMessage(error: AuthError): string {
   switch (error.code) {
@@ -44,21 +50,30 @@ export async function signUp(_state: AuthState, formData: FormData): Promise<Aut
   const email = readEmail(formData);
   const password = readPassword(formData);
   if (!email) return { error: "Enter your email address." };
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return { email, error: `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.` };
-  }
+  const problem = passwordProblem(password);
+  if (problem) return { email, error: problem };
+
+  if (await inboxHasAccount(email)) return { email, hasAccount: true };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: { emailRedirectTo: `${SITE_URL}/auth/confirm?type=email` },
   });
-  // Show the same result for a known address, so nobody can check who has an account.
-  if (error && error.code !== "user_already_exists") {
-    return { email, error: errorMessage(error) };
+  // Supabase reports a known address either as an error, or as a user without any log-in.
+  if (error?.code === "user_already_exists" || data.user?.identities?.length === 0) {
+    return { email, hasAccount: true };
   }
+  if (error) return { email, error: errorMessage(error) };
   return { email, sent: true };
+}
+
+/** Counts every spelling of an inbox as one. The database refuses a second account anyway. */
+async function inboxHasAccount(email: string) {
+  const { data, error } = await createAdminClient().rpc("inbox_has_account", { p_email: email });
+  if (error) console.error("Could not check the inbox:", error.message);
+  return data === true;
 }
 
 export async function logIn(_state: AuthState, formData: FormData): Promise<AuthState> {
@@ -131,9 +146,8 @@ export async function requestPasswordReset(
 export async function resetPassword(_state: AuthState, formData: FormData): Promise<AuthState> {
   await requireUser();
   const password = readPassword(formData);
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return { error: `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.` };
-  }
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });

@@ -1,65 +1,101 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BandPage } from "@/components/page-band";
-import { LegalLinks } from "@/components/legal-links";
-import { LegalSection } from "@/components/legal-section";
+import { LegalPage, TEXT_LINK, type LegalSection } from "@/components/info-page";
 import { PLANS, QUICK_FIXES_PER_DAY } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Terms" };
 
-// Draft: the team must review this before launch.
-export default function TermsPage() {
-  return (
-    <BandPage title="Terms of use">
-      <div className="flex flex-col gap-6 rounded-3xl bg-card p-5 shadow-soft sm:p-8">
-        <p>By using Sage, you agree to these terms.</p>
-        <LegalSection title="The service">
-          <li>Sage answers study questions. The answers are written by an AI.</li>
-          <li>
-            Answers can be wrong. Check anything important, and do not use them as medical, legal or
-            financial advice.
-          </li>
-          <li>We may change or stop parts of the service.</li>
-        </LegalSection>
-        <LegalSection title="Your account">
-          <li>Keep your password to yourself. One account is for one person.</li>
-          <li>You can delete your account at any time in Settings.</li>
-        </LegalSection>
-        <LegalSection title="Using it fairly">
-          <li>
-            Do not ask for harmful or illegal content, try to break or overload the site, get round
-            the daily limits, or resell the answers as a service.
-          </li>
-          <li>Follow your school&apos;s rules about using AI for homework and exams.</li>
-          <li>Attach only files you have the right to use.</li>
-          <li>We may close accounts that break these rules.</li>
-        </LegalSection>
-        <LegalSection title="Paid plans">
-          <li>
-            Plus is ${PLANS.plus.priceUsd} a month for {PLANS.plus.questionsPerDay} questions a day.
-            Pro is ${PLANS.pro.priceUsd} a month for unlimited questions, with a fair-use limit of{" "}
-            {PLANS.pro.questionsPerDay} a day. Every plan has {QUICK_FIXES_PER_DAY} quick fixes a
-            day. Prices are in US dollars and include tax.
-          </li>
-          <li>
-            Dodo Payments sells the plans as our reseller, so its own terms also apply to the
-            payment and its name may appear on your card statement.
-          </li>
-          <li>
-            Plans renew every month until you cancel. You can cancel on the Plans page, and keep the
-            plan until the end of the month you paid for.
-          </li>
-          <li>If you are under 18, ask a parent or guardian before you pay.</li>
-          <li>
+const SECTIONS: LegalSection[] = [
+  {
+    title: "The service",
+    points: [
+      {
+        label: "What Sage does",
+        text: "Sage answers study questions. The answers are written by an AI.",
+      },
+      {
+        label: "Check important answers",
+        text: "Answers can be wrong. Check anything important, and do not use them as medical, legal or financial advice.",
+      },
+      { label: "Changes", text: "We may change or stop parts of the service." },
+    ],
+  },
+  {
+    title: "Your account",
+    points: [
+      {
+        label: "One person, one account",
+        text: "Keep your password to yourself. One account is for one person.",
+      },
+      {
+        label: "Leaving Sage",
+        text: "You can delete your account at any time in Settings.",
+      },
+    ],
+  },
+  {
+    title: "Using it fairly",
+    points: [
+      {
+        label: "What is not allowed",
+        text: "Do not ask for harmful or illegal content, try to break or overload the site, get round the daily limits, or resell the answers as a service.",
+      },
+      {
+        label: "School rules",
+        text: "Follow your school's rules about using AI for homework and exams.",
+      },
+      { label: "Your files", text: "Attach only files you have the right to use." },
+      { label: "Breaking the rules", text: "We may close accounts that break these rules." },
+    ],
+  },
+  {
+    title: "Paid plans",
+    points: [
+      {
+        label: "Prices and limits",
+        text: `Plus is $${PLANS.plus.priceUsd} a month for ${PLANS.plus.questionsPerDay} questions a day. Pro is $${PLANS.pro.priceUsd} a month for unlimited questions, with a fair-use limit of ${PLANS.pro.questionsPerDay} a day. Every plan has ${QUICK_FIXES_PER_DAY} quick fixes a day. Prices are in US dollars and include tax.`,
+      },
+      {
+        label: "Who takes the payment",
+        text: "Dodo Payments sells the plans as our reseller, so its own terms also apply to the payment and its name may appear on your card statement.",
+      },
+      {
+        label: "Renewing and cancelling",
+        text: "Plans renew every month until you cancel. You can cancel on the Plans page, and keep the plan until the end of the month you paid for.",
+      },
+      {
+        label: "Under 18",
+        text: "If you are under 18, ask a parent or guardian before you pay.",
+      },
+      {
+        label: "Refunds",
+        text: (
+          <>
             See also our{" "}
-            <Link href="/refunds" className="underline underline-offset-4">
+            <Link href="/refunds" className={TEXT_LINK}>
               refund policy
             </Link>
             .
-          </li>
-        </LegalSection>
-      </div>
-      <LegalLinks />
-    </BandPage>
+          </>
+        ),
+      },
+    ],
+  },
+];
+
+// Draft: the team must review this before launch.
+export default function TermsPage() {
+  return (
+    <LegalPage
+      path="/terms"
+      title="Terms of use"
+      description="By using Sage, you agree to these terms."
+      summary={[
+        "Answers are written by an AI and can be wrong, so check anything important.",
+        "Use Sage fairly, and follow your school's rules about AI.",
+        "Paid plans renew every month until you cancel.",
+      ]}
+      sections={SECTIONS}
+    />
   );
 }

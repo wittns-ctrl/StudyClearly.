@@ -22,7 +22,6 @@ import { WindScene } from "@/components/scenery/wind-scene";
 import { CATEGORIES } from "@/lib/categories";
 import { paymentsReady } from "@/lib/dodo";
 import { PAID_PLANS, PLANS, type PlanId } from "@/lib/plans";
-import { SUPPORT_EMAIL } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
 const PAGE = "mx-auto w-[calc(100%-2rem)] max-w-5xl";
@@ -404,7 +403,7 @@ function Footer() {
             <FooterLinks title="Account">
               <Link href="/signup">Sign up free</Link>
               <Link href="/login">Log in</Link>
-              {SUPPORT_EMAIL && <a href={`mailto:${SUPPORT_EMAIL}`}>Contact us</a>}
+              <Link href="/contact">Contact us</Link>
             </FooterLinks>
             <FooterLinks title="Legal">
               <Link href="/terms">Terms</Link>
