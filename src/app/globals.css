@@ -68,6 +68,7 @@
   --border: #dbe4cd;
   --input: #c4d0b6;
   --ring: #2f7d5c;
+  --scroll-handle: #558f73;
   --radius: 0.75rem;
 }
 
@@ -80,5 +81,46 @@
   }
   html {
     @apply scroll-smooth bg-background font-sans motion-reduce:scroll-auto;
+  }
+}
+
+/*
+ * A slim green scroll handle without arrows, for the page and everything inside it that scrolls.
+ * Phones and tablets without a mouse keep their own, which hides itself.
+ */
+@media (any-pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* The clear border makes the handle look slimmer than the area that can be grabbed. */
+  ::-webkit-scrollbar-thumb {
+    min-height: 48px;
+    min-width: 48px;
+    border: 4px solid transparent;
+    border-radius: 999px;
+    background: var(--scroll-handle) content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    border-width: 3px;
+    background-color: var(--brand);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 3px;
+    background-color: var(--primary);
+  }
+  /* Firefox. Chrome would drop the styles above if it saw these. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scroll-handle) transparent;
+    }
   }
 }

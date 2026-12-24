@@ -378,10 +378,9 @@ function Footer() {
       <WindScene
         src="/scenery/valley-pass.webp"
         sizes="(min-width: 640px) 100vw, 200vw"
-        grassTop={0.62}
+        word="Sage"
         className="top-auto h-[max(23rem,50vw)] mask-t-from-85%"
       />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-[max(9rem,20vw)] bg-linear-to-t from-[#1d3a2c]/70 via-[#1d3a2c]/45 to-transparent" />
       <div
         className={cn(
           PAGE,
@@ -414,13 +413,6 @@ function Footer() {
           </FooterLinks>
         </nav>
       </div>
-      {/* The letters are the colour of the sky, so they must stay below the lowest hills. */}
-      <p
-        aria-hidden
-        className="absolute inset-x-0 bottom-0 text-center text-[max(21vw,min(34vw,8rem))] leading-[1.08] font-bold tracking-[-0.05em] whitespace-nowrap text-background select-none"
-      >
-        Sage
-      </p>
     </footer>
   );
 }
