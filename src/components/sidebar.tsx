@@ -1,7 +1,6 @@
 import {
   HouseIcon,
   LogOutIcon,
-  MessageCircleIcon,
   MessagesSquareIcon,
   PlusIcon,
   SettingsIcon,
@@ -12,15 +11,14 @@ import { Suspense } from "react";
 import { logOut } from "@/app/auth/actions";
 import { LogoMark } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
+import { NewChatLink } from "@/components/new-chat-link";
+import { RecentChats } from "@/components/recent-chats";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
 import { questionsToday } from "@/lib/answers";
-import { listChats, type ChatSummary } from "@/lib/chats";
 import { PLANS } from "@/lib/plans";
 import { getPlan } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
-
-const RECENT_CHATS = 12;
 
 /** The menu for signed-in learners on wide screens. Guests and small screens get SiteHeader. */
 export async function Sidebar() {
@@ -32,10 +30,10 @@ export async function Sidebar() {
         <LogoMark />
         Sage
       </Link>
-      <Link href="/" className={cn(buttonVariants({ size: "lg" }), "text-sm")}>
+      <NewChatLink className={cn(buttonVariants({ size: "lg" }), "text-sm")}>
         <PlusIcon aria-hidden />
         New chat
-      </Link>
+      </NewChatLink>
       <nav aria-label="Main menu" className="flex flex-col gap-0.5">
         <NavLink href="/">
           <HouseIcon aria-hidden />
@@ -63,37 +61,6 @@ export async function Sidebar() {
         <AccountCard userId={user.id} email={user.email} />
       </Suspense>
     </aside>
-  );
-}
-
-async function RecentChats() {
-  let chats: ChatSummary[];
-  try {
-    chats = await listChats(RECENT_CHATS);
-  } catch (error) {
-    // An extra on the page, so it must never stop a chat from opening.
-    console.error("Could not load recent chats:", error);
-    return null;
-  }
-  if (chats.length === 0) return null;
-  return (
-    <nav aria-labelledby="recent-chats" className="flex min-h-0 flex-col gap-1 border-t pt-3">
-      <h2 id="recent-chats" className="px-3 text-xs font-medium text-muted-foreground">
-        Recent chats
-      </h2>
-      <ul className="flex flex-col gap-0.5 overflow-y-auto">
-        {chats.map(({ id, title }) => (
-          <li key={id}>
-            <NavLink href={`/chat/${id}`}>
-              <MessageCircleIcon aria-hidden className="shrink-0" />
-              <span className="truncate" title={title}>
-                {title}
-              </span>
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }
 

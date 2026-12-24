@@ -5,36 +5,42 @@ import { cn } from "@/lib/utils";
 import type { CategoryId } from "@/lib/categories";
 import { CategoryField } from "./category-field";
 
-const EXAMPLES: Record<CategoryId, string[]> = {
+export const EXAMPLES: Record<CategoryId, string[]> = {
   general: [
     "How do I make a study plan for my exams?",
     "What is the difference between a fact and an opinion?",
     "Why do we forget things so quickly?",
+    "How can I take better notes in class?",
   ],
   mathematics: [
     "How do I solve x² − 5x + 6 = 0?",
     "Draw the graph of y = x² − 4 and explain it.",
     "What does the slope of a line mean?",
+    "How do I add fractions with different denominators?",
   ],
   sciences: [
     "Why is the sky blue?",
     "Draw a diagram of the water cycle.",
     "What is the difference between speed and velocity?",
+    "How do vaccines work?",
   ],
   languages: [
     "When do I use “has been” and “had been”?",
     "How do I write a strong introduction for an essay?",
     "What is a metaphor? Give me examples.",
+    "How do I summarise a long text?",
   ],
   humanities_history: [
     "What caused the First World War?",
     "Make a timeline of African independence.",
     "What does supply and demand mean?",
+    "How does a law get made?",
   ],
   computer_science: [
     "Explain Python loops with an example.",
     "What is the difference between a list and a dictionary?",
     "Write a simple web page with a button.",
+    "What does an if statement do?",
   ],
 };
 
@@ -65,8 +71,8 @@ export function ChatStart({
       {started ? band : hero}
       <div
         className={cn(
-          "relative mx-auto flex w-[calc(100%-2rem)] max-w-3xl flex-col gap-6",
-          started ? "flex-1 pt-6" : "-mt-20 pb-10",
+          "relative mx-auto flex w-[calc(100%-2rem)] flex-col gap-6",
+          started ? "max-w-3xl flex-1 pt-6" : "-mt-20 max-w-4xl pb-10",
         )}
       >
         {started && messages}
