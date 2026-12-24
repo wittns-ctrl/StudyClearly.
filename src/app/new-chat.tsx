@@ -3,22 +3,29 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
-import { ChatStart, SubjectPicker } from "@/components/chat/chat-start";
+import { CanvasProvider } from "@/components/canvas/canvas-context";
+import { ChatStart } from "@/components/chat/chat-start";
 import { PendingQuestion } from "@/components/chat/message-list";
 import { QuestionForm, type AskResult, type QuestionBox } from "@/components/chat/question-form";
 import { uploadFile } from "@/components/chat/upload-file";
 import { PageBand } from "@/components/page-band";
-import type { CategoryId } from "@/lib/categories";
+import { findCategory, type CategoryId } from "@/lib/categories";
+import { formatCodeError, type CodeError } from "@/lib/code-errors";
 import type { Preferences } from "@/lib/preferences";
+import { MAX_QUESTION_LENGTH } from "@/lib/questions";
 import { startChat } from "./actions";
+import { ExampleQuestions, StudyTools, SubjectRow } from "./home-panels";
 
 /** The start of a saved chat, for signed-in users. */
 export function NewChat({
   accountPreferences,
   hero,
+  recent,
 }: {
   accountPreferences: Preferences;
   hero: React.ReactNode;
+  /** The latest chats, for screens without the sidebar. */
+  recent: React.ReactNode;
 }) {
   const router = useRouter();
   const box = useRef<QuestionBox>(null);
@@ -45,6 +52,22 @@ export function NewChat({
     return {};
   }
 
+  function suggest(question: string, subject = category) {
+    setCategory(subject);
+    box.current?.fill(question);
+  }
+
+  /** There is no chat yet to explain the error in, so it becomes the first question. */
+  async function askAboutError(request: CodeError) {
+    const checked = formatCodeError(request);
+    if ("error" in checked) return checked;
+    if (checked.content.length > MAX_QUESTION_LENGTH) {
+      return { error: "This code is too long to ask about here. Shorten it and run it again." };
+    }
+    suggest(checked.content, "computer_science");
+    return {};
+  }
+
   return (
     <ChatStart
       started={pending !== null}
@@ -60,27 +83,38 @@ export function NewChat({
         </div>
       }
       form={
-        <QuestionForm
-          ref={box}
-          attach="allowed"
-          onAsk={ask}
-          adjustButton={
-            <AdjustButton
-              preferences={preferences}
-              onSave={(next) => {
-                setAdjusted(next);
-                return {};
-              }}
-            />
-          }
-        />
+        <div id="question">
+          <QuestionForm
+            ref={box}
+            attach="allowed"
+            placeholder={
+              category === "general" ? undefined : `Ask about ${findCategory(category)?.label}…`
+            }
+            onAsk={ask}
+            adjustButton={
+              <AdjustButton
+                preferences={preferences}
+                onSave={(next) => {
+                  setAdjusted(next);
+                  return {};
+                }}
+              />
+            }
+          />
+        </div>
       }
     >
-      <SubjectPicker
-        value={category}
-        onChange={setCategory}
-        onExample={(question) => box.current?.fill(question)}
-      />
+      <SubjectRow value={category} onChange={setCategory} />
+      <CanvasProvider onExplain={askAboutError}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <ExampleQuestions category={category} onPick={suggest} />
+          <StudyTools
+            onAttach={() => box.current?.attach()}
+            onDraw={() => suggest("Draw the graph of y = x² − 4 and explain it.", "mathematics")}
+          />
+        </div>
+      </CanvasProvider>
+      {recent}
     </ChatStart>
   );
 }

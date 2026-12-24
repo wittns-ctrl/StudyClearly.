@@ -30,8 +30,8 @@ export type AskResult = {
   upgrade?: boolean;
 };
 
-/** Lets the page put an example question in the box. */
-export type QuestionBox = { fill: (question: string) => void };
+/** Lets the page put a question in the box, or open the file picker. */
+export type QuestionBox = { fill: (question: string) => void; attach: () => void };
 
 export function QuestionForm({
   ref,
@@ -40,6 +40,7 @@ export function QuestionForm({
   pinned = false,
   disabled = false,
   attach,
+  placeholder = "Ask any study question…",
 }: {
   ref?: Ref<QuestionBox>;
   onAsk: (question: string, file: File | null) => Promise<AskResult>;
@@ -50,6 +51,7 @@ export function QuestionForm({
   disabled?: boolean;
   /** "allowed" for signed-in learners; "signup" shows guests how to get it. */
   attach?: "allowed" | "signup";
+  placeholder?: string;
 }) {
   const id = useId();
   const [text, setText] = useState("");
@@ -57,6 +59,7 @@ export function QuestionForm({
   const [error, setError] = useState<string>();
   const [upgrade, setUpgrade] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
+  const sending = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -65,25 +68,39 @@ export function QuestionForm({
       setText(question);
       box.current?.focus();
     },
+    attach: () => picker.current?.click(),
   }));
 
   async function ask() {
     const question = text.trim() || (file ? DEFAULT_FILE_QUESTION : "");
     if (!question) return;
-    const sending = file;
+    const sent = file;
+    sending.current = true;
     try {
-      const result = await onAsk(question, sending);
+      const result = await onAsk(question, sent);
       setError(result.error);
       setUpgrade(Boolean(result.error && result.upgrade));
       if (!result.error && !result.keep) {
         // Keep anything typed or chosen while waiting.
         setText((current) => (current.trim() === text.trim() ? "" : current));
-        setFile((current) => (current === sending ? null : current));
+        setFile((current) => (current === sent ? null : current));
       }
     } catch (cause) {
       unstable_rethrow(cause);
       setUpgrade(false);
       setError("Could not send your question. Check your connection and try again.");
+    } finally {
+      sending.current = false;
+    }
+  }
+
+  /** Enter sends where there is a mouse, so most likely a keyboard. On phones it adds a line. */
+  function sendOnEnter(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (!window.matchMedia("(any-pointer: fine)").matches) return;
+    event.preventDefault();
+    if (!disabled && !sending.current && (text.trim() || file)) {
+      event.currentTarget.form?.requestSubmit();
     }
   }
 
@@ -117,9 +134,10 @@ export function QuestionForm({
             rows={2}
             maxLength={MAX_QUESTION_LENGTH}
             required={!file}
-            placeholder={file ? DEFAULT_FILE_QUESTION : "Ask any study question…"}
+            placeholder={file ? DEFAULT_FILE_QUESTION : placeholder}
             value={text}
             onChange={(event) => setText(event.target.value)}
+            onKeyDown={sendOnEnter}
             // The box around it shows the focus.
             className="max-h-40 min-h-13 resize-none rounded-none border-0 p-0 focus-visible:ring-0"
           />
@@ -191,6 +209,7 @@ export function QuestionForm({
       )}
       <p className="text-center text-xs text-muted-foreground">
         Sage can make mistakes. Check important facts.
+        <span className="hidden pointer-fine:md:inline"> Shift + Enter adds a line.</span>
       </p>
     </form>
   );

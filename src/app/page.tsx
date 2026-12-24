@@ -4,7 +4,8 @@ import { getProfile, getUser } from "@/lib/account";
 import { Greeting } from "@/components/greeting";
 import { LogoMark } from "@/components/logo";
 import { PageBand } from "@/components/page-band";
-import { QuestionsRing } from "@/components/questions-ring";
+import { QuestionsLeft } from "@/components/questions-left";
+import { RecentChatsCard } from "@/components/recent-chats";
 import { GuestBar } from "@/components/site-header";
 import { GuestChat } from "./guest-chat";
 import { NewChat } from "./new-chat";
@@ -44,19 +45,24 @@ async function Start() {
     <NewChat
       accountPreferences={{ educationLevel, learningStyles }}
       hero={
-        <PageBand className="pb-32 sm:pt-14 sm:pb-36">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col gap-1.5">
-              <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">
-                <Greeting />
-              </h1>
-              <p className="sm:text-lg">What do you want to understand today?</p>
+        <PageBand width="max-w-4xl" className="pb-28 sm:pt-14 sm:pb-32">
+          <div className="flex flex-col gap-1.5">
+            <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">
+              <Greeting />
+            </h1>
+            <p className="sm:text-lg">What do you want to understand today?</p>
+            <div className="mt-2 flex min-h-8 lg:hidden">
+              <Suspense fallback={null}>
+                <QuestionsLeft userId={user.id} />
+              </Suspense>
             </div>
-            <Suspense fallback={<div className="size-24 shrink-0" />}>
-              <QuestionsRing userId={user.id} />
-            </Suspense>
           </div>
         </PageBand>
+      }
+      recent={
+        <Suspense fallback={null}>
+          <RecentChatsCard />
+        </Suspense>
       }
     />
   );
