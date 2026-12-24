@@ -18,7 +18,7 @@ export function ForestPage({
       <p className="text-center text-2xl font-medium tracking-tight text-balance sm:text-3xl">
         {heading}
       </p>
-      <div className="mx-auto mt-6 w-full max-w-md sm:mt-8">{children}</div>
+      <div className="mx-auto mt-6 w-full max-w-lg sm:mt-8">{children}</div>
       <div className="absolute right-4 bottom-4 sm:right-6">
         <WindButton />
       </div>

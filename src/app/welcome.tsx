@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { Children } from "react";
 import { AskLink } from "@/components/ask-link";
 import { CategoryIcon } from "@/components/category-tile";
 import { Arrow, DARK_PILL, Em, PILL } from "@/components/accents";
@@ -381,37 +382,41 @@ function Footer() {
         word="Sage"
         className="top-auto h-[max(23rem,50vw)] mask-t-from-85%"
       />
-      <div
-        className={cn(
-          PAGE,
-          "grid gap-8 pb-[max(21rem,47vw)] sm:grid-cols-2 md:grid-cols-[1fr_auto] md:gap-14",
-        )}
-      >
-        <div className="flex flex-col gap-3">
-          <h2 className={HEADING}>
-            Study help that fits <Em>your day</Em>
-          </h2>
-          <p className={cn(TEXT, "max-w-xs")}>
-            Clear explanations at your level, whenever you get stuck.
-          </p>
+      <div className={cn(PAGE, "flex flex-col gap-10 pb-[max(21rem,52vw)] md:gap-12")}>
+        <div className="grid gap-10 md:grid-cols-[1fr_auto] md:gap-16">
+          <div className="flex flex-col gap-3">
+            <h2 className={cn(HEADING, "max-w-sm")}>
+              Study help that fits <Em>your day</Em>
+            </h2>
+            <p className={cn(TEXT, "max-w-xs")}>
+              Clear explanations at your level, whenever you get stuck.
+            </p>
+          </div>
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-3 gap-x-4 text-sm sm:gap-x-12 md:gap-x-16"
+          >
+            <FooterLinks title="Explore">
+              <a href="#features">Features</a>
+              <a href="#subjects">Subjects</a>
+              <a href="#pricing">Pricing</a>
+            </FooterLinks>
+            <FooterLinks title="Account">
+              <Link href="/signup">Sign up free</Link>
+              <Link href="/login">Log in</Link>
+              {SUPPORT_EMAIL && <a href={`mailto:${SUPPORT_EMAIL}`}>Contact us</a>}
+            </FooterLinks>
+            <FooterLinks title="Legal">
+              <Link href="/terms">Terms</Link>
+              <Link href="/privacy">Privacy</Link>
+              <Link href="/refunds">Refunds</Link>
+            </FooterLinks>
+          </nav>
         </div>
-        <nav aria-label="Footer" className="grid grid-cols-3 gap-6 text-sm sm:gap-14">
-          <FooterLinks title="Product">
-            <a href="#features">Features</a>
-            <a href="#subjects">Subjects</a>
-            <a href="#pricing">Pricing</a>
-          </FooterLinks>
-          <FooterLinks title="Account">
-            <Link href="/signup">Sign up</Link>
-            <Link href="/login">Log in</Link>
-          </FooterLinks>
-          <FooterLinks title="Help">
-            <Link href="/terms">Terms</Link>
-            <Link href="/refunds">Refunds</Link>
-            <Link href="/privacy">Privacy</Link>
-            {SUPPORT_EMAIL && <a href={`mailto:${SUPPORT_EMAIL}`}>Contact us</a>}
-          </FooterLinks>
-        </nav>
+        <div className="flex flex-col gap-1 border-t border-input pt-5 text-xs text-muted-foreground sm:flex-row sm:justify-between">
+          <p>© 2026 Sage</p>
+          <p>Sage can make mistakes. Check important facts.</p>
+        </div>
       </div>
     </footer>
   );
@@ -419,9 +424,13 @@ function Footer() {
 
 function FooterLinks({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col text-muted-foreground [&_a]:py-1.5 [&_a:hover]:underline">
-      <h3 className="pb-1 font-medium text-foreground">{title}</h3>
-      {children}
+    <div>
+      <h3 className="pb-1.5 font-medium">{title}</h3>
+      <ul className="text-muted-foreground [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:rounded-md [&_a]:underline-offset-4 [&_a]:outline-none [&_a:focus-visible]:ring-3 [&_a:focus-visible]:ring-ring/60 [&_a:hover]:text-brand-text [&_a:hover]:underline md:[&_a]:min-h-9">
+        {Children.toArray(children).map((link, index) => (
+          <li key={index}>{link}</li>
+        ))}
+      </ul>
     </div>
   );
 }

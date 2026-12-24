@@ -23,7 +23,7 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
   const id = useId();
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} className="flex flex-col gap-5 sm:gap-6">
       {state.sent && (
         <Notice>
           <strong>Check your email.</strong> {sentMessage}{" "}
@@ -39,6 +39,7 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
             type="email"
             autoComplete="email"
             required
+            className="h-12"
             defaultValue={state.email}
           />
         </div>
@@ -54,6 +55,7 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
             minLength={password.isNew ? 8 : undefined}
             aria-describedby={password.isNew ? `${id}-hint` : undefined}
             required
+            className="h-12"
           />
           {password.isNew && (
             <p id={`${id}-hint`} className="text-sm text-muted-foreground">
@@ -63,7 +65,7 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
         </div>
       )}
       <FormError>{state.error}</FormError>
-      <SubmitButton>{submitLabel}</SubmitButton>
+      <SubmitButton className="h-12">{submitLabel}</SubmitButton>
     </form>
   );
 }
