@@ -84,6 +84,11 @@
   }
 }
 
+/* Edge adds its own eye to password boxes; PasswordField has one. */
+::-ms-reveal {
+  display: none;
+}
+
 /*
  * A slim green scroll handle without arrows, for the page and everything inside it that scrolls.
  * Phones and tablets without a mouse keep their own, which hides itself.

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SUPPORT_EMAIL } from "@/lib/support";
 
 const LINK = "inline-block py-2 underline underline-offset-4";
 
@@ -22,11 +21,9 @@ export function LegalLinks() {
       <Link href="/privacy" className={LINK}>
         Privacy
       </Link>
-      {SUPPORT_EMAIL && (
-        <a href={`mailto:${SUPPORT_EMAIL}`} className={LINK}>
-          Contact us
-        </a>
-      )}
+      <Link href="/contact" className={LINK}>
+        Contact us
+      </Link>
     </nav>
   );
 }

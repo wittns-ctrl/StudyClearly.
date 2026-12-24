@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useId } from "react";
 import type { AuthState } from "@/app/auth/actions";
 import { FormError, Notice } from "@/components/form-message";
+import { PasswordField } from "@/components/password-field";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,6 +32,20 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
           <span className="break-all">({state.email})</span>
         </Notice>
       )}
+      {state.hasAccount && (
+        <Notice>
+          <strong>You already have an account.</strong> Each inbox can have one. Dots in a Gmail
+          address, or a + and anything after it, do not make a new one.{" "}
+          <Link href="/login" className="font-medium underline underline-offset-4">
+            Log in
+          </Link>{" "}
+          with the address you used first, or{" "}
+          <Link href="/forgot-password" className="font-medium underline underline-offset-4">
+            choose a new password
+          </Link>
+          .
+        </Notice>
+      )}
       {showEmail && (
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-email`}>Email</Label>
@@ -44,26 +60,7 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
           />
         </div>
       )}
-      {password && (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-password`}>{password.label}</Label>
-          <Input
-            id={`${id}-password`}
-            name="password"
-            type="password"
-            autoComplete={password.isNew ? "new-password" : "current-password"}
-            minLength={password.isNew ? 8 : undefined}
-            aria-describedby={password.isNew ? `${id}-hint` : undefined}
-            required
-            className="h-12"
-          />
-          {password.isNew && (
-            <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-              At least 8 characters.
-            </p>
-          )}
-        </div>
-      )}
+      {password && <PasswordField {...password} />}
       <FormError>{state.error}</FormError>
       <SubmitButton className="h-12">{submitLabel}</SubmitButton>
     </form>

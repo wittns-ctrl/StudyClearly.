@@ -41,6 +41,14 @@ async function LinkNotice({ searchParams }: Pick<PageProps<"/login">, "searchPar
   if (notice === "google-cancelled") {
     return <Notice>Google sign-in was cancelled. Try again, or use your email.</Notice>;
   }
+  if (notice === "google-has-account") {
+    return (
+      <Notice>
+        This inbox may already have an account under another spelling, such as with dots or a +. Log
+        in with the address you used first.
+      </Notice>
+    );
+  }
   if (notice === "google-failed") {
     return <Notice>Google sign-in did not work. Try again, or use your email.</Notice>;
   }

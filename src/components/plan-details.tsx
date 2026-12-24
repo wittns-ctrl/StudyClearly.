@@ -18,18 +18,13 @@ export function PlanFeatures({ plan }: { plan: PlanId }) {
     "All subjects, the code canvas and saved chats",
   ];
   return (
-    <div className="flex flex-1 flex-col gap-3 text-sm">
-      <ul className="flex flex-col gap-2">
-        {features.map((feature) => (
-          <li key={feature} className="flex gap-2">
-            <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
-            {feature}
-          </li>
-        ))}
-      </ul>
-      {unlimited && (
-        <p className="text-muted-foreground">Fair use: up to {questionsPerDay} questions a day</p>
-      )}
-    </div>
+    <ul className="flex flex-1 flex-col gap-2 text-sm">
+      {features.map((feature) => (
+        <li key={feature} className="flex gap-2">
+          <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
+          {feature}
+        </li>
+      ))}
+    </ul>
   );
 }

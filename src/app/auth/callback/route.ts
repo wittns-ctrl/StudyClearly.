@@ -12,6 +12,10 @@ export async function GET(request: NextRequest) {
   if (!code) {
     const isCancelled = params.get("error") === "access_denied";
     if (!isCancelled) console.error("Google sign-in failed:", params.get("error_code"));
+    // The database refuses a second account for one inbox; see claim_inbox().
+    if (params.get("error_description")?.includes("Database error saving new user")) {
+      redirect("/login?notice=google-has-account");
+    }
     redirect(`/login?notice=${isCancelled ? "google-cancelled" : "google-failed"}`);
   }
 
