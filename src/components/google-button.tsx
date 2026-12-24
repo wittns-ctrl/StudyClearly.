@@ -11,7 +11,7 @@ export function GoogleButton() {
   return (
     <>
       <form action={formAction} className="flex flex-col gap-2">
-        <SubmitButton variant="outline">
+        <SubmitButton variant="outline" className="h-12 rounded-lg">
           <GoogleLogo />
           Continue with Google
         </SubmitButton>
