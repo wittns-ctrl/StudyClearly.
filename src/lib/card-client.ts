@@ -1,10 +1,11 @@
 import type { Rating } from "@/lib/flashcards";
-import type { StudyFailure } from "@/lib/quiz-client";
+import type { StudyFailure, UploadSource } from "@/lib/quiz-client";
 
 // What the browser and /api/flashcards send each other.
 
 export type CardRequest =
   | { action: "make"; chatId: string }
+  | ({ action: "make" } & UploadSource)
   | { action: "review"; cardId: number; reviews: number; rating: Rating };
 
 export type CardResults = {

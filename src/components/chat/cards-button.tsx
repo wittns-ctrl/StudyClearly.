@@ -12,16 +12,36 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { requestCards, type CardResults } from "@/lib/card-client";
-import type { StudyFailure } from "@/lib/quiz-client";
+import type { CategoryId } from "@/lib/categories";
+import type { StudyFailure, UploadSource } from "@/lib/quiz-client";
+import { cn } from "@/lib/utils";
 import { CloseContext, Failure } from "./study-failure";
+import { forgetIfUsed, uploadForStudy } from "./upload-file";
 
 const BUSY_WAIT_MS = 3_000;
 const MAX_BUSY_WAITS = 40;
 
-/** "Make flashcards", at the end of a saved chat. */
-export function CardsButton({ chatId, onMade }: { chatId: string; onMade: () => void }) {
+/** What to make cards from: a saved chat, or a file that is still on the learner's device. */
+export type CardsSource = { chatId: string } | { file: File; category: CategoryId };
+
+/** "Make flashcards", at the end of a saved chat, or for a file. */
+export function CardsButton({
+  source,
+  onMade,
+  label = "Make flashcards",
+  className = "self-center",
+  disabled,
+}: {
+  source: CardsSource;
+  onMade: () => void;
+  label?: string;
+  className?: string;
+  disabled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [isWriting, setIsWriting] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const place = "file" in source ? "file" : "chat";
   const [made, setMade] = useState<CardResults["make"] | null>(null);
   const [failure, setFailure] = useState<StudyFailure | null>(null);
   const close = () => setOpen(false);
@@ -29,8 +49,22 @@ export function CardsButton({ chatId, onMade }: { chatId: string; onMade: () => 
   async function make() {
     setIsWriting(true);
     setFailure(null);
+    let from: { chatId: string } | UploadSource;
+    if ("file" in source) {
+      setIsSending(true);
+      const upload = await uploadForStudy(source.file);
+      setIsSending(false);
+      if ("error" in upload) {
+        setIsWriting(false);
+        return setFailure(upload);
+      }
+      from = { ...upload, category: source.category };
+    } else {
+      from = source;
+    }
     for (let waits = 0; ; waits += 1) {
-      const result = await requestCards({ action: "make", chatId });
+      const result = await requestCards({ action: "make", ...from });
+      if ("file" in source) forgetIfUsed(source.file, result);
       // Another tab is making these cards; look again shortly.
       if ("error" in result && result.code === "busy" && waits < MAX_BUSY_WAITS) {
         await new Promise((resolve) => setTimeout(resolve, BUSY_WAIT_MS));
@@ -49,7 +83,8 @@ export function CardsButton({ chatId, onMade }: { chatId: string; onMade: () => 
       <Button
         variant="outline"
         size="lg"
-        className="self-center text-sm"
+        className={cn("text-sm", className)}
+        disabled={disabled}
         onClick={() => {
           // The chat may have new answers since the last time.
           if (!isWriting) {
@@ -60,7 +95,7 @@ export function CardsButton({ chatId, onMade }: { chatId: string; onMade: () => 
         }}
       >
         <LayersIcon aria-hidden />
-        Make flashcards
+        {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="text-base">
@@ -72,9 +107,11 @@ export function CardsButton({ chatId, onMade }: { chatId: string; onMade: () => 
               <DialogDescription>
                 {made
                   ? made.count === null
-                    ? "You already made cards from this chat. Ask something new to make more."
+                    ? place === "file"
+                      ? "You already made cards from this file."
+                      : "You already made cards from this chat. Ask something new to make more."
                     : `${made.count} new cards. Review them now, and Sage brings each one back when it is time to see it again.`
-                  : "Sage picks the key ideas in this chat and turns them into cards that help you remember."}
+                  : `Sage picks the key ideas in this ${place} and turns them into cards that help you remember.`}
               </DialogDescription>
             </DialogHeader>
             {made ? (
@@ -96,7 +133,7 @@ export function CardsButton({ chatId, onMade }: { chatId: string; onMade: () => 
               </div>
             ) : isWriting ? (
               <p role="status" className="animate-pulse py-4 text-center text-muted-foreground">
-                Making your cards…
+                {isSending ? "Sending your file…" : "Making your cards…"}
               </p>
             ) : (
               <div className="flex flex-col gap-4">
@@ -105,9 +142,10 @@ export function CardsButton({ chatId, onMade }: { chatId: string; onMade: () => 
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     A new set uses one of today&apos;s questions. Reviewing is always free.
+                    {place === "file" && " Sage deletes the file afterwards."}
                   </p>
                 )}
-                {failure?.code !== "limit" && (
+                {failure?.code !== "limit" && failure?.code !== "refused" && (
                   <Button size="lg" onClick={() => void make()}>
                     {failure ? "Try again" : "Make the cards"}
                   </Button>

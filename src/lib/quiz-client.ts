@@ -1,18 +1,24 @@
+import type { CategoryId } from "@/lib/categories";
 import type { Preferences } from "@/lib/preferences";
 import type { Quiz, QuizAnswer, QuizQuestion } from "@/lib/quiz";
 
 // What the browser and /api/quiz send each other.
 
-/** A saved quiz, or the answer to make one from: a saved one, or a guest's, sent in full. */
+/** A saved quiz, or what to make one from: a file, a saved answer, or a guest's, sent in full. */
 export type QuizSource =
   | { quizId: string }
   | { messageId: number }
+  /** A file that is still on the learner's device. */
+  | { file: File; category: CategoryId }
   | { guest: true; category: string; preferences: Preferences; answer: string };
+
+/** A file that was sent with uploadFile. */
+export type UploadSource = { uploadId: string; category: CategoryId };
 
 type GuestExtra = { guest: true; preferences: Preferences };
 
 export type QuizRequest =
-  | ({ action: "start" } & QuizSource)
+  | ({ action: "start" } & (Exclude<QuizSource, { file: File }> | UploadSource))
   | { action: "mark"; quizId: string; attemptId: string; index: number; answer: string }
   | ({ action: "mark"; question: QuizQuestion; answer: string } & GuestExtra)
   | { action: "finish"; quizId: string; attemptId: string; answers: QuizAnswer[] }
@@ -32,8 +38,12 @@ export type QuizResults = {
 
 /** Why something was not done. Also used for flashcards. */
 export type StudyFailure = {
-  /** busy: the quiz is already being written, so ask again shortly. */
-  code: "busy" | "limit" | "failed";
+  /**
+   * busy: the quiz is already being written, so ask again shortly.
+   * file: the file cannot be used any more, so it must be sent again.
+   * refused: this file will not work, so there is no point in trying again.
+   */
+  code: "busy" | "limit" | "failed" | "file" | "refused";
   error: string;
   /** Where to get more questions, if that would help. */
   offer?: "signup" | "plans";

@@ -127,12 +127,14 @@ export function ChatView({ chat }: { chat: Chat }) {
         />
         {/* Refusals have no links, and nothing to learn. */}
         {!live && !pendingQuestion && chat.messages.some(({ links }) => links.length > 0) && (
-          <CardsButton chatId={chat.id} onMade={() => router.refresh()} />
+          <CardsButton source={{ chatId: chat.id }} onMade={() => router.refresh()} />
         )}
         <QuestionForm
           pinned
           disabled={live !== null}
           attach="allowed"
+          category={findCategory(chat.category)?.id}
+          onStudied={() => router.refresh()}
           onAsk={async (question, file) => {
             showPendingQuestion(question);
             const upload = file ? await uploadFile(file) : null;

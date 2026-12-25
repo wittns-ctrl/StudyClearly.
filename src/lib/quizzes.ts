@@ -93,6 +93,20 @@ export function beginQuiz(userId: string, plan: PlanId, messageId: number) {
   });
 }
 
+/** The same for a file. "none" means that it is gone or cannot be used. */
+export function beginFileQuiz(userId: string, plan: PlanId, uploadId: string) {
+  return call<BeginQuiz>("begin_file_quiz", {
+    p_user_id: userId,
+    p_upload_id: uploadId,
+    p_question_limit: PLANS[plan].questionsPerDay,
+  });
+}
+
+/** Forgets a quiz or card set whose file was refused. It stays counted, like a refused question. */
+export function dropFileStudy(userId: string, uploadId: string) {
+  return callRepeatable("drop_file_study", { p_user_id: userId, p_upload_id: uploadId });
+}
+
 export function saveQuiz(
   quizId: string,
   category: string,

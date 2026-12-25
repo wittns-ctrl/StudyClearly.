@@ -6,6 +6,8 @@ export const MAX_PDF_PAGES = 20;
 export const MAX_IMAGE_SIDE = 1600;
 /** Used when a file is sent without a question. */
 export const DEFAULT_FILE_QUESTION = "Explain this.";
+/** What the Summary button asks, followed by the file's name. summaryPrompt goes with it. */
+export const SUMMARY_QUESTION = "Summary of";
 
 export type AttachmentKind = "image" | "pdf" | "word";
 

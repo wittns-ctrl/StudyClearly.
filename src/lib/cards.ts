@@ -135,6 +135,18 @@ export function beginCards(userId: string, plan: PlanId, chatId: string) {
   });
 }
 
+/** The same for a file. "none" means that it is gone or cannot be used. */
+export function beginFileCards(userId: string, plan: PlanId, uploadId: string) {
+  return call<Exclude<BeginCards, { status: "ok" }> | { status: "ok"; id: string }>(
+    "begin_file_card_set",
+    {
+      p_user_id: userId,
+      p_upload_id: uploadId,
+      p_question_limit: PLANS[plan].questionsPerDay,
+    },
+  );
+}
+
 /** Returns the topic the cards are under. */
 export function saveCards(setId: string, category: string, topic: string, cards: CardText[]) {
   return call<number>("save_card_set", {

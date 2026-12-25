@@ -42,7 +42,7 @@ const SECTIONS: LegalSection[] = [
       },
       {
         label: "Files you attach",
-        text: "Files you attach to a question (photos, PDFs and Word files). Each file is kept only until its answer is written, then deleted; files that are never used are deleted within an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken.",
+        text: "Files you attach to a question, or make a quiz or flashcards from (photos, PDFs and Word files). Each file is kept only until its answer, quiz or cards are written, then deleted; files that are never used are deleted within an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken.",
       },
       {
         label: "Your feedback",
@@ -80,7 +80,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: `${AI_COMPANY}, for answers`,
-        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach to that question. We do not send your email address. Do not put private details in your questions or files.`,
+        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach. We do not send your email address. Do not put private details in your questions or files.`,
       },
       ...(GEMINI
         ? [

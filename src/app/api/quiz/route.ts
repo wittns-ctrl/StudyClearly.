@@ -1,14 +1,13 @@
 import { after } from "next/server";
-import { getUser } from "@/lib/account";
+import { getProfile, getUser } from "@/lib/account";
 import { BlockedError, ProviderError } from "@/lib/ai/provider";
 import { RefusedError } from "@/lib/ai/generate";
-import { explainMistakes, markShortAnswer, writeQuiz } from "@/lib/ai/quiz";
+import { explainMistakes, markShortAnswer, writeFileQuiz, writeQuiz } from "@/lib/ai/quiz";
 import { REFUSAL } from "@/lib/ai/settings";
 import { beginGuestAnswer, refundGuestQuestion } from "@/lib/answers";
 import { findCategory } from "@/lib/categories";
 import { isUuid } from "@/lib/chats";
 import { getGuestId, getNetworkHash } from "@/lib/guest";
-import { questionLimitMessage } from "@/lib/plans";
 import { toPreferences, type Preferences } from "@/lib/preferences";
 import {
   markLocally,
@@ -20,6 +19,7 @@ import {
 } from "@/lib/quiz";
 import type { StudyFailure, QuizResults } from "@/lib/quiz-client";
 import {
+  beginFileQuiz,
   beginQuiz,
   cancelQuiz,
   finishQuiz,
@@ -32,6 +32,7 @@ import {
   saveQuizReview,
   takeStudyTool,
 } from "@/lib/quizzes";
+import { fileLost, limitReached, withFile } from "@/lib/study-files";
 import { topicNames } from "@/lib/study-progress";
 import { getPlan } from "@/lib/subscriptions";
 
@@ -56,7 +57,9 @@ export async function POST(request: Request) {
   const work = respond(body);
   after(() => work);
   const outcome = await work;
-  const status = !("error" in outcome) ? 200 : { limit: 429, busy: 409, failed: 422 }[outcome.code];
+  const status = !("error" in outcome)
+    ? 200
+    : { limit: 429, busy: 409, failed: 422, file: 422, refused: 422 }[outcome.code];
   return Response.json(outcome, { status });
 }
 
@@ -92,6 +95,7 @@ async function openQuiz(quizId: unknown): Promise<QuizResults["start"] | StudyFa
 async function start(userId: string, body: Body): Promise<QuizResults["start"] | StudyFailure> {
   // From the progress map: a quiz that exists already, which is free.
   if (body.quizId !== undefined) return openQuiz(body.quizId);
+  if (body.uploadId !== undefined) return startFromFile(userId, body);
   const { messageId } = body;
   if (typeof messageId !== "number" || !Number.isSafeInteger(messageId)) return failed();
   const [answer, { plan }] = await Promise.all([getAnswer(messageId), getPlan(userId)]);
@@ -100,13 +104,7 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
   const begun = await beginQuiz(userId, plan, messageId);
   if (begun.status === "none") return failed("This answer could not be found. Reload the page.");
   if (begun.status === "busy") return { code: "busy", error: BUSY_MESSAGE };
-  if (begun.status === "limit") {
-    return {
-      code: "limit",
-      error: questionLimitMessage(plan),
-      ...(plan === "pro" ? {} : { offer: "plans" }),
-    };
-  }
+  if (begun.status === "limit") return limitReached(plan);
   if (begun.status === "ready") return openQuiz(begun.id);
 
   try {
@@ -123,6 +121,38 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
     throw error;
   }
 }
+
+async function startFromFile(
+  userId: string,
+  { uploadId, category: chosen }: Body,
+): Promise<QuizResults["start"] | StudyFailure> {
+  const category = findCategory(chosen)?.id;
+  if (!isUuid(uploadId) || !category) return failed();
+  const [{ plan }, level] = await Promise.all([getPlan(userId), accountLevel(userId)]);
+  const begun = await beginFileQuiz(userId, plan, uploadId);
+  if (begun.status === "none") return fileLost();
+  if (begun.status === "busy") return { code: "busy", error: BUSY_MESSAGE };
+  if (begun.status === "limit") return limitReached(plan);
+  if (begun.status === "ready") return openQuiz(begun.id);
+
+  return withFile(
+    userId,
+    uploadId,
+    () => cancelQuiz(begun.id),
+    async (attachment) => {
+      const { topic, questions } = await writeFileQuiz(
+        attachment,
+        level,
+        await topicNames(userId, category),
+      );
+      await saveQuiz(begun.id, category, topic, questions);
+      return { quiz: { id: begun.id, topic, questions }, questionsLeft: null };
+    },
+  );
+}
+
+/** Quizzes from a file, or whose chat was deleted, use the level in the account. */
+const accountLevel = async (userId: string) => (await getProfile(userId))?.educationLevel ?? null;
 
 /** Runs something that counts as a study tool, and gives it back if it fails. */
 async function withStudyTool<T>(userId: string, run: () => Promise<T>): Promise<T | StudyFailure> {
@@ -159,7 +189,12 @@ async function mark(userId: string, body: Body): Promise<QuizResults["mark"] | S
   if (markLocally(question, answer)) return { correct: true, note: "" };
 
   return withStudyTool(userId, async () => {
-    const result = await markShortAnswer(question, answer, quiz.level, false);
+    const result = await markShortAnswer(
+      question,
+      answer,
+      quiz.level ?? (await accountLevel(userId)),
+      false,
+    );
     const saved = await saveQuizMark(userId, quiz.id, attemptId, Number(index), {
       answer,
       ...result,
@@ -200,7 +235,7 @@ async function review(userId: string, body: Body): Promise<QuizResults["review"]
   if (mistakes.length === 0) return failed();
 
   return withStudyTool(userId, async () => {
-    const text = await explainMistakes(mistakes, quiz.level, false);
+    const text = await explainMistakes(mistakes, quiz.level ?? (await accountLevel(userId)), false);
     await saveQuizReview(userId, attemptId as string, text);
     return { review: text };
   });

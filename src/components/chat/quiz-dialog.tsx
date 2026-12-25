@@ -28,15 +28,22 @@ import {
   type QuizMark,
   type QuizQuestion,
 } from "@/lib/quiz";
-import { newId, requestQuiz, type StudyFailure, type QuizSource } from "@/lib/quiz-client";
+import {
+  newId,
+  requestQuiz,
+  type StudyFailure,
+  type QuizSource,
+  type UploadSource,
+} from "@/lib/quiz-client";
 import { cn } from "@/lib/utils";
 import { AnswerText } from "./answer-text";
 import { CloseContext, Failure } from "./study-failure";
+import { forgetIfUsed, uploadForStudy } from "./upload-file";
 
 const BUSY_WAIT_MS = 3_000;
 const MAX_BUSY_WAITS = 40;
 
-type Phase = "intro" | "writing" | "question" | "result";
+type Phase = "intro" | "sending" | "writing" | "question" | "result";
 /** One go at the quiz. */
 type Attempt = { id: string; index: number; answers: QuizAnswer[]; marks: QuizMark[] };
 
@@ -66,10 +73,24 @@ export function QuizDialog({
   const isGuest = "guest" in source;
 
   async function start() {
-    setPhase("writing");
     setFailure(null);
+    let from: Exclude<QuizSource, { file: File }> | UploadSource;
+    if ("file" in source) {
+      setPhase("sending");
+      const upload = await uploadForStudy(source.file);
+      if ("error" in upload) {
+        setFailure(upload);
+        setPhase("intro");
+        return;
+      }
+      from = { ...upload, category: source.category };
+    } else {
+      from = source;
+    }
+    setPhase("writing");
     for (let waits = 0; ; waits += 1) {
-      const result = await requestQuiz({ action: "start", ...source });
+      const result = await requestQuiz({ action: "start", ...from });
+      if ("file" in source) forgetIfUsed(source.file, result);
       if (!("error" in result)) {
         setQuiz(result.quiz);
         setPhase("question");
@@ -97,8 +118,13 @@ export function QuizDialog({
                 {quiz?.topic ? `Quiz: ${quiz.topic}` : title}
               </DialogTitle>
               <DialogDescription className={quiz ? "sr-only" : undefined}>
-                {QUIZ_LENGTH} quick questions{"quizId" in source ? "" : " about this answer"}, with
-                help after each one.
+                {QUIZ_LENGTH} quick questions
+                {"quizId" in source
+                  ? ""
+                  : "file" in source
+                    ? " about this file"
+                    : " about this answer"}
+                , with help after each one.
               </DialogDescription>
             </DialogHeader>
             {phase === "intro" && (
@@ -111,19 +137,21 @@ export function QuizDialog({
                       ? "A quiz uses one of your guest questions. Guest quizzes are not saved."
                       : "quizId" in source
                         ? "You already have this quiz, so taking it is free."
-                        : "A new quiz uses one of today's questions. Taking it again is free."}
+                        : "file" in source
+                          ? "This uses one of today's questions. Sage deletes the file afterwards. The quiz stays in your progress."
+                          : "A new quiz uses one of today's questions. Taking it again is free."}
                   </p>
                 )}
-                {failure?.code !== "limit" && (
+                {failure?.code !== "limit" && failure?.code !== "refused" && (
                   <Button size="lg" onClick={() => void start()}>
                     {failure ? "Try again" : "Start the quiz"}
                   </Button>
                 )}
               </div>
             )}
-            {phase === "writing" && (
+            {(phase === "sending" || phase === "writing") && (
               <p role="status" className="animate-pulse py-6 text-center text-muted-foreground">
-                Writing your quiz…
+                {phase === "sending" ? "Sending your file…" : "Writing your quiz…"}
               </p>
             )}
             {phase === "question" && quiz && (
@@ -507,7 +535,7 @@ function Result({
           Try again
         </Button>
         <DialogClose render={<Button variant="ghost" size="lg" />}>
-          {"quizId" in source ? "Done" : "Back to the chat"}
+          {"quizId" in source || "file" in source ? "Done" : "Back to the chat"}
         </DialogClose>
       </div>
 

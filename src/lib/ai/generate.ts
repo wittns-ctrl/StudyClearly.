@@ -1,9 +1,19 @@
 import "server-only";
 import type { EducationLevel } from "@/lib/preferences";
-import { provider, screen } from "./answer";
-import { ProviderError, type JsonSchema } from "./provider";
+import { parseAiJson, saysUnusable } from "@/lib/quiz";
+import type { Attachment } from "@/lib/uploads";
+import { filesOf, provider, screen } from "./answer";
+import { ProviderError, type FilePart, type JsonSchema } from "./provider";
 import { firstToAnswer } from "./race";
-import { knownTopicsPrompt, LEVEL_PROMPTS, MODELS, SCREEN_WHILE_ANSWERING } from "./settings";
+import {
+  fileSchema,
+  fileStudyPrompt,
+  knownTopicsPrompt,
+  LEVEL_PROMPTS,
+  MODELS,
+  NOTHING_TO_LEARN,
+  SCREEN_WHILE_ANSWERING,
+} from "./settings";
 
 // Whole replies that are checked before anyone sees them, for quizzes and flashcards.
 
@@ -28,14 +38,15 @@ export const levelPrompt = (level: EducationLevel | null) => LEVEL_PROMPTS[level
 export async function screened<T>(
   texts: string[],
   write: (cancel: AbortSignal) => Promise<T>,
+  files: FilePart[] = [],
 ): Promise<T> {
   const cancel = new AbortController();
-  if (texts.length === 0) return write(cancel.signal);
+  if (texts.length + files.length === 0) return write(cancel.signal);
   const early = SCREEN_WHILE_ANSWERING ? write(cancel.signal) : null;
   // A failure is dealt with below, once the screening has finished.
   early?.catch(() => {});
   try {
-    const refusal = await screen(texts);
+    const refusal = await screen(texts, files);
     if (refusal) throw new RefusedError(refusal);
   } catch (error) {
     cancel.abort();
@@ -54,15 +65,17 @@ export async function generate<T>(
   read: (text: string) => T | null,
   cancel: AbortSignal,
   schema?: JsonSchema,
+  files: FilePart[] = [],
 ): Promise<T> {
   const messages = [
     { role: "system" as const, content: prompt },
-    { role: "user" as const, content },
+    { role: "user" as const, content, files },
   ];
+  const models = files.length > 0 ? MODELS.files : MODELS.normal;
   let badReplies = 0;
   for (let attempt = 1; ; attempt += 1) {
     try {
-      const { firstText, rest } = await firstToAnswer(MODELS.normal, async (model, signal) => {
+      const { firstText, rest } = await firstToAnswer(models, async (model, signal) => {
         cancel.throwIfAborted();
         const stream = provider.streamChat(
           model,
@@ -88,4 +101,38 @@ export async function generate<T>(
       console.warn("Asking the AI again:", error.message);
     }
   }
+}
+
+/**
+ * Makes something from a learner's file, which is screened first. Refused files and those with
+ * nothing to learn from throw RefusedError.
+ */
+export async function generateFromFile<T>(
+  prompt: string,
+  attachment: Attachment,
+  read: (value: unknown) => T | null,
+  schema: Parameters<typeof fileSchema>[0],
+): Promise<T> {
+  const files = filesOf(attachment);
+  // A Word file arrives as text, so it is screened as text.
+  const text = attachment.kind === "word" ? attachment.text : "";
+  const left = attachment.kind === "pdf" ? attachment.pagesLeftOut : 0;
+  const result = await screened(
+    text ? [text] : [],
+    (cancel) =>
+      generate(
+        `${prompt}\n\n${fileStudyPrompt(left)}`,
+        text || "The study material is attached.",
+        (reply) => {
+          const value = parseAiJson(reply);
+          return saysUnusable(value) ? "unusable" : read(value);
+        },
+        cancel,
+        fileSchema(schema),
+        files,
+      ),
+    files,
+  );
+  if (result === "unusable") throw new RefusedError(NOTHING_TO_LEARN);
+  return result;
 }

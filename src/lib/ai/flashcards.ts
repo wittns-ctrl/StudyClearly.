@@ -2,7 +2,8 @@ import "server-only";
 import { readAiCards } from "@/lib/flashcards";
 import type { EducationLevel } from "@/lib/preferences";
 import { parseAiJson } from "@/lib/quiz";
-import { generate, levelPrompt, withTopics } from "./generate";
+import type { Attachment } from "@/lib/uploads";
+import { generate, generateFromFile, levelPrompt, withTopics } from "./generate";
 import { CARDS_SCHEMA, cardsPrompt } from "./settings";
 
 const MAX_MATERIAL_LENGTH = 20_000;
@@ -26,6 +27,20 @@ export function writeCards(
     material.join("\n\n---\n\n"),
     (text) => readAiCards(parseAiJson(text)),
     new AbortController().signal,
+    CARDS_SCHEMA,
+  );
+}
+
+/** Makes flashcards from a learner's file. */
+export function writeFileCards(
+  attachment: Attachment,
+  level: EducationLevel | null,
+  topics: string[],
+) {
+  return generateFromFile(
+    withTopics(cardsPrompt(levelPrompt(level)), topics),
+    attachment,
+    readAiCards,
     CARDS_SCHEMA,
   );
 }

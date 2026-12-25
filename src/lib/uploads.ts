@@ -57,6 +57,7 @@ const FILE_LOST = "Your file could not be sent. Please attach it again.";
 
 /** What to tell the learner when a file cannot be used. */
 export function uploadErrorMessage(error: UploadError): string {
+  if (error.message === "lost") return FILE_LOST;
   if (error.message === "empty") {
     return "That Word file has no text in it. Try a PDF or photos of the pages.";
   }
@@ -65,12 +66,11 @@ export function uploadErrorMessage(error: UploadError): string {
 }
 
 /**
- * Checks that the user's upload can be attached: theirs, unused, recent, sent, and readable.
- * Run before the question is saved, so a question is never saved with a file that cannot be
- * used. Returns a message for the learner, or null if the file is fine.
+ * Reads the user's upload, ready for the AI: theirs, unused, recent, sent, and readable.
+ * Throws UploadError if it cannot be used.
  */
-export async function checkUpload(userId: string, uploadId: string): Promise<string | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(uploadId)) return FILE_LOST;
+export async function readUpload(userId: string, uploadId: string): Promise<Attachment> {
+  if (!/^[0-9a-f-]{36}$/i.test(uploadId)) throw new UploadError("lost");
   const admin = createAdminClient();
   const { data: row } = await admin
     .from("uploads")
@@ -80,13 +80,21 @@ export async function checkUpload(userId: string, uploadId: string): Promise<str
     .is("message_id", null)
     .gt("created_at", new Date(Date.now() - LIFETIME_MS).toISOString())
     .maybeSingle();
-  if (!row) return FILE_LOST;
+  if (!row) throw new UploadError("lost");
   const download = await admin.storage.from(BUCKET).download(row.path);
-  if (download.error) return FILE_LOST;
+  if (download.error) throw new UploadError("lost");
+  const bytes = new Uint8Array(await download.data.arrayBuffer());
+  if (bytes.length > MAX_UPLOAD_BYTES) throw new UploadError("size");
+  return toAttachment(row.kind as AttachmentKind, row.name, bytes);
+}
+
+/**
+ * Run before the question is saved, so a question is never saved with a file that cannot be
+ * used. Returns a message for the learner, or null if the file is fine.
+ */
+export async function checkUpload(userId: string, uploadId: string): Promise<string | null> {
   try {
-    const bytes = new Uint8Array(await download.data.arrayBuffer());
-    if (bytes.length > MAX_UPLOAD_BYTES) throw new UploadError("size");
-    await toAttachment(row.kind as AttachmentKind, row.name, bytes);
+    await readUpload(userId, uploadId);
     return null;
   } catch (error) {
     if (error instanceof UploadError) return uploadErrorMessage(error);
@@ -138,6 +146,16 @@ export async function readAttachment(messageId: number): Promise<Attachment | nu
 export async function discardAttachment(messageId: number): Promise<void> {
   const admin = createAdminClient();
   const { data } = await admin.from("uploads").select("id, path").eq("message_id", messageId);
+  await removeRows(data ?? []);
+}
+
+/** Deletes a file that a quiz or flashcards were made from. */
+export async function discardUpload(userId: string, uploadId: string): Promise<void> {
+  const { data } = await createAdminClient()
+    .from("uploads")
+    .select("id, path")
+    .eq("id", uploadId)
+    .eq("user_id", userId);
   await removeRows(data ?? []);
 }
 

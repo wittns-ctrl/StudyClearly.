@@ -17,6 +17,7 @@ export function QuizButton({
   label = "Quiz me on this",
   title,
   variant,
+  disabled,
 }: {
   source: QuizSource;
   onCounted?: (questionsLeft: number | null) => void;
@@ -26,6 +27,7 @@ export function QuizButton({
   /** The dialog's title until the quiz has loaded. */
   title?: string;
   variant?: "default" | "outline";
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
@@ -37,6 +39,7 @@ export function QuizButton({
       <Button
         size="lg"
         variant={variant}
+        disabled={disabled}
         className="self-start text-sm"
         onPointerEnter={() => void loadQuiz()}
         onClick={() => {

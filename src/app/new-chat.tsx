@@ -90,6 +90,8 @@ export function NewChat({
           <QuestionForm
             ref={box}
             attach="allowed"
+            category={category}
+            onStudied={() => router.refresh()}
             placeholder={
               category === "general" ? undefined : `Ask about ${findCategory(category)?.label}…`
             }

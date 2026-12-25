@@ -243,3 +243,6 @@ export function parseAiJson(raw: string): unknown {
     return null;
   }
 }
+
+/** The AI found nothing to learn from in a file; see fileStudyPrompt. */
+export const saysUnusable = (value: unknown) => isObject(value) && value.usable === false;

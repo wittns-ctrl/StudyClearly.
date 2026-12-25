@@ -1,6 +1,7 @@
 "use client";
 
 import { prepareFileUpload } from "@/app/upload-actions";
+import type { StudyFailure } from "@/lib/quiz-client";
 import { attachmentKind, MAX_IMAGE_SIDE, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from "@/lib/upload-rules";
 
 export type UploadResult = { uploadId: string } | { error: string; upgrade?: boolean };
@@ -84,4 +85,29 @@ export async function uploadFile(original: File): Promise<UploadResult> {
     return { error: "Could not send your file. Check your connection and try again." };
   }
   return { uploadId: prepared.uploadId };
+}
+
+/** Files sent for a quiz or flashcards, so that trying again does not send them again. */
+const sent = new WeakMap<File, string>();
+
+/** Sends a file for a quiz or flashcards, once. */
+export async function uploadForStudy(file: File): Promise<{ uploadId: string } | StudyFailure> {
+  const known = sent.get(file);
+  if (known) return { uploadId: known };
+  const result = await uploadFile(file).catch(() => ({
+    error: "Could not send your file. Check your connection and try again.",
+  }));
+  if ("uploadId" in result) {
+    sent.set(file, result.uploadId);
+    return result;
+  }
+  return "upgrade" in result
+    ? { code: "limit", error: result.error, ...(result.upgrade && { offer: "plans" }) }
+    : { code: "failed", error: result.error };
+}
+
+/** The server deletes a file once it is used or refused, so the next quiz or set needs it again. */
+export function forgetIfUsed(file: File, result: object | StudyFailure) {
+  const code = "error" in result && "code" in result ? result.code : null;
+  if (code === null || code === "file" || code === "refused") sent.delete(file);
 }

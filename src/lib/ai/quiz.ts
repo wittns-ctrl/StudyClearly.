@@ -10,8 +10,9 @@ import {
   type QuizAnswer,
   type QuizQuestion,
 } from "@/lib/quiz";
+import type { Attachment } from "@/lib/uploads";
 import { screen } from "./answer";
-import { generate, levelPrompt, screened, withTopics } from "./generate";
+import { generate, generateFromFile, levelPrompt, screened, withTopics } from "./generate";
 import { MARK_SCHEMA, markPrompt, QUIZ_SCHEMA, quizPrompt, reviewPrompt } from "./settings";
 
 const MAX_NOTE_LENGTH = 600;
@@ -33,6 +34,20 @@ export async function writeQuiz(
       cancel,
       QUIZ_SCHEMA,
     ),
+  );
+}
+
+/** Writes a quiz about a learner's file. */
+export function writeFileQuiz(
+  attachment: Attachment,
+  level: EducationLevel | null,
+  topics: string[],
+): Promise<Omit<Quiz, "id">> {
+  return generateFromFile(
+    withTopics(quizPrompt(levelPrompt(level)), topics),
+    attachment,
+    (value) => readAiQuiz(value),
+    QUIZ_SCHEMA,
   );
 }
 

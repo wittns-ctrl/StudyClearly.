@@ -3,6 +3,7 @@ import { CATEGORIES, type CategoryId } from "@/lib/categories";
 import type { Preferences } from "@/lib/preferences";
 import type { QuickFixId } from "@/lib/quick-fixes";
 import { defaultLink, linksFor } from "@/lib/trusted-links";
+import { SUMMARY_QUESTION } from "@/lib/upload-rules";
 import type { Attachment } from "@/lib/uploads";
 import { gemini } from "./gemini";
 import { mistral } from "./mistral";
@@ -24,6 +25,7 @@ import {
   SCREEN_WHILE_ANSWERING,
   SELF_HARM_REPLY,
   STYLE_PROMPTS,
+  summaryPrompt,
   SUBJECT_MARKER,
   SUBJECT_REMINDER,
   SUBJECT_SCOPES,
@@ -216,7 +218,7 @@ function usableHistory(history: HistoryItem[]): HistoryItem[] {
 }
 
 /** Photos and PDFs go to the model as files; Word files are sent as text. */
-function filesOf(attachment: Attachment): FilePart[] {
+export function filesOf(attachment: Attachment): FilePart[] {
   if (attachment.kind === "image")
     return [{ mimeType: attachment.mimeType, data: attachment.data }];
   if (attachment.kind === "pdf") return [{ mimeType: "application/pdf", data: attachment.data }];
@@ -228,6 +230,7 @@ function withAttachment(question: string, attachment: Attachment): string {
   const parts = [
     question,
     filePrompt(attachment.name, attachment.kind === "pdf" ? attachment.pagesLeftOut : 0),
+    ...(question.startsWith(SUMMARY_QUESTION) ? [summaryPrompt] : []),
   ];
   if (attachment.kind === "word") {
     parts.unshift(
