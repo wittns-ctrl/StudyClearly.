@@ -29,7 +29,7 @@ export async function topicNames(userId: string, category: CategoryId): Promise<
   return topics.filter((topic) => topic.screened || areSafe).map(({ name }) => name);
 }
 
-async function screenTopics(
+export async function screenTopics(
   userId: string,
   topics: { id: number; name: string }[],
 ): Promise<boolean> {

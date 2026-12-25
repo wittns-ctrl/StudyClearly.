@@ -1,6 +1,5 @@
 "use client";
 
-import { CheckIcon, MinusIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { use, useEffect, useId, useRef, useState } from "react";
 import { WithoutCanvas } from "@/components/canvas/canvas-context";
@@ -18,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   givenAnswer,
+  markLabel,
   markLocally,
   MAX_SHORT_ANSWER_LENGTH,
   QUIZ_LENGTH,
@@ -38,6 +38,7 @@ import {
 } from "@/lib/quiz-client";
 import { cn } from "@/lib/utils";
 import { AnswerText } from "./answer-text";
+import { Choices, MarkIcon, useFocusOnMount } from "./quiz-parts";
 import { CloseContext, Failure } from "./study-failure";
 import { forgetIfUsed, uploadForStudy } from "./upload-file";
 
@@ -196,16 +197,6 @@ export function QuizDialog({
   );
 }
 
-/** Moves the keyboard and screen reader to something new on the screen. */
-function useFocusOnMount<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  useEffect(() => ref.current?.focus(), []);
-  return ref;
-}
-
-const optionClass =
-  "flex min-h-11 items-center gap-3 rounded-xl border bg-card px-3 py-2 has-focus-visible:ring-3 has-focus-visible:ring-ring/50";
-
 function QuestionStep({
   quiz,
   source,
@@ -295,39 +286,14 @@ function QuestionStep({
       </div>
 
       {question.type === "choice" ? (
-        <div role="radiogroup" aria-labelledby={`${id}-question`} className="flex flex-col gap-2">
-          {question.choices.map((option, number) => {
-            const isRight = isChecked && number === question.answer;
-            const isMistake = isChecked && number === choice && !isRight;
-            return (
-              <label
-                key={option}
-                className={cn(
-                  optionClass,
-                  !isChecked && "cursor-pointer has-checked:border-brand has-checked:bg-brand-soft",
-                  isRight && "border-brand bg-brand-soft",
-                  isMistake && "border-destructive/60 bg-destructive/10",
-                )}
-              >
-                <input
-                  type="radio"
-                  name={`${id}-choice`}
-                  checked={choice === number}
-                  disabled={isChecked}
-                  // Browsers leave drawn formulas out of a label's name.
-                  aria-label={option.includes("$") ? option.replaceAll("$", "") : undefined}
-                  onChange={() => setChoice(number)}
-                  className="size-4 shrink-0 accent-brand-text outline-none"
-                />
-                <span className="min-w-0 flex-1">
-                  <AnswerText>{option}</AnswerText>
-                </span>
-                {isRight && <CheckIcon aria-label="Right answer" className="size-5 shrink-0" />}
-                {isMistake && <XIcon aria-label="Your answer" className="size-5 shrink-0" />}
-              </label>
-            );
-          })}
-        </div>
+        <Choices
+          name={`${id}-choice`}
+          labelledBy={`${id}-question`}
+          choices={question.choices}
+          value={choice}
+          onChange={setChoice}
+          right={isChecked ? question.answer : null}
+        />
       ) : (
         <div className="flex flex-col gap-2">
           <label htmlFor={`${id}-answer`} className="text-sm text-muted-foreground">
@@ -410,21 +376,6 @@ function Feedback({
       )}
       <AnswerText>{question.explanation}</AnswerText>
     </div>
-  );
-}
-
-function MarkIcon({ correct }: { correct: boolean | null }) {
-  const Icon = correct ? CheckIcon : MinusIcon;
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-6 shrink-0 place-items-center rounded-full",
-        correct ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
-      )}
-    >
-      <Icon className="size-4" />
-    </span>
   );
 }
 
@@ -608,6 +559,3 @@ function Result({
     </div>
   );
 }
-
-const markLabel = (correct: boolean | null) =>
-  correct ? "Right." : correct === null ? "Not marked." : "Not right yet.";

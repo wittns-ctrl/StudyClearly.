@@ -8,7 +8,7 @@ export type TopicProgress = {
   name: string;
   category: string;
   level: TopicLevel;
-  /** The latest results of its quizzes, from 0 to 100. Null if none was taken. */
+  /** The latest results of its quizzes and mock exam, from 0 to 100. Null if none was taken. */
   quizScore: number | null;
   cards: number;
   cardsKnown: number;
@@ -70,7 +70,11 @@ export function levelHint(topic: TopicProgress): string {
   if (quizScore === null) {
     return `You know ${cardsKnown} of ${cards} cards so far. Keep reviewing them when they come back.`;
   }
-  if (quizScore < 80) return "Get 80% or more in the quiz to move up.";
+  if (quizScore < 80) {
+    return topic.quizId
+      ? "Get 80% or more in the quiz to move up."
+      : "Ask Sage about it and take the quiz to move up.";
+  }
   if (goodDays < 2) return "Going well. Do well on one more day to reach Strong.";
   return "Some cards need another look. Review them to reach Strong.";
 }

@@ -37,8 +37,8 @@ const SECTIONS: LegalSection[] = [
         text: "The cards you make or edit, their topics, and when and how you rated each one, to choose its next review. They stay when you delete the chat they came from. You can delete each card, and all go with your account.",
       },
       {
-        label: "Quizzes",
-        text: "The quizzes you make, their topics, your answers and your scores. They stay when you delete the chat they came from, and are deleted with your account.",
+        label: "Quizzes and mock exams",
+        text: "The quizzes and mock exams you make, their topics, your answers and your scores. They stay when you delete the chat they came from, and are deleted with your account.",
       },
       {
         label: "Files you attach",
@@ -119,7 +119,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: "Your whole account",
-        text: "Open Settings and choose Delete my account. This removes your account, all your chats, pictures, quizzes, results, flashcards, exam plans and progress, and your payment records, and cancels any plan renewal.",
+        text: "Open Settings and choose Delete my account. This removes your account, all your chats, pictures, quizzes, mock exams, results, flashcards, exam plans and progress, and your payment records, and cancels any plan renewal.",
       },
       { label: "One chat", text: "You can also delete a single chat from My chats." },
       {

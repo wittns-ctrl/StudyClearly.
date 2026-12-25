@@ -109,7 +109,13 @@ function Topics({ topics }: { topics: TopicProgress[] }) {
   return (
     <section className={CARD}>
       <h2 className="font-medium">Your topics</h2>
-      <p className="text-sm text-muted-foreground">Tap a topic to practise it.</p>
+      <p className="text-sm text-muted-foreground">
+        Tap a topic to practise it, or{" "}
+        <Link href="/exams/mock/new" className="inline-block py-1 underline underline-offset-4">
+          take a mock exam
+        </Link>
+        .
+      </p>
       {subjects.map((subject) => (
         <div key={subject.id} className="mt-5">
           <h3 className="flex items-center gap-2.5 font-medium">
@@ -130,7 +136,7 @@ function Topics({ topics }: { topics: TopicProgress[] }) {
 function Topic({ topic }: { topic: TopicProgress }) {
   const { label, icon: Icon, look } = LEVELS[topic.level];
   const facts = [
-    topic.quizScore !== null && `Quiz ${topic.quizScore}%`,
+    topic.quizScore !== null && `Score ${topic.quizScore}%`,
     topic.cards > 0 && `${topic.cards} ${topic.cards === 1 ? "card" : "cards"}`,
   ].filter(Boolean);
   return (

@@ -76,7 +76,15 @@ async function Plan({ params }: Pick<PageProps<"/exams/[planId]">, "params">) {
       {upcoming.length > 0 && <ComingUp days={upcoming.slice(0, DAYS_SHOWN)} names={names} />}
       {daysLeft > 0 && uncovered.length > 0 && <TooMuch topics={uncovered} planId={plan.id} />}
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {daysLeft > 0 && (
+          <Link
+            href={`/exams/mock/new?plan=${plan.id}`}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
+            Take a mock exam
+          </Link>
+        )}
         {daysLeft > 0 && (
           <DownloadButton source={{ type: "plan", planId: plan.id }} label="Download this plan" />
         )}

@@ -172,7 +172,10 @@ export async function openPlan(userId: string, planId: unknown): Promise<OpenPla
 }
 
 /** A topic with nothing to practise yet, which topic_progress() leaves out. */
-const newTopic = ({ id, name }: { id: number; name: string }, category: string): TopicProgress => ({
+export const newTopic = (
+  { id, name }: { id: number; name: string },
+  category: string,
+): TopicProgress => ({
   id,
   name,
   category,

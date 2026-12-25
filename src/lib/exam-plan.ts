@@ -68,8 +68,8 @@ const GOOD_SCORE = 80;
 const isWeak = ({ level, quizScore }: TopicProgress) =>
   level === "learning" && quizScore !== null && quizScore < GOOD_SCORE;
 
-/** Lower comes first. */
-function rank(topic: TopicProgress): number {
+/** How much a topic needs practice. Lower comes first. */
+export function rank(topic: TopicProgress): number {
   if (topic.level === "strong") return 3;
   if (topic.level === "new") return 1;
   return isWeak(topic) ? 0 : 2;

@@ -87,7 +87,13 @@ export function TodayTasks({ tasks: saved }: { tasks: Task[] }) {
 /** The next task has the main button; the others are quieter. */
 function TaskButtons({ task, isNext }: { task: Task; isNext: boolean }) {
   const { topicId, topic, quizId, cardsDue } = task;
-  if (quizId === null && cardsDue === 0) return <LearnButton task={task} isNext={isNext} />;
+  if (quizId === null && cardsDue === 0) {
+    return (
+      <div className="pl-9">
+        <LearnButton topicId={topicId} isNext={isNext} />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap gap-2 pl-9">
       {quizId !== null && (
@@ -116,7 +122,8 @@ function TaskButtons({ task, isNext }: { task: Task; isNext: boolean }) {
   );
 }
 
-function LearnButton({ task, isNext }: { task: Task; isNext: boolean }) {
+/** Starts a chat about a topic. */
+export function LearnButton({ topicId, isNext }: { topicId: number; isNext: boolean }) {
   const router = useRouter();
   const [failure, setFailure] = useState<{ error: string; upgrade?: boolean }>();
   const [pending, startTransition] = useTransition();
@@ -125,7 +132,7 @@ function LearnButton({ task, isNext }: { task: Task; isNext: boolean }) {
     setFailure(undefined);
     startTransition(async () => {
       try {
-        const result = await learnTopicAction(task.topicId);
+        const result = await learnTopicAction(topicId);
         if ("error" in result) setFailure(result);
         else router.push(`/chat/${result.chatId}`);
       } catch {
@@ -135,7 +142,7 @@ function LearnButton({ task, isNext }: { task: Task; isNext: boolean }) {
   }
 
   return (
-    <div className="flex flex-col items-start gap-2 pl-9">
+    <div className="flex flex-col items-start gap-2">
       <Button
         size="lg"
         variant={isNext ? "default" : "outline"}
