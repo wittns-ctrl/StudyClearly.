@@ -81,7 +81,6 @@ export async function createGroupAction(
 const JOIN_PROBLEMS = {
   none: "This code does not work. Check it, or ask for a new one.",
   name: "Someone in this group has this name already. Choose another one.",
-  age: "Adults and learners under 18 cannot be in the same group.",
   full: `This group is full. A group has room for ${MAX_MEMBERS} people.`,
   limit: `You are in ${MAX_GROUPS} groups, which is the most. Leave one first.`,
 };

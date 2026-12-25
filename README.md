@@ -62,7 +62,7 @@ You need Node.js, npm and a Supabase project.
    DODO_PAYMENTS_API_KEY=...
    # The webhook's signing key. Required with a live key; optional in test mode.
    DODO_PAYMENTS_WEBHOOK_KEY=...
-   # Emails to parents. Without these, `npm run dev` prints the link in the terminal instead.
+   # Emails to the safety team. Without these, `npm run dev` prints the link in the terminal instead.
    SMTP_URL=smtps://<user>:<password>@<host>:465
    MAIL_FROM=Sage <hello@your-site.com>
    # Opens study groups, and is shown to learners who report something. Check the number first.

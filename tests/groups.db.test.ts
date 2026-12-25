@@ -12,14 +12,11 @@ describe.skipIf(!hasPostgres())("study groups in the database", () => {
   type Person = { id: string; name: string; isWaiting: boolean; isOwner: boolean };
   type Group = Json & { people: Person[]; items: (Json & { id: string })[]; code: string };
   let count = 0;
-  const newUser = (age = "16_17") => {
-    const id = db.sql(
+  const newUser = () =>
+    db.sql(
       `insert into auth.users (email, email_confirmed_at)
        values ('g${(count += 1)}@example.com', now()) returning id`,
     );
-    db.server(`select public.set_age_group('${id}', '${age}')`);
-    return id;
-  };
   const json = (query: string) => {
     const text = db.server(`select ${query}`);
     return text ? JSON.parse(text) : null;
@@ -116,29 +113,6 @@ describe.skipIf(!hasPostgres())("study groups in the database", () => {
     join(dan, code, "Dan");
     expect(accept(owner, personIn(owner, group, "Cas"))).toBe("ok");
     expect(accept(owner, personIn(owner, group, "Dan"))).toBe("full");
-  });
-
-  it("never mixes adults and learners under 18", () => {
-    const [young, adult] = [newUser(), newUser("adult")];
-    const [one, two] = [newCode(), newCode()];
-    const group = create(young, one);
-    create(adult, two);
-    expect(join(adult, one, "A")).toEqual({ status: "age" });
-    expect(join(young, two, "Y")).toEqual({ status: "age" });
-    db.sql(`update public.age_groups set chosen_on = chosen_on - 366 where user_id = '${young}'`);
-    db.server(`select public.set_age_group('${young}', 'adult')`);
-    expect(load(young, group)).toBeNull();
-  });
-
-  it("takes a learner out when the parent says no", () => {
-    const kid = newUser("13_15");
-    const token = `parent-of-${kid}`;
-    db.server(`select public.ask_parent('${kid}', 'mum${count}@example.com', '${token}')`);
-    db.server(`select public.answer_parent_request('${token}', true)`);
-    const group = create(kid);
-    expect(load(kid, group)).not.toBeNull();
-    db.server(`select public.answer_parent_request('${token}', false)`);
-    expect(load(kid, group)).toBeNull();
   });
 
   it("shares, at most so many a day, and only its own people take things back", () => {

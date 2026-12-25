@@ -1,15 +1,12 @@
 "use client";
 
-import { useActionState, useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { FormError, Notice } from "@/components/form-message";
-import { SubmitButton } from "@/components/submit-button";
+import { FormError } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { Outcome } from "@/lib/safety";
-import { askAgeAgain, settleReportAction } from "./actions";
+import { settleReportAction } from "./actions";
 
 export function SettleReport({
   id,
@@ -82,21 +79,5 @@ export function SettleReport({
         </Button>
       </div>
     </div>
-  );
-}
-
-export function AskAgeAgain() {
-  const id = useId();
-  const [state, submit] = useActionState(askAgeAgain, {});
-  return (
-    <form action={submit} className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={id}>Email address of the account</Label>
-        <Input id={id} name="email" type="email" autoComplete="off" required />
-      </div>
-      <FormError>{state.error}</FormError>
-      {state.done && <Notice>{state.done}</Notice>}
-      <SubmitButton variant="outline">Ask their age again</SubmitButton>
-    </form>
   );
 }

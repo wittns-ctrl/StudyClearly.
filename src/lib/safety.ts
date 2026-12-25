@@ -9,8 +9,8 @@ import { SITE_URL } from "@/lib/site-url";
 // Reports, for the people in the table safety_team. They are added in the Supabase dashboard.
 
 /** Only an adult can be on the team. */
-export async function isOnSafetyTeam({ id, ageGroup }: User): Promise<boolean> {
-  return ageGroup === "adult" && (await call<boolean>("is_on_safety_team", { p_user_id: id }));
+export function isOnSafetyTeam({ id }: User) {
+  return call<boolean>("is_on_safety_team", { p_user_id: id });
 }
 
 /** Everyone else sees a page that does not exist. */
@@ -58,9 +58,4 @@ export async function tellSafetyTeam(): Promise<void> {
       link: { label: "Open the safety page", url: `${SITE_URL}/safety` },
     });
   }
-}
-
-/** Lets someone answer the age question again. False if no such account has answered it. */
-export function resetAgeGroup(email: string) {
-  return call<boolean>("reset_age_group", { p_email: email });
 }

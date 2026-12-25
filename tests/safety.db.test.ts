@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hasPostgres, startDatabase } from "./local-database";
 
-describe.skipIf(!hasPostgres())("ages and safety in the database", () => {
+describe.skipIf(!hasPostgres())("safety in the database", () => {
   let db: ReturnType<typeof startDatabase>;
   beforeAll(() => {
     db = startDatabase();
@@ -13,114 +13,13 @@ describe.skipIf(!hasPostgres())("ages and safety in the database", () => {
     db.sql(
       `insert into auth.users (email, email_confirmed_at) values ('${email}', now()) returning id`,
     );
-  const setAge = (user: string, age: string) =>
-    db.server(`select public.set_age_group('${user}', '${age}')`);
-  const access = (user: string) =>
-    JSON.parse(db.sql(`select raw_app_meta_data -> 'access' from auth.users where id = '${user}'`));
-  const ask = (user: string, email: string, token: string) =>
-    db.server(`select public.ask_parent('${user}', '${email}', '${token}')`);
-  const answer = (token: string, agrees: boolean) =>
-    db.server(`select public.answer_parent_request('${token}', ${agrees})`);
-  const request = (token: string) => {
-    const found = db.server(`select public.parent_request('${token}')`);
-    return found ? JSON.parse(found) : null;
-  };
-
-  it("puts the age group in the log-in token, for a year", () => {
+  it("asks nobody for an age, and deletes no account for it", () => {
     const user = newUser();
-    expect(setAge(user, "16_17")).toBe("t");
-    expect(access(user)).toMatchObject({ age: "16_17", ok: true });
-    expect(setAge(user, "adult")).toBe("f");
-    expect(access(user).age).toBe("16_17");
-    db.sql(`update public.age_groups set chosen_on = chosen_on - 366 where user_id = '${user}'`);
-    expect(setAge(user, "adult")).toBe("t");
-    expect(access(user)).toMatchObject({ age: "adult", ok: true });
-  });
-
-  it("keeps the rest of the token", () => {
-    const user = newUser();
-    db.sql(
-      `update auth.users set raw_app_meta_data = '{"provider": "google"}' where id = '${user}'`,
-    );
-    setAge(user, "under_13");
-    expect(access(user).ok).toBe(false);
+    db.sql("select public.clean_up_safety()");
+    expect(db.sql(`select count(*) from auth.users where id = '${user}'`)).toBe("1");
     expect(
-      db.sql(`select raw_app_meta_data ->> 'provider' from auth.users where id = '${user}'`),
-    ).toBe("google");
-  });
-
-  it("waits for a parent's yes, which can be taken back", () => {
-    const user = newUser("amina@example.com");
-    expect(ask(user, "mum@example.com", "a1")).toBe("none");
-    setAge(user, "13_15");
-    expect(access(user).ok).toBe(false);
-    expect(ask(user, "Amina+mum@example.com", "a1")).toBe("own");
-    expect(ask(user, "mum@example.com", "a1")).toBe("ok");
-    expect(request("a1")).toMatchObject({ status: "waiting", learner: "am…@example.com" });
-    expect(answer("wrong", true)).toBe("f");
-    expect(answer("a1", true)).toBe("t");
-    expect(access(user).ok).toBe(true);
-    expect(
-      db.sql(`select count(email) from public.parent_requests where user_id = '${user}'`),
+      db.sql(`select count(*) from pg_class where relname in ('age_groups', 'parent_requests')`),
     ).toBe("0");
-    expect(ask(user, "other@example.com", "a2")).toBe("none");
-    expect(answer("a1", false)).toBe("t");
-    expect(access(user).ok).toBe(false);
-    expect(ask(user, "other@example.com", "a2")).toBe("ok");
-    expect(request("a1")).toBeNull();
-  });
-
-  it("sends at most 3 emails a day, for a learner and for a parent", () => {
-    const [one, two] = [newUser(), newUser()];
-    setAge(one, "13_15");
-    setAge(two, "13_15");
-    for (const token of ["b1", "b2", "b3"]) expect(ask(one, "dad@gmail.com", token)).toBe("ok");
-    expect(ask(one, "dad@gmail.com", "b4")).toBe("limit");
-    expect(ask(two, "d.a.d@gmail.com", "b5")).toBe("limit");
-    expect(ask(two, "aunt@gmail.com", "b5")).toBe("ok");
-    expect(request("b3")).not.toBeNull();
-  });
-
-  it("ends a link and forgets the address after a week", () => {
-    const user = newUser();
-    setAge(user, "13_15");
-    ask(user, "late@example.com", "c1");
-    db.sql(
-      `update public.parent_requests set sent_at = now() - interval '8 days' where user_id = '${user}'`,
-    );
-    expect(request("c1")).toBeNull();
-    expect(answer("c1", true)).toBe("f");
-    db.sql("select public.clean_up_safety()");
-    expect(JSON.parse(db.server(`select public.account_access('${user}')`))).toMatchObject({
-      parent: "waiting",
-      sentTo: null,
-    });
-  });
-
-  it("asks again after a mistake", () => {
-    const user = newUser("oops@example.com");
-    setAge(user, "under_13");
-    expect(db.server("select public.reset_age_group('nobody@example.com')")).toBe("f");
-    expect(db.server("select public.reset_age_group(' Oops@example.com ')")).toBe("t");
-    expect(access(user)).toBeNull();
-    expect(setAge(user, "16_17")).toBe("t");
-  });
-
-  it("deletes accounts under 13 after a week, and no others", () => {
-    const [young, paying, older] = [newUser(), newUser(), newUser()];
-    setAge(young, "under_13");
-    setAge(paying, "under_13");
-    setAge(older, "13_15");
-    const isThere = (user: string) =>
-      db.sql(`select count(*) from auth.users where id = '${user}'`) === "1";
-    db.sql("select public.clean_up_safety()");
-    expect(isThere(young)).toBe(true);
-    db.sql(`update public.age_groups set chosen_on = chosen_on - 7`);
-    db.sql(`insert into public.subscriptions
-      (user_id, plan, paid_until, auto_renew, status, dodo_subscription_id)
-      values ('${paying}', 'plus', now() + interval '1 day', false, 'active', 's1')`);
-    db.sql("select public.clean_up_safety()");
-    expect([young, paying, older].map(isThere)).toEqual([false, true, true]);
   });
 
   it("blocks in both directions", () => {
@@ -160,20 +59,13 @@ describe.skipIf(!hasPostgres())("ages and safety in the database", () => {
 
   it("is closed to learners and visitors", () => {
     const user = newUser();
-    for (const table of ["age_groups", "parent_requests", "safety_team", "blocks", "reports"]) {
+    for (const table of ["safety_team", "blocks", "reports"]) {
       expect(() => db.as(user, `select * from public.${table}`)).toThrow(/permission denied/);
       expect(() => db.sql(`set role anon; select * from public.${table}`)).toThrow(
         /permission denied/,
       );
     }
-    for (const call of [
-      `set_age_group('${user}', 'adult')`,
-      "answer_parent_request('a1', true)",
-      "list_reports()",
-      `is_on_safety_team('${user}')`,
-      `sync_access('${user}')`,
-      "clean_up_safety()",
-    ]) {
+    for (const call of ["list_reports()", `is_on_safety_team('${user}')`, "clean_up_safety()"]) {
       expect(() => db.as(user, `select public.${call}`)).toThrow(/permission denied/);
     }
   });

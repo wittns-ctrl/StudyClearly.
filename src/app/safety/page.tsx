@@ -4,7 +4,7 @@ import { LocalDate } from "@/components/local-date";
 import { BandPage, LoadingCard } from "@/components/page-band";
 import { findReason } from "@/lib/group";
 import { listReports, requireSafetyTeam, type Report } from "@/lib/safety";
-import { AskAgeAgain, SettleReport } from "./safety-forms";
+import { SettleReport } from "./safety-forms";
 
 export const metadata: Metadata = { title: "Safety", robots: { index: false } };
 
@@ -51,14 +51,6 @@ async function Safety() {
           </div>
         </details>
       )}
-      <section className={CARD}>
-        <h2 className="text-lg font-semibold">Wrong age</h2>
-        <p className="text-sm text-muted-foreground">
-          Did someone choose the wrong age group? Sage can ask them again. Check first that it was a
-          mistake.
-        </p>
-        <AskAgeAgain />
-      </section>
     </>
   );
 }

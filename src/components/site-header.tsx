@@ -8,7 +8,7 @@ import { MenuButton } from "@/components/menu-button";
 import { ExceptHome } from "@/components/nav-link";
 import { ThemeButton } from "@/components/theme-button";
 import { buttonVariants } from "@/components/ui/button";
-import { getSession } from "@/lib/account";
+import { getUser } from "@/lib/account";
 import { GROUPS_OPEN } from "@/lib/groups";
 import { cn } from "@/lib/utils";
 
@@ -25,8 +25,8 @@ export function SiteHeader() {
 }
 
 async function AccountHeader() {
-  const session = await getSession();
-  if (!session) {
+  const user = await getUser();
+  if (!user) {
     // The visitor home page has its own top bar; see welcome.tsx.
     return (
       <ExceptHome>
@@ -34,8 +34,6 @@ async function AccountHeader() {
       </ExceptHome>
     );
   }
-  // The age page has everything that such an account can do.
-  if (session.state !== "ready") return <Bar>{null}</Bar>;
   return (
     <Bar className="lg:hidden">
       <nav aria-label="Main menu" className="flex">

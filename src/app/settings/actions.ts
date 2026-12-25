@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { requireSession, requireUser, savePreferences } from "@/lib/account";
+import { requireUser, savePreferences } from "@/lib/account";
 import { endUserSubscription } from "@/lib/payments";
 import { deleteUserPictures, emptyPictureTrash } from "@/lib/pictures";
 import { deleteUserUploads } from "@/lib/uploads";
@@ -31,8 +31,7 @@ export async function deleteAccount(
   _state: SettingsState,
   formData: FormData,
 ): Promise<SettingsState> {
-  // Also for accounts that may not be used, such as those of children under 13.
-  const user = await requireSession();
+  const user = await requireUser();
   if (String(formData.get("confirmation")).trim().toUpperCase() !== "DELETE") {
     return { error: "Type DELETE to confirm." };
   }

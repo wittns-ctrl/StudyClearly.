@@ -8,7 +8,6 @@ import { BandPage, LoadingCard } from "@/components/page-band";
 import { ThemePicker } from "@/components/theme";
 import { buttonVariants } from "@/components/ui/button";
 import { getProfile, requireUser, type User } from "@/lib/account";
-import { findAgeGroup } from "@/lib/age";
 import { PLANS } from "@/lib/plans";
 import { countOpenReports, isOnSafetyTeam } from "@/lib/safety";
 import { getPlan } from "@/lib/subscriptions";
@@ -50,16 +49,6 @@ async function Settings() {
       <div className="rounded-3xl bg-card p-5 shadow-soft">
         <ThemePicker />
       </div>
-      <section className="flex flex-col gap-2 rounded-3xl bg-card p-5 shadow-soft">
-        <h2 className="font-medium">Age</h2>
-        <p className="text-sm text-muted-foreground">
-          {findAgeGroup(user.ageGroup)?.label}. Sage asks again once a year. Is it wrong?{" "}
-          <Link href="/contact" className="underline underline-offset-4">
-            Write to us
-          </Link>
-          .
-        </p>
-      </section>
       <section className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft">
         <h2 className="font-medium">Plan</h2>
         <p className="text-sm text-muted-foreground">

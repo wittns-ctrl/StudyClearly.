@@ -118,15 +118,16 @@ export function createGroup(userId: string, name: string, ownName: string) {
 }
 
 export function joinGroup(userId: string, code: string, name: string) {
-  return call<
-    { status: "ok"; id: string } | { status: "none" | "name" | "age" | "full" | "limit" }
-  >("join_group", {
-    p_user_id: userId,
-    p_code: code,
-    p_name: name,
-    p_max_members: MAX_MEMBERS,
-    p_limit: MAX_GROUPS,
-  });
+  return call<{ status: "ok"; id: string } | { status: "none" | "name" | "full" | "limit" }>(
+    "join_group",
+    {
+      p_user_id: userId,
+      p_code: code,
+      p_name: name,
+      p_max_members: MAX_MEMBERS,
+      p_limit: MAX_GROUPS,
+    },
+  );
 }
 
 export function answerRequest(userId: string, memberId: string, accepts: boolean) {

@@ -21,14 +21,6 @@ const SECTIONS: LegalSection[] = [
         text: "The name, email address, profile picture link and account number that Google sends us. We use only the email address and account number, to log you in. We never see your Google password.",
       },
       {
-        label: "Age group",
-        text: "Your age group, never your birthday. We ask again once a year. Other learners cannot see it. Accounts of children under 13 are deleted after 7 days.",
-      },
-      {
-        label: "Your parent or guardian",
-        text: "If you are 13 to 15, the email address of the parent or guardian you give us. We use it only to ask if they agree, and delete it when they answer, or after 7 days. We keep their answer and its date. They can take back their yes with the link in our email.",
-      },
-      {
         label: "Level and learning styles",
         text: "Your education level and learning styles, if you choose to give them.",
       },
@@ -138,10 +130,6 @@ const SECTIONS: LegalSection[] = [
       {
         label: "Google, for logging in",
         text: "If you continue with Google, Google knows that you logged in to Sage. We do not send it your chats that way.",
-      },
-      {
-        label: "Our email company",
-        text: "A company that sends our emails to parents and guardians gets their address and the text of the email.",
       },
       { label: "Supabase, for storage", text: "Supabase stores accounts and chats for us." },
       { label: "No selling", text: "We never sell your data." },
