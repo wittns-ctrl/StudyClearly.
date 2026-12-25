@@ -1,10 +1,11 @@
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, SettingsIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Arrow, PILL } from "@/components/accents";
 import { FloatingBar } from "@/components/floating-bar";
 import { LogoMark } from "@/components/logo";
 import { ExceptHome } from "@/components/nav-link";
+import { ThemeButton } from "@/components/theme-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
 import { cn } from "@/lib/utils";
@@ -37,9 +38,12 @@ async function AccountHeader() {
         <Link href="/chats" className={LINK}>
           My chats
         </Link>
-        <Link href="/settings" className={LINK}>
-          Settings
+        {/* An icon on phones, where there is no room for the word. */}
+        <Link href="/settings" className={cn(LINK, "max-sm:w-11 max-sm:px-0")}>
+          <SettingsIcon aria-hidden className="size-5 sm:hidden" />
+          <span className="max-sm:sr-only">Settings</span>
         </Link>
+        <ThemeButton place="top-bar" />
         <Link
           href="/"
           aria-label="New chat"

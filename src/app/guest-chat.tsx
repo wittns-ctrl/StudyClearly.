@@ -144,7 +144,11 @@ export function GuestChat({
   // typed survives if the question is refused. Until then the wrappers draw the home page.
   return (
     <>
-      <div className={started ? "contents" : "bg-[#24382f] lg:p-4"}>
+      {/* The home page is always in Forest, to go with its photos. */}
+      <div
+        data-theme={started ? undefined : "forest"}
+        className={started ? "contents" : "bg-[#24382f] text-foreground lg:p-4"}
+      >
         <div className={started ? "contents" : "overflow-clip bg-background lg:rounded-md"}>
           {started ? (
             <>

@@ -41,37 +41,105 @@
 }
 
 /*
- * Forest green on cream, on every device setting. brand-text is dark enough to read; brand is
- * for lines and shapes. Cards are white so they stand out from the cream, and --input is dark
- * enough (3:1) to show where a box to type in is; use --border for lines that only decorate.
+ * The colour themes, listed in src/lib/themes.ts. All are light. brand-text is dark enough to read;
+ * brand is for lines and shapes. Cards are white so they stand out from the page, and --input is
+ * dark enough (3:1) to show where a box to type in is; use --border for lines that only decorate.
+ * Every theme has the brightness of Forest, colour by colour, so contrast is the same in all.
  */
-:root {
-  color-scheme: only light;
+:root,
+[data-theme="forest"] {
   --brand: #24714f;
   --brand-soft: #cde5c5;
   --brand-text: #174d36;
-  --soft-shadow:
-    0 0 0 1px rgb(23 64 47 / 9%), 0 1px 2px rgb(23 64 47 / 8%),
-    0 12px 24px -16px rgb(23 64 47 / 30%);
   --background: #e9f0da;
   --foreground: #14211b;
-  --card: #ffffff;
-  --card-foreground: #14211b;
-  --popover: #ffffff;
-  --popover-foreground: #14211b;
   --primary: #17402f;
-  --primary-foreground: #ffffff;
-  --secondary: #dfe8ce;
-  --secondary-foreground: #14211b;
   --muted: #dfe8ce;
-  --accent: #dfe8ce;
-  --accent-foreground: #14211b;
   --muted-foreground: #43524a;
-  --destructive: #b3261e;
   --border: #c5d2b3;
   --input: #7f9073;
-  --ring: #24714f;
   --scroll-handle: #4a8468;
+  /* Tints the green pictures behind pages. */
+  --scenery-filter: none;
+}
+[data-theme="ocean"] {
+  --brand: #1568a0;
+  --brand-soft: #c9e1f7;
+  --brand-text: #0e466d;
+  --background: #e0effc;
+  --foreground: #131f2a;
+  --primary: #123a58;
+  --muted: #d5e7f6;
+  --muted-foreground: #41505d;
+  --border: #bad0e3;
+  --input: #788da0;
+  --scroll-handle: #437dab;
+  --scenery-filter: grayscale(1) sepia(0.45) hue-rotate(165deg);
+}
+[data-theme="lavender"] {
+  --brand: #6d56a7;
+  --brand-soft: #e0dbf6;
+  --brand-text: #493972;
+  --background: #eeebfb;
+  --foreground: #1f1b2a;
+  --primary: #3d305c;
+  --muted: #e6e2f6;
+  --muted-foreground: #504b5e;
+  --border: #cfcae2;
+  --input: #8d889f;
+  --scroll-handle: #7f6eb1;
+  --scenery-filter: grayscale(1) sepia(0.35) hue-rotate(215deg);
+}
+[data-theme="rose"] {
+  --brand: #a2445f;
+  --brand-soft: #f2d8dd;
+  --brand-text: #6e2e40;
+  --background: #fae9ec;
+  --foreground: #2a181c;
+  --primary: #592835;
+  --muted: #f3e0e3;
+  --muted-foreground: #5e484c;
+  --border: #dfc8cc;
+  --input: #9b8589;
+  --scroll-handle: #ae6174;
+  --scenery-filter: grayscale(1) sepia(0.35) hue-rotate(305deg);
+}
+[data-theme="amber"] {
+  --brand: #895924;
+  --brand-soft: #f0dcba;
+  --brand-text: #5d3c17;
+  --background: #f8ecd8;
+  --foreground: #251c13;
+  --primary: #4c3217;
+  --muted: #f1e3ca;
+  --muted-foreground: #574c41;
+  --border: #ddcbad;
+  --input: #9a886b;
+  --scroll-handle: #997048;
+  --scenery-filter: grayscale(1) sepia(0.45);
+}
+
+/* The same in every theme, or made from its colours. */
+:root,
+[data-theme] {
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary-foreground: #ffffff;
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --destructive: #b3261e;
+  --ring: var(--brand);
+  --soft-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 9%, transparent),
+    0 1px 2px color-mix(in srgb, var(--primary) 8%, transparent),
+    0 12px 24px -16px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+:root {
+  color-scheme: only light;
   --radius: 0.75rem;
 }
 
@@ -93,7 +161,7 @@
 }
 
 /*
- * A slim green scroll handle without arrows, for the page and everything inside it that scrolls.
+ * A slim scroll handle without arrows, for the page and everything inside it that scrolls.
  * Phones and tablets without a mouse keep their own, which hides itself.
  */
 @media (any-pointer: fine) {

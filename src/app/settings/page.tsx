@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LocalDate } from "@/components/local-date";
 import { LogOutButton } from "@/components/log-out-button";
 import { BandPage, LoadingCard } from "@/components/page-band";
+import { ThemePicker } from "@/components/theme";
 import { buttonVariants } from "@/components/ui/button";
 import { getProfile, requireUser } from "@/lib/account";
 import { PLANS } from "@/lib/plans";
@@ -40,6 +41,9 @@ async function Settings() {
           educationLevel={profile.educationLevel}
           learningStyles={profile.learningStyles}
         />
+      </div>
+      <div className="rounded-3xl bg-card p-5 shadow-soft">
+        <ThemePicker />
       </div>
       <section className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft">
         <h2 className="font-medium">Plan</h2>
