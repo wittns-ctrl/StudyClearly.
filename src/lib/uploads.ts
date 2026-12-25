@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import mammoth from "mammoth";
+import { after } from "next/server";
 import { PDFDocument } from "pdf-lib";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -38,17 +39,19 @@ export async function prepareUpload(
     throw new UploadError("size");
   }
   const admin = createAdminClient();
-  await removeExpired();
+  after(removeExpired);
 
+  // Both at once: the database is far away.
   const path = `${userId}/${randomUUID()}`;
-  const { data: row, error } = await admin
-    .from("uploads")
-    .insert({ user_id: userId, path, name: cleanFileName(file.name), kind })
-    .select("id")
-    .single();
+  const [{ data: row, error }, signed] = await Promise.all([
+    admin
+      .from("uploads")
+      .insert({ user_id: userId, path, name: cleanFileName(file.name), kind })
+      .select("id")
+      .single(),
+    admin.storage.from(BUCKET).createSignedUploadUrl(path),
+  ]);
   if (error) throw new Error("Could not record the upload", { cause: error });
-
-  const signed = await admin.storage.from(BUCKET).createSignedUploadUrl(path);
   if (signed.error) throw new Error("Could not create the upload URL", { cause: signed.error });
   return { uploadId: row.id, url: signed.data.signedUrl };
 }

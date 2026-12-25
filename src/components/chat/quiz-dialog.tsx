@@ -4,6 +4,7 @@ import { CheckIcon, MinusIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { use, useEffect, useId, useRef, useState } from "react";
 import { WithoutCanvas } from "@/components/canvas/canvas-context";
+import { DownloadButton } from "@/components/download/download-button";
 import { Notice } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import {
@@ -534,6 +535,14 @@ function Result({
         >
           Try again
         </Button>
+        <DownloadButton
+          label="Download this quiz"
+          source={
+            quiz.id
+              ? { type: "quiz", quizId: quiz.id }
+              : { type: "guest-quiz", topic: quiz.topic, questions: quiz.questions }
+          }
+        />
         <DialogClose render={<Button variant="ghost" size="lg" />}>
           {"quizId" in source || "file" in source ? "Done" : "Back to the chat"}
         </DialogClose>

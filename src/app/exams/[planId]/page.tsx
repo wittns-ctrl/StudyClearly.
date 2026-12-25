@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DownloadButton } from "@/components/download/download-button";
 import { LocalDate } from "@/components/local-date";
 import { BandPage, LoadingCard } from "@/components/page-band";
 import { buttonVariants } from "@/components/ui/button";
@@ -76,6 +77,9 @@ async function Plan({ params }: Pick<PageProps<"/exams/[planId]">, "params">) {
       {daysLeft > 0 && uncovered.length > 0 && <TooMuch topics={uncovered} planId={plan.id} />}
 
       <div className="flex flex-col gap-2 sm:flex-row">
+        {daysLeft > 0 && (
+          <DownloadButton source={{ type: "plan", planId: plan.id }} label="Download this plan" />
+        )}
         {daysLeft >= 0 && (
           <Link
             href={`/exams/${plan.id}/edit`}

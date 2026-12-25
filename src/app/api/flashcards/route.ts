@@ -16,9 +16,10 @@ import { findCategory } from "@/lib/categories";
 import { getChat, isUuid } from "@/lib/chats";
 import { findRating, nextReview } from "@/lib/flashcards";
 import type { StudyFailure } from "@/lib/quiz-client";
-import { fileLost, limitReached, withFile } from "@/lib/study-files";
+import { early, fileLost, limitReached, withFile } from "@/lib/study-files";
 import { topicNames } from "@/lib/study-progress";
 import { getPlan } from "@/lib/subscriptions";
+import { readUpload } from "@/lib/uploads";
 
 export const maxDuration = 120;
 
@@ -68,6 +69,8 @@ async function make(userId: string, body: Body): Promise<CardResults["make"] | S
   ]);
   if (!chat) return failed("This chat could not be found. Reload the page.");
 
+  const category = findCategory(chat.category)?.id ?? "general";
+  const names = early(topicNames(userId, category));
   const begun = await beginCards(userId, plan, chat.id);
   if (begun.status === "none") return failed("Ask a question first, then make cards from it.");
   if (begun.status === "busy") return { code: "busy", error: BUSY_MESSAGE };
@@ -79,11 +82,10 @@ async function make(userId: string, body: Body): Promise<CardResults["make"] | S
     const answers = chat.messages
       .filter(({ id, role, links }) => role === "assistant" && links.length > 0 && id > begun.after)
       .map(({ content }) => content);
-    const category = findCategory(chat.category)?.id ?? "general";
     const { topic, cards } = await writeCards(
       answers,
       chat.preferences.educationLevel,
-      await topicNames(userId, category),
+      await names,
     );
     return { topicId: await saveCards(begun.id, category, topic, cards), count: cards.length };
   } catch (error) {
@@ -99,6 +101,8 @@ async function makeFromFile(
   const category = findCategory(chosen)?.id;
   if (!isUuid(uploadId) || !category) return failed();
   const [{ plan }, profile] = await Promise.all([getPlan(userId), getProfile(userId)]);
+  const reading = early(readUpload(userId, uploadId));
+  const names = early(topicNames(userId, category));
   const begun = await beginFileCards(userId, plan, uploadId);
   if (begun.status === "none") return fileLost();
   if (begun.status === "busy") return { code: "busy", error: BUSY_MESSAGE };
@@ -108,12 +112,13 @@ async function makeFromFile(
   return withFile(
     userId,
     uploadId,
+    reading,
     () => cancelCards(begun.id),
     async (attachment) => {
       const { topic, cards } = await writeFileCards(
         attachment,
         profile?.educationLevel ?? null,
-        await topicNames(userId, category),
+        await names,
       );
       return { topicId: await saveCards(begun.id, category, topic, cards), count: cards.length };
     },

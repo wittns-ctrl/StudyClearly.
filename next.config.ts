@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Makes PDFs with a program of its own, which cannot be bundled, from the files in assets.
+  serverExternalPackages: ["@myriaddreamin/typst-ts-node-compiler"],
+  outputFileTracingIncludes: { "/api/download": ["./assets/**/*"] },
   async headers() {
     // The code canvas runs learners' code in a sandboxed frame with no origin of its own
     // (public/canvas/sandbox.html). It needs these files with CORS allowed.

@@ -12,6 +12,7 @@ import { preloadCanvas, useCanvas } from "@/components/canvas/canvas-context";
 import { Button } from "@/components/ui/button";
 import { canvasLanguage, CANVAS_LANGUAGES } from "@/lib/code-errors";
 import { parseGraph } from "@/lib/function-graph";
+import { withDollarMath } from "@/lib/math-text";
 import { FunctionGraph } from "./function-graph";
 import { MermaidDiagram } from "./mermaid-diagram";
 
@@ -147,18 +148,4 @@ export function AnswerText({ children, writing = false }: { children: string; wr
       </div>
     </WritingContext>
   );
-}
-
-/** Models sometimes write \( \) and \[ \], which the math plugin does not read. */
-function withDollarMath(text: string) {
-  return text
-    .split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/)
-    .map((part, index) =>
-      index % 2 === 1
-        ? part // Code stays as it is.
-        : part
-            .replace(/\\\[([\s\S]*?)\\\]/g, (_, math) => `\n$$\n${math.trim()}\n$$\n`)
-            .replace(/\\\((.*?)\\\)/g, (_, math) => `$${math.trim()}$`),
-    )
-    .join("");
 }

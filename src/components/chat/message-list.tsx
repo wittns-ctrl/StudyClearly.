@@ -4,10 +4,12 @@ import { CheckIcon, CopyIcon, ExternalLinkIcon, UserIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { CanvasProvider } from "@/components/canvas/canvas-context";
+import { DownloadButton } from "@/components/download/download-button";
 import { FormError } from "@/components/form-message";
 import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import type { Message } from "@/lib/chats";
+import type { FileSource } from "@/lib/files/request";
 import type { QuizSource } from "@/lib/quiz-client";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
 import { findQuickFix, QUICK_FIXES, type QuickFixId } from "@/lib/quick-fixes";
@@ -41,6 +43,8 @@ type Props = {
   onExplainError?: (request: CodeError) => Promise<{ error?: string }>;
   /** What "Quiz me on this" makes a quiz from. */
   quizSource: (answer: Message) => QuizSource;
+  /** What "Download" under an answer makes a file from. */
+  fileSource: (answer: Message) => FileSource;
   /** A new quiz was counted as a question. Guests are told how many they have left. */
   onQuizCounted?: (questionsLeft: number | null) => void;
 };
@@ -54,6 +58,7 @@ export function MessageList({
   pendingQuestion,
   onExplainError,
   quizSource,
+  fileSource,
   onQuizCounted,
 }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
@@ -86,7 +91,16 @@ export function MessageList({
             </Question>
           ) : (
             <section key={message.id} aria-label="Answer" className="flex flex-col gap-2">
-              <AnswerName copy={message.content} />
+              <AnswerName copy={message.content}>
+                {message.links.length > 0 && (
+                  <DownloadButton
+                    source={fileSource(message)}
+                    variant="ghost"
+                    className="px-3 text-sm text-muted-foreground"
+                    about="this answer"
+                  />
+                )}
+              </AnswerName>
               <div className={ANSWER}>
                 <QuickFixLabel id={message.quickFix} />
                 <AnswerText>{message.content}</AnswerText>
@@ -198,13 +212,16 @@ function Thinking() {
   return <p className="animate-pulse text-muted-foreground">Sage is thinking…</p>;
 }
 
-/** "Sage" above an answer, with a Copy button once it is finished. */
-function AnswerName({ copy }: { copy?: string }) {
+/** "Sage" above an answer, with a Copy button and others once it is finished. */
+function AnswerName({ copy, children }: { copy?: string; children?: React.ReactNode }) {
   return (
     <div className="flex min-h-9 items-center gap-2 text-sm font-medium">
       <LogoMark className="size-7" />
       Sage
-      {copy && <CopyButton text={copy} />}
+      <span className="ml-auto flex">
+        {copy && <CopyButton text={copy} />}
+        {children}
+      </span>
     </div>
   );
 }
@@ -226,7 +243,7 @@ function CopyButton({ text }: { text: string }) {
     <Button
       variant="ghost"
       size="lg"
-      className="ml-auto px-3 text-sm text-muted-foreground"
+      className="px-3 text-sm text-muted-foreground"
       onClick={() => void copy()}
     >
       {state === "copied" ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}

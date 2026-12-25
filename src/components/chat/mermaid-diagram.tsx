@@ -1,12 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { parseTimeline, TimelineList } from "./timeline-list";
-
-/** Diagram types the AI is asked to use. Others are shown as text. */
-const ALLOWED_TYPES =
-  /^(flowchart|graph|timeline|mindmap|sequenceDiagram|stateDiagram(-v2)?|pie)\b/;
-const MAX_LENGTH = 4000;
+import { cleanDiagram, MAX_DIAGRAM_LENGTH } from "@/lib/diagram-text";
+import { parseTimeline } from "@/lib/timeline";
+import { TimelineList } from "./timeline-list";
 
 type Drawn = { src: string; width: number; height: number };
 
@@ -19,21 +16,11 @@ function loadMermaid() {
       startOnLoad: false,
       securityLevel: "stricter",
       theme: "neutral",
-      maxTextSize: MAX_LENGTH,
+      maxTextSize: MAX_DIAGRAM_LENGTH,
     });
     return mermaid;
   });
   return loading;
-}
-
-/** Removes settings blocks, so a diagram cannot change how Mermaid is set up. */
-export function cleanDiagram(code: string): string | null {
-  const text = code
-    .replace(/^\s*---[\s\S]*?\n---\s*\n/, "")
-    .replace(/%%\{[\s\S]*?\}%%/g, "")
-    .trim();
-  if (!text || text.length > MAX_LENGTH || !ALLOWED_TYPES.test(text)) return null;
-  return text;
 }
 
 /**

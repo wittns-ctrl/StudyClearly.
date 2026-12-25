@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PendingLabel } from "@/app/chats/pending-label";
+import { DownloadButton } from "@/components/download/download-button";
 import { BandPage, LoadingCard } from "@/components/page-band";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/account";
@@ -53,6 +54,13 @@ async function Deck({ params, searchParams }: PageProps<"/flashcards/[topicId]">
         <p className="text-sm text-muted-foreground">
           {findCategory(deck.category)?.label ?? "General"}
         </p>
+        {cards.length > 0 && (
+          <DownloadButton
+            source={{ type: "cards", topicId: id }}
+            label="Download these cards"
+            className="mt-3"
+          />
+        )}
         {cards.length === 0 && <p className="mt-3">There are no cards left in this topic.</p>}
       </section>
       {cards.length > 0 && (

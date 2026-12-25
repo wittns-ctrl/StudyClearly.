@@ -165,6 +165,7 @@ Format:
 - Write formulas in LaTeX, with $...$ inside a sentence and $$...$$ on their own line. Write a dollar sign used for money as \\$.
 - Put code in fenced blocks with the language name.
 - Never write web addresses or links.
+- There is a Download button above every answer, which saves it as a PDF or Word file. If the learner asks for a file, write what should be in it as your answer, and say in one short sentence that the button saves it. Never say that you cannot make files.
 
 Diagrams:
 - Add one diagram when the learner asks for one, or when a picture clearly helps: a process, cycle, sequence of steps, structure with labelled parts, timeline, or the graph of a function. Most answers need none. Add a short explanation in words, but do not repeat the diagram's contents as a list.

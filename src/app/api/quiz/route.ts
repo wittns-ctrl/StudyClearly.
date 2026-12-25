@@ -32,9 +32,10 @@ import {
   saveQuizReview,
   takeStudyTool,
 } from "@/lib/quizzes";
-import { fileLost, limitReached, withFile } from "@/lib/study-files";
+import { early, fileLost, limitReached, withFile } from "@/lib/study-files";
 import { topicNames } from "@/lib/study-progress";
 import { getPlan } from "@/lib/subscriptions";
+import { readUpload } from "@/lib/uploads";
 
 export const maxDuration = 120;
 
@@ -101,6 +102,7 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
   const [answer, { plan }] = await Promise.all([getAnswer(messageId), getPlan(userId)]);
   if (!answer) return failed("This answer could not be found. Reload the page.");
 
+  const names = early(topicNames(userId, answer.category));
   const begun = await beginQuiz(userId, plan, messageId);
   if (begun.status === "none") return failed("This answer could not be found. Reload the page.");
   if (begun.status === "busy") return { code: "busy", error: BUSY_MESSAGE };
@@ -108,12 +110,7 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
   if (begun.status === "ready") return openQuiz(begun.id);
 
   try {
-    const { topic, questions } = await writeQuiz(
-      answer.content,
-      answer.level,
-      false,
-      await topicNames(userId, answer.category),
-    );
+    const { topic, questions } = await writeQuiz(answer.content, answer.level, false, await names);
     await saveQuiz(begun.id, answer.category, topic, questions);
     return { quiz: { id: begun.id, topic, questions }, questionsLeft: null };
   } catch (error) {
@@ -129,6 +126,8 @@ async function startFromFile(
   const category = findCategory(chosen)?.id;
   if (!isUuid(uploadId) || !category) return failed();
   const [{ plan }, level] = await Promise.all([getPlan(userId), accountLevel(userId)]);
+  const reading = early(readUpload(userId, uploadId));
+  const names = early(topicNames(userId, category));
   const begun = await beginFileQuiz(userId, plan, uploadId);
   if (begun.status === "none") return fileLost();
   if (begun.status === "busy") return { code: "busy", error: BUSY_MESSAGE };
@@ -138,13 +137,10 @@ async function startFromFile(
   return withFile(
     userId,
     uploadId,
+    reading,
     () => cancelQuiz(begun.id),
     async (attachment) => {
-      const { topic, questions } = await writeFileQuiz(
-        attachment,
-        level,
-        await topicNames(userId, category),
-      );
+      const { topic, questions } = await writeFileQuiz(attachment, level, await names);
       await saveQuiz(begun.id, category, topic, questions);
       return { quiz: { id: begun.id, topic, questions }, questionsLeft: null };
     },
