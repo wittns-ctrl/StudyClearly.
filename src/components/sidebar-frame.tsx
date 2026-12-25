@@ -36,7 +36,7 @@ export function SidebarFrame({
     <aside
       id={id}
       data-shrunk={shrunk || undefined}
-      className="group/sidebar sticky top-0 z-30 hidden h-dvh w-64 shrink-0 flex-col gap-4 border-r bg-card p-4 data-shrunk:w-20 motion-safe:transition-[width] motion-safe:duration-200 lg:flex"
+      className="group/sidebar sticky top-0 z-30 hidden h-dvh w-64 shrink-0 flex-col gap-4 border-r bg-card p-4 data-shrunk:w-20 motion-safe:transition-[width] motion-safe:duration-200 not-data-shrunk:overflow-y-auto lg:flex"
     >
       <div className="flex items-center justify-between gap-2 group-data-shrunk/sidebar:flex-col">
         {logo}

@@ -114,8 +114,8 @@ export function StudyTools({ onAttach, onDraw }: { onAttach: () => void; onDraw:
         </li>
         <Tool
           icon={<PaperclipIcon />}
-          title="Ask about a file"
-          text="Attach a photo, PDF or Word file"
+          title="Study from a file"
+          text="Ask about it, or get a summary, quiz or cards"
           onClick={onAttach}
         />
         <Tool

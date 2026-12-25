@@ -8,6 +8,8 @@ import { SubjectPicker } from "@/components/chat/chat-start";
 import { GuestLimitDialog } from "@/components/chat/guest-limit-dialog";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
 import { QuestionForm, type AskResult, type QuestionBox } from "@/components/chat/question-form";
+import { DownloadButton } from "@/components/download/download-button";
+import { isTeaching, useFileRequest } from "@/components/download/use-file-request";
 import { Notice } from "@/components/form-message";
 import { PageBand } from "@/components/page-band";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,7 @@ import { requestAnswer } from "@/lib/answer-stream";
 import { findCategory, type CategoryId } from "@/lib/categories";
 import type { Message } from "@/lib/chats";
 import { CODE_ERROR_HEADING, formatCodeError, type CodeError } from "@/lib/code-errors";
+import type { FileSource } from "@/lib/files/request";
 import type { QuickFixId } from "@/lib/quick-fixes";
 import { cn } from "@/lib/utils";
 import { useGuestPreferences } from "./use-guest-preferences";
@@ -138,6 +141,27 @@ export function GuestChat({
     );
   }
 
+  const fileSource = (messageId: number | null): FileSource => ({
+    type: "guest-chat",
+    category,
+    messageId,
+    messages: messages.map(({ id, role, content, sourceId, quickFix, links, kind }) => ({
+      id,
+      role,
+      content,
+      sourceId,
+      quickFix,
+      links,
+      kind,
+    })),
+  });
+  const files = useFileRequest(messages, fileSource, (question) =>
+    startTransition(async () => {
+      const result = await ask(question);
+      if (result.error) box.current?.fill(question);
+    }),
+  );
+
   const started = messages.length > 0 || pendingQuestion !== null;
 
   // The question box keeps its place in the tree when the chat starts, so what the visitor
@@ -206,11 +230,27 @@ export function GuestChat({
                   live={live}
                   pendingQuestion={pendingQuestion}
                   onExplainError={explainError}
+                  quizSource={({ content }) => ({
+                    guest: true,
+                    category,
+                    preferences,
+                    answer: content,
+                  })}
+                  fileSource={({ id }) => fileSource(id)}
+                  onQuizCounted={setQuestionsLeft}
                   failure={failure && { message: failure.message, onRetry: failure.retry }}
                   onQuickFix={(sourceId, quickFix) =>
                     void write(messages.slice(0, sourceId + 1), quickFix)
                   }
                 />
+                {!live && !pendingQuestion && messages.filter(isTeaching).length > 1 && (
+                  <DownloadButton
+                    source={fileSource(null)}
+                    label="Download chat"
+                    className="self-center"
+                  />
+                )}
+                {files.dialog}
                 {questionsLeft !== null && !live && !failure && (
                   <Notice>{leftMessage(questionsLeft)}</Notice>
                 )}
@@ -237,7 +277,7 @@ export function GuestChat({
                   pinned={started}
                   disabled={live !== null}
                   attach="signup"
-                  onAsk={ask}
+                  onAsk={(question) => (files.open(question) ? Promise.resolve({}) : ask(question))}
                   adjustButton={
                     <AdjustButton
                       preferences={preferences}

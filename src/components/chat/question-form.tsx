@@ -6,6 +6,7 @@ import {
   ImageIcon,
   LoaderCircleIcon,
   PaperclipIcon,
+  ScrollTextIcon,
   SparklesIcon,
   XIcon,
 } from "lucide-react";
@@ -25,9 +26,18 @@ import { FormError, Notice } from "@/components/form-message";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { CategoryId } from "@/lib/categories";
+import { MAX_TITLE_LENGTH } from "@/lib/chat-limits";
 import { MAX_QUESTION_LENGTH } from "@/lib/questions";
-import { DEFAULT_FILE_QUESTION, UPLOAD_ACCEPT, UPLOAD_HELP } from "@/lib/upload-rules";
+import {
+  DEFAULT_FILE_QUESTION,
+  SUMMARY_QUESTION,
+  UPLOAD_ACCEPT,
+  UPLOAD_HELP,
+} from "@/lib/upload-rules";
 import { cn } from "@/lib/utils";
+import { CardsButton } from "./cards-button";
+import { QuizButton } from "./quiz-button";
 import { checkFile, fileType } from "./upload-file";
 
 export type AskResult = {
@@ -48,6 +58,8 @@ export function QuestionForm({
   pinned = false,
   disabled = false,
   attach,
+  category = "general",
+  onStudied,
   placeholder = "Ask any study question…",
 }: {
   ref?: Ref<QuestionBox>;
@@ -59,6 +71,10 @@ export function QuestionForm({
   disabled?: boolean;
   /** "allowed" for signed-in learners; "signup" shows guests how to get it. */
   attach?: "allowed" | "signup";
+  /** The subject that quizzes and flashcards from a file go under. */
+  category?: CategoryId;
+  /** Called when a quiz or flashcards were made from a file. */
+  onStudied?: () => void;
   placeholder?: string;
 }) {
   const id = useId();
@@ -68,6 +84,8 @@ export function QuestionForm({
   const [upgrade, setUpgrade] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
   const sending = useRef(false);
+  /** Set by the Summary button, which asks this instead of what is in the box. */
+  const askInstead = useRef<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -80,7 +98,8 @@ export function QuestionForm({
   }));
 
   async function ask() {
-    const question = text.trim() || (file ? DEFAULT_FILE_QUESTION : "");
+    const question = askInstead.current ?? (text.trim() || (file ? DEFAULT_FILE_QUESTION : ""));
+    askInstead.current = null;
     if (!question) return;
     const sent = file;
     sending.current = true;
@@ -175,19 +194,34 @@ export function QuestionForm({
           />
         </div>
         {file && (
-          <div className="flex items-center gap-2 self-start rounded-full bg-muted py-1 pr-1 pl-3 text-sm">
+          <div className="flex items-center gap-2 self-start rounded-full bg-muted pl-3 text-sm">
             <AttachmentIcon type={fileType(file)} />
             <span className="max-w-48 truncate">{file.name}</span>
             <Button
               type="button"
               variant="ghost"
               size="icon-lg"
+              className="size-11"
               aria-label={`Remove ${file.name}`}
               onClick={() => setFile(null)}
             >
               <XIcon aria-hidden />
             </Button>
           </div>
+        )}
+        {file && (
+          <FileChoices
+            key={`${file.name} ${file.lastModified} ${file.size}`}
+            file={file}
+            category={category}
+            disabled={disabled}
+            onStudied={onStudied}
+            onSummary={() => {
+              if (sending.current) return;
+              askInstead.current = `${SUMMARY_QUESTION} ${file.name}`.slice(0, MAX_TITLE_LENGTH);
+              box.current?.form?.requestSubmit();
+            }}
+          />
         )}
         <div className="flex items-center gap-2">
           {attach && (
@@ -247,6 +281,60 @@ export function QuestionForm({
         </span>
       </p>
     </form>
+  );
+}
+
+/** What Sage can make from a file, besides answering a question about it. */
+function FileChoices({
+  file,
+  category,
+  disabled,
+  onStudied,
+  onSummary,
+}: {
+  file: File;
+  category: CategoryId;
+  disabled: boolean;
+  onStudied?: () => void;
+  onSummary: () => void;
+}) {
+  const id = useId();
+  const { pending } = useFormStatus();
+  const isOff = disabled || pending;
+  return (
+    <div role="group" aria-labelledby={id} className="flex flex-col gap-2 px-1">
+      <p id={id} className="text-sm text-muted-foreground">
+        Type a question about it, or choose:
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="text-sm"
+          disabled={isOff}
+          onClick={onSummary}
+        >
+          <ScrollTextIcon aria-hidden />
+          Summary
+        </Button>
+        <QuizButton
+          source={{ file, category }}
+          label="Quiz me"
+          title="Quiz me on this file"
+          variant="outline"
+          disabled={isOff}
+          onCounted={onStudied}
+        />
+        <CardsButton
+          source={{ file, category }}
+          label="Flashcards"
+          className=""
+          disabled={isOff}
+          onMade={() => onStudied?.()}
+        />
+      </div>
+    </div>
   );
 }
 

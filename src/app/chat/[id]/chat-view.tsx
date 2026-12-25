@@ -5,9 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useEffectEvent, useOptimistic, useRef, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
+import { CardsButton } from "@/components/chat/cards-button";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
-import { QuestionForm } from "@/components/chat/question-form";
+import { QuestionForm, type QuestionBox } from "@/components/chat/question-form";
 import { uploadFile } from "@/components/chat/upload-file";
+import { DownloadButton } from "@/components/download/download-button";
+import { isTeaching, useFileRequest } from "@/components/download/use-file-request";
 import { PageBand } from "@/components/page-band";
 import { requestAnswer } from "@/lib/answer-stream";
 import { findCategory } from "@/lib/categories";
@@ -25,6 +28,7 @@ export function ChatView({ chat }: { chat: Chat }) {
   const router = useRouter();
   const [writing, setWriting] = useState<LiveAnswer | null>(null);
   const [failure, setFailure] = useState<(Target & { message: string }) | null>(null);
+  const box = useRef<QuestionBox>(null);
   const startedFor = useRef<number | null>(null);
   // Shown while the question is saved; the saved one replaces it.
   const [pendingQuestion, showPendingQuestion] = useOptimistic<string | null>(null);
@@ -68,6 +72,20 @@ export function ChatView({ chat }: { chat: Chat }) {
       }),
     );
   }
+
+  const files = useFileRequest(
+    chat.messages,
+    (messageId) =>
+      messageId === null
+        ? { type: "chat", chatId: chat.id }
+        : { type: "answer", chatId: chat.id, messageId },
+    (question) =>
+      startTransition(async () => {
+        showPendingQuestion(question);
+        const result = await askInChat(chat.id, question);
+        if (result.error) box.current?.fill(question);
+      }),
+  );
 
   // A chat that ends with a question still needs its answer.
   const last = chat.messages.at(-1);
@@ -121,12 +139,27 @@ export function ChatView({ chat }: { chat: Chat }) {
           feedback={{ values: chat.feedback, onMark: markAnswer }}
           pendingQuestion={pendingQuestion}
           onExplainError={explainError}
+          quizSource={({ id }) => ({ messageId: id })}
+          fileSource={({ id }) => ({ type: "answer", chatId: chat.id, messageId: id })}
+          onQuizCounted={() => router.refresh()}
         />
+        {/* Refusals have no links, and nothing to learn. */}
+        {!live && !pendingQuestion && chat.messages.some(isTeaching) && (
+          <div className="flex flex-wrap justify-center gap-2">
+            <CardsButton source={{ chatId: chat.id }} onMade={() => router.refresh()} />
+            <DownloadButton source={{ type: "chat", chatId: chat.id }} label="Download chat" />
+          </div>
+        )}
+        {files.dialog}
         <QuestionForm
+          ref={box}
           pinned
           disabled={live !== null}
           attach="allowed"
+          category={findCategory(chat.category)?.id}
+          onStudied={() => router.refresh()}
           onAsk={async (question, file) => {
+            if (!file && files.open(question)) return {};
             showPendingQuestion(question);
             const upload = file ? await uploadFile(file) : null;
             if (upload && "error" in upload) return upload;

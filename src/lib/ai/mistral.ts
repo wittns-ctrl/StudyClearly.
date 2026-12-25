@@ -70,7 +70,7 @@ export const mistral: Provider = {
     throw new ProviderError(`Mistral ${path}: unreadable file check`);
   },
 
-  streamChat(model, messages, cancel) {
+  streamChat(model, messages, cancel, schema) {
     const path = "/chat/completions";
     const body = {
       model,
@@ -78,6 +78,8 @@ export const mistral: Provider = {
       stream: true,
       temperature: 0.3,
       max_tokens: 3000,
+      // The prompts describe the JSON, too.
+      ...(schema ? { response_format: { type: "json_object" } } : {}),
     };
     return streamText(
       `Mistral ${path}`,

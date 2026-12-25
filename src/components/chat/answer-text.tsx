@@ -12,7 +12,10 @@ import { preloadCanvas, useCanvas } from "@/components/canvas/canvas-context";
 import { Button } from "@/components/ui/button";
 import { canvasLanguage, CANVAS_LANGUAGES } from "@/lib/code-errors";
 import { parseGraph } from "@/lib/function-graph";
+import { parseParts } from "@/lib/labelled-diagram";
+import { withDollarMath } from "@/lib/math-text";
 import { FunctionGraph } from "./function-graph";
+import { LabelledDiagram } from "./labelled-diagram";
 import { MermaidDiagram } from "./mermaid-diagram";
 
 /** True while the answer is still arriving, when diagrams may be incomplete. */
@@ -60,15 +63,16 @@ function CodeBlock(props: ComponentProps<"pre"> & { node?: Element }) {
     .find((name) => name.startsWith("language-"))
     ?.slice("language-".length)
     .toLowerCase();
-  if (code && (tag === "mermaid" || tag === "graph")) {
+  if (code && (tag === "mermaid" || tag === "graph" || tag === "parts")) {
     return <Drawing kind={tag} source={textOf(code).trim()} />;
   }
   return <PlainCodeBlock {...props} code={code} tag={tag} />;
 }
 
-function Drawing({ kind, source }: { kind: "mermaid" | "graph"; source: string }) {
+function Drawing({ kind, source }: { kind: "mermaid" | "graph" | "parts"; source: string }) {
   const writing = use(WritingContext);
   const graph = useMemo(() => (kind === "graph" ? parseGraph(source) : null), [kind, source]);
+  const parts = useMemo(() => (kind === "parts" ? parseParts(source) : null), [kind, source]);
   if (writing) {
     return (
       <p className="animate-pulse rounded-lg border p-3 text-sm text-muted-foreground">
@@ -78,9 +82,10 @@ function Drawing({ kind, source }: { kind: "mermaid" | "graph"; source: string }
   }
   if (kind === "mermaid") return <MermaidDiagram key={source} code={source} />;
   if (graph) return <FunctionGraph spec={graph} />;
+  if (parts) return <LabelledDiagram spec={parts} />;
   return (
     <p className="rounded-lg border p-3 text-sm text-muted-foreground">
-      This graph could not be drawn.
+      This {kind === "graph" ? "graph" : "diagram"} could not be drawn.
     </p>
   );
 }
@@ -147,18 +152,4 @@ export function AnswerText({ children, writing = false }: { children: string; wr
       </div>
     </WritingContext>
   );
-}
-
-/** Models sometimes write \( \) and \[ \], which the math plugin does not read. */
-function withDollarMath(text: string) {
-  return text
-    .split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/)
-    .map((part, index) =>
-      index % 2 === 1
-        ? part // Code stays as it is.
-        : part
-            .replace(/\\\[([\s\S]*?)\\\]/g, (_, math) => `\n$$\n${math.trim()}\n$$\n`)
-            .replace(/\\\((.*?)\\\)/g, (_, math) => `$${math.trim()}$`),
-    )
-    .join("");
 }

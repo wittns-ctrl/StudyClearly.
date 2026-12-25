@@ -25,8 +25,24 @@ const SECTIONS: LegalSection[] = [
       },
       { label: "Chats", text: "Your chats, and how many questions you ask each day." },
       {
+        label: "Progress",
+        text: "Your daily goal, how much you practised on each day, and the topics you earned a badge for.",
+      },
+      {
+        label: "Exam plans",
+        text: "The exams you plan: their name, subject, date and topics, your free time, and the tasks you finished. You can delete each plan, and all go with your account.",
+      },
+      {
+        label: "Flashcards",
+        text: "The cards you make or edit, their topics, and when and how you rated each one, to choose its next review. They stay when you delete the chat they came from. You can delete each card, and all go with your account.",
+      },
+      {
+        label: "Quizzes",
+        text: "The quizzes you make, their topics, your answers and your scores. They stay when you delete the chat they came from, and are deleted with your account.",
+      },
+      {
         label: "Files you attach",
-        text: "Files you attach to a question (photos, PDFs and Word files). Each file is kept only until its answer is written, then deleted; files that are never used are deleted within an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken.",
+        text: "Files you attach to a question, or make a quiz or flashcards from (photos, PDFs and Word files). Each file is kept only until its answer, quiz or cards are written, then deleted; files that are never used are deleted within an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken. Files you download from Sage are made when you ask for them, and we do not keep a copy.",
       },
       {
         label: "Your feedback",
@@ -55,7 +71,7 @@ const SECTIONS: LegalSection[] = [
       },
       {
         label: "Chats and choices",
-        text: "Guest chats are not saved. Your level and style choices stay in your browser.",
+        text: "Guest chats and quizzes are not saved. Your level and style choices stay in your browser.",
       },
     ],
   },
@@ -64,7 +80,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: `${AI_COMPANY}, for answers`,
-        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach to that question. We do not send your email address. Do not put private details in your questions or files.`,
+        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach. We do not send your email address. Do not put private details in your questions or files.`,
       },
       ...(GEMINI
         ? [
@@ -95,7 +111,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: "Your whole account",
-        text: "Open Settings and choose Delete my account. This removes your account, all your chats and your payment records, and cancels any plan renewal.",
+        text: "Open Settings and choose Delete my account. This removes your account, all your chats, quizzes, results, flashcards, exam plans and progress, and your payment records, and cancels any plan renewal.",
       },
       { label: "One chat", text: "You can also delete a single chat from My chats." },
       {

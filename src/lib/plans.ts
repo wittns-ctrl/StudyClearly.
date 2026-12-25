@@ -16,6 +16,9 @@ export const PAID_PLANS: PaidPlanId[] = ["plus", "pro"];
 /** Quick fixes and "Explain my error", per day, on every plan. */
 export const QUICK_FIXES_PER_DAY = 60;
 
+/** Marking short quiz answers and explaining mistakes, per day, on every plan. */
+export const STUDY_TOOLS_PER_DAY = 60;
+
 export function isPaidPlan(value: unknown): value is PaidPlanId {
   return value === "plus" || value === "pro";
 }

@@ -1,4 +1,13 @@
-import { HouseIcon, MessagesSquareIcon, PlusIcon, SettingsIcon, SparklesIcon } from "lucide-react";
+import {
+  CalendarCheckIcon,
+  ChartNoAxesColumnIcon,
+  HouseIcon,
+  LayersIcon,
+  MessagesSquareIcon,
+  PlusIcon,
+  SettingsIcon,
+  SparklesIcon,
+} from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -50,6 +59,18 @@ export async function Sidebar() {
           <MessagesSquareIcon aria-hidden />
           <SidebarLabel>My chats</SidebarLabel>
         </NavLink>
+        <NavLink href="/flashcards">
+          <LayersIcon aria-hidden />
+          <SidebarLabel>Flashcards</SidebarLabel>
+        </NavLink>
+        <NavLink href="/exams">
+          <CalendarCheckIcon aria-hidden />
+          <SidebarLabel>Exams</SidebarLabel>
+        </NavLink>
+        <NavLink href="/progress">
+          <ChartNoAxesColumnIcon aria-hidden />
+          <SidebarLabel>Progress</SidebarLabel>
+        </NavLink>
         <NavLink href="/plans">
           <SparklesIcon aria-hidden />
           <SidebarLabel>Plans</SidebarLabel>
@@ -59,8 +80,9 @@ export async function Sidebar() {
           <SidebarLabel>Settings</SidebarLabel>
         </NavLink>
       </nav>
-      {/* Icons alone would not tell the chats apart, so the shrunk sidebar leaves them out. */}
-      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible">
+      {/* Icons alone would not tell the chats apart, so the shrunk sidebar leaves them out. So do
+          short screens, which have no room for them. */}
+      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible [@media(max-height:800px)]:invisible">
         <Suspense fallback={null}>
           <RecentChats />
         </Suspense>
