@@ -24,6 +24,10 @@ const SECTIONS: LegalSection[] = [
     title: "Your account",
     points: [
       {
+        label: "Your age",
+        text: "You must be 13 or over to have an account. If you are 13 to 15, a parent or guardian has to agree first. Tell us your real age group.",
+      },
+      {
         label: "One person, one account",
         text: "Keep your password to yourself. One account is for one person.",
       },

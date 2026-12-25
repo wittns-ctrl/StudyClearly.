@@ -15,7 +15,8 @@ alter default privileges in schema public grant execute on functions to anon, au
 grant usage on schema public to anon, authenticated, service_role;
 create schema auth; grant usage on schema auth to anon, authenticated, service_role;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text,
-  email_confirmed_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb);
+  email_confirmed_at timestamptz, created_at timestamptz default now(), raw_user_meta_data jsonb,
+  raw_app_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as
   $$ select coalesce(
     nullif(current_setting('request.jwt.claim.sub', true), ''),

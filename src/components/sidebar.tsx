@@ -92,7 +92,7 @@ export async function Sidebar() {
       </nav>
       {/* Icons alone would not tell the chats apart, so the shrunk sidebar leaves them out. So do
           short screens, which have no room for them. */}
-      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible [@media(max-height:800px)]:invisible">
+      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible [@media(max-height:860px)]:invisible">
         <Suspense fallback={null}>
           <RecentChats />
         </Suspense>

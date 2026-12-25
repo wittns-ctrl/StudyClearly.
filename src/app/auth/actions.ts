@@ -2,7 +2,7 @@
 
 import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/account";
+import { requireSession } from "@/lib/account";
 import { passwordProblem } from "@/lib/password";
 import { SITE_URL } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -144,7 +144,7 @@ export async function requestPasswordReset(
 }
 
 export async function resetPassword(_state: AuthState, formData: FormData): Promise<AuthState> {
-  await requireUser();
+  await requireSession();
   const password = readPassword(formData);
   const problem = passwordProblem(password);
   if (problem) return { error: problem };

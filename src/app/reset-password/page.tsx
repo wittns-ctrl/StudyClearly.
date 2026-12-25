@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { resetPassword } from "@/app/auth/actions";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
-import { requireUser } from "@/lib/account";
+import { requireSession } from "@/lib/account";
 
 export const metadata: Metadata = { title: "Choose a new password" };
 
@@ -18,7 +18,7 @@ export default function ResetPasswordPage() {
 }
 
 async function ResetPasswordForm() {
-  await requireUser();
+  await requireSession();
   return (
     <AuthForm
       action={resetPassword}

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getProfile, getUser } from "@/lib/account";
+import { getProfile, getSession } from "@/lib/account";
 import { ExamAhead } from "@/components/exam-ahead";
 import { Greeting } from "@/components/greeting";
 import { LogoMark } from "@/components/logo";
@@ -31,7 +31,8 @@ export default function HomePage() {
 }
 
 async function Start() {
-  const user = await getUser();
+  const user = await getSession();
+  if (user && user.state !== "ready") redirect("/age");
   const profile = user && (await getProfile(user.id));
   // No profile means the account was deleted on another device.
   if (!profile) {
