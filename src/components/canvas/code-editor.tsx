@@ -23,6 +23,8 @@ function load(language: CanvasLanguage) {
     import("codemirror"),
     import("@codemirror/view"),
     import("@codemirror/state"),
+    import("@codemirror/language"),
+    import("@lezer/highlight"),
     language === "python"
       ? import("@codemirror/lang-python").then((module) => module.python())
       : language === "javascript"
@@ -56,8 +58,14 @@ export function CodeEditor({
     let view: EditorView | undefined;
     let isCancelled = false;
     void (async () => {
-      const [{ EditorView, basicSetup }, { keymap }, { Prec }, languageSupport] =
-        await loadEditor(language);
+      const [
+        { EditorView, basicSetup },
+        { keymap },
+        { Prec },
+        { HighlightStyle, syntaxHighlighting },
+        { tags },
+        languageSupport,
+      ] = await loadEditor(language);
       if (isCancelled || !parent.current) return;
       view = new EditorView({
         doc: initial,
@@ -65,6 +73,30 @@ export function CodeEditor({
         extensions: [
           basicSetup,
           languageSupport,
+          // Colours from globals.css, so the code follows the theme.
+          syntaxHighlighting(
+            HighlightStyle.define([
+              { tag: [tags.keyword, tags.operatorKeyword], color: "var(--code-keyword)" },
+              {
+                tag: [tags.string, tags.special(tags.string), tags.regexp],
+                color: "var(--code-string)",
+              },
+              { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "var(--code-number)" },
+              {
+                tag: [
+                  tags.definition(tags.variableName),
+                  tags.function(tags.variableName),
+                  tags.tagName,
+                  tags.className,
+                  tags.attributeName,
+                  tags.propertyName,
+                ],
+                color: "var(--code-name)",
+              },
+              { tag: [tags.comment, tags.meta], color: "var(--code-comment)" },
+              { tag: tags.invalid, color: "var(--destructive)" },
+            ]),
+          ),
           Prec.highest(
             keymap.of([
               {
@@ -82,6 +114,35 @@ export function CodeEditor({
           EditorView.contentAttributes.of({ "aria-label": label }),
           EditorView.theme({
             "&": { height: "100%", fontSize: "16px" },
+            ".cm-content": { caretColor: "var(--foreground)" },
+            ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--foreground)" },
+            ".cm-gutters": {
+              backgroundColor: "var(--card)",
+              color: "var(--muted-foreground)",
+              borderRightColor: "var(--border)",
+            },
+            ".cm-activeLine, .cm-activeLineGutter": {
+              backgroundColor: "color-mix(in srgb, var(--muted) 50%, transparent)",
+            },
+            "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground":
+              { backgroundColor: "var(--code-selection)" },
+            "&.cm-focused .cm-matchingBracket, .cm-selectionMatch": {
+              backgroundColor: "var(--brand-soft)",
+            },
+            ".cm-tooltip, .cm-panels": {
+              backgroundColor: "var(--popover)",
+              color: "var(--popover-foreground)",
+              borderColor: "var(--border)",
+            },
+            ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
+              backgroundColor: "var(--primary)",
+              color: "var(--primary-foreground)",
+            },
+            ".cm-foldPlaceholder": {
+              backgroundColor: "var(--muted)",
+              borderColor: "var(--border)",
+              color: "var(--foreground)",
+            },
             ".cm-scroller": { fontFamily: "var(--font-mono), monospace", lineHeight: "1.5" },
           }),
         ],

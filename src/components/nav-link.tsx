@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+/** A row in the sidebar: a page or a button. */
+export const SIDEBAR_ITEM =
+  "group/item relative flex h-11 items-center gap-3 rounded-xl px-3 group-data-shrunk/sidebar:justify-center group-data-shrunk/sidebar:px-0 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-text [&_svg]:size-4.5 [&_svg]:shrink-0";
+
 /** The words beside a sidebar icon. In the shrunk sidebar they pop out beside it when pointed at. */
 export function SidebarLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="truncate group-data-shrunk/sidebar:pointer-events-none group-data-shrunk/sidebar:absolute group-data-shrunk/sidebar:left-full group-data-shrunk/sidebar:ml-3 group-data-shrunk/sidebar:rounded-lg group-data-shrunk/sidebar:bg-foreground group-data-shrunk/sidebar:px-2.5 group-data-shrunk/sidebar:py-1.5 group-data-shrunk/sidebar:text-xs group-data-shrunk/sidebar:text-white group-data-shrunk/sidebar:opacity-0 group-data-shrunk/sidebar:group-hover/item:opacity-100 group-data-shrunk/sidebar:group-focus-visible/item:opacity-100">
+    <span className="truncate group-data-shrunk/sidebar:pointer-events-none group-data-shrunk/sidebar:absolute group-data-shrunk/sidebar:left-full group-data-shrunk/sidebar:ml-3 group-data-shrunk/sidebar:rounded-lg group-data-shrunk/sidebar:bg-foreground group-data-shrunk/sidebar:px-2.5 group-data-shrunk/sidebar:py-1.5 group-data-shrunk/sidebar:text-xs group-data-shrunk/sidebar:text-background group-data-shrunk/sidebar:opacity-0 group-data-shrunk/sidebar:group-hover/item:opacity-100 group-data-shrunk/sidebar:group-focus-visible/item:opacity-100">
       {children}
     </span>
   );
@@ -16,11 +20,7 @@ export function SidebarLabel({ children }: { children: React.ReactNode }) {
 export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   const isCurrent = usePathname() === href;
   return (
-    <Link
-      href={href}
-      aria-current={isCurrent ? "page" : undefined}
-      className="group/item relative flex h-11 items-center gap-3 rounded-xl px-3 group-data-shrunk/sidebar:justify-center group-data-shrunk/sidebar:px-0 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-text [&_svg]:size-4.5 [&_svg]:shrink-0"
-    >
+    <Link href={href} aria-current={isCurrent ? "page" : undefined} className={SIDEBAR_ITEM}>
       {children}
     </Link>
   );

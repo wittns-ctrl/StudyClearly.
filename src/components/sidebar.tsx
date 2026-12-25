@@ -8,6 +8,7 @@ import { NavLink, SidebarLabel } from "@/components/nav-link";
 import { NewChatLink } from "@/components/new-chat-link";
 import { RecentChats } from "@/components/recent-chats";
 import { SidebarFrame } from "@/components/sidebar-frame";
+import { ThemeButton } from "@/components/theme-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
 import { questionsToday } from "@/lib/answers";
@@ -64,6 +65,7 @@ export async function Sidebar() {
           <RecentChats />
         </Suspense>
       </div>
+      <ThemeButton place="sidebar" />
       <Suspense fallback={null}>
         <AccountCard userId={user.id} email={user.email} />
       </Suspense>
@@ -105,7 +107,7 @@ async function AccountCard({ userId, email }: { userId: string; email: string })
           </p>
           <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-linear-to-r from-[#d3e59a] to-brand"
+              className="h-full rounded-full bg-linear-to-r from-[color-mix(in_oklch,var(--brand),white_60%)] to-brand"
               style={{ width: `${Math.min(100, (used / questionsPerDay) * 100)}%` }}
             />
           </div>

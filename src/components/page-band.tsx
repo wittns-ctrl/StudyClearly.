@@ -28,7 +28,7 @@ export function PageBand({
           fill
           sizes="(min-width: 640px) 100vw, 200vw"
           loading="eager"
-          className="-z-10 mask-t-from-60% mask-b-from-55% object-cover object-[70%_42%]"
+          className="-z-10 filter-(--scenery-filter) mask-t-from-60% mask-b-from-55% object-cover object-[70%_42%]"
         />
       )}
       <div className={cn("mx-auto w-full", width)}>{children}</div>

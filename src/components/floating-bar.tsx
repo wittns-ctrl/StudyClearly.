@@ -32,7 +32,7 @@ export function FloatingBar({
         className={cn(
           "mx-auto flex h-16 max-w-[66rem] items-center justify-between gap-2 rounded-full border px-2 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4",
           scrolled
-            ? "border-white/60 bg-card/60 shadow-lg shadow-[#24382f]/10 backdrop-blur-lg backdrop-saturate-150"
+            ? "border-card/60 bg-card/60 shadow-lg shadow-[#24382f]/10 backdrop-blur-lg backdrop-saturate-150"
             : "border-transparent",
         )}
       >
