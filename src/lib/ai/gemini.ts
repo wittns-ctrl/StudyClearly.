@@ -102,7 +102,7 @@ export const gemini: Provider = {
     return check(model, prompt, fileParts(files), signal, START_TIMEOUT_MS * 2);
   },
 
-  streamChat(model, messages, cancel) {
+  streamChat(model, messages, cancel, schema) {
     const path = `${model}:streamGenerateContent?alt=sse`;
     const system = messages.filter(({ role }) => role === "system");
     const body = {
@@ -117,6 +117,7 @@ export const gemini: Provider = {
       generationConfig: {
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         thinkingConfig: { thinkingLevel: THINKING_LEVEL },
+        ...(schema ? { responseMimeType: "application/json", responseSchema: schema } : {}),
       },
     };
     return streamText(

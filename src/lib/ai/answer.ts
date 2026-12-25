@@ -54,7 +54,7 @@ export type HistoryItem = {
 
 export type Answer = { content: string; links: string[] };
 
-const provider = { gemini, mistral }[PROVIDER];
+export const provider = { gemini, mistral }[PROVIDER];
 
 const LINKS_MARKER = "[[LINKS:";
 const MAX_LINKS = 3;
@@ -115,7 +115,7 @@ export async function writeAnswer(request: AnswerRequest, on: Listener): Promise
 }
 
 /** Returns the reply to give instead of an answer, or null if the texts and files are fine. */
-async function screen(texts: string[], files: FilePart[]): Promise<string | null> {
+export async function screen(texts: string[], files: FilePart[] = []): Promise<string | null> {
   const checks = [
     ...(texts.length > 0
       ? [

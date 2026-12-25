@@ -121,6 +121,8 @@ export function ChatView({ chat }: { chat: Chat }) {
           feedback={{ values: chat.feedback, onMark: markAnswer }}
           pendingQuestion={pendingQuestion}
           onExplainError={explainError}
+          quizSource={({ id }) => ({ messageId: id })}
+          onQuizCounted={() => router.refresh()}
         />
         <QuestionForm
           pinned

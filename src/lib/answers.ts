@@ -17,7 +17,7 @@ export const QUICK_FIX_LIMIT_MESSAGE =
 type BeginStatus = "ok" | "done" | "busy" | "limit" | "none";
 type GuestStatus = { status: "ok" | "guest" | "network" | "all"; left: number };
 
-async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
+export async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await createAdminClient().rpc(name, args);
   if (error) throw new Error(`${name} failed: ${error.message}`);
   return data as T;
@@ -33,7 +33,7 @@ const REPEAT_DELAY_MS = 500;
  * Like call, but tries again after a passing network error. Only for functions that are
  * safe to run twice, because the first attempt may have reached the database.
  */
-async function callRepeatable(name: string, args: Record<string, unknown>): Promise<void> {
+export async function callRepeatable(name: string, args: Record<string, unknown>): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
     const { error, status } = await createAdminClient().rpc(name, args);
     if (!error) return;

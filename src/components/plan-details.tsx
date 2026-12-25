@@ -15,7 +15,7 @@ export function PlanFeatures({ plan }: { plan: PlanId }) {
   const features = [
     unlimited ? "Unlimited questions" : `${questionsPerDay} questions a day`,
     `${QUICK_FIXES_PER_DAY} quick fixes and error explanations a day`,
-    "All subjects, the code canvas and saved chats",
+    "Quizzes, the code canvas and saved chats, in all subjects",
   ];
   return (
     <ul className="flex flex-1 flex-col gap-2 text-sm">

@@ -25,6 +25,10 @@ const SECTIONS: LegalSection[] = [
       },
       { label: "Chats", text: "Your chats, and how many questions you ask each day." },
       {
+        label: "Quizzes",
+        text: "The quizzes you make, their topics, your answers and your scores. They stay when you delete the chat they came from, and are deleted with your account.",
+      },
+      {
         label: "Files you attach",
         text: "Files you attach to a question (photos, PDFs and Word files). Each file is kept only until its answer is written, then deleted; files that are never used are deleted within an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken.",
       },
@@ -55,7 +59,7 @@ const SECTIONS: LegalSection[] = [
       },
       {
         label: "Chats and choices",
-        text: "Guest chats are not saved. Your level and style choices stay in your browser.",
+        text: "Guest chats and quizzes are not saved. Your level and style choices stay in your browser.",
       },
     ],
   },
@@ -95,7 +99,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: "Your whole account",
-        text: "Open Settings and choose Delete my account. This removes your account, all your chats and your payment records, and cancels any plan renewal.",
+        text: "Open Settings and choose Delete my account. This removes your account, all your chats, quizzes and results, and your payment records, and cancels any plan renewal.",
       },
       { label: "One chat", text: "You can also delete a single chat from My chats." },
       {

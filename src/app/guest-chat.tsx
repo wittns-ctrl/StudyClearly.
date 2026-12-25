@@ -206,6 +206,13 @@ export function GuestChat({
                   live={live}
                   pendingQuestion={pendingQuestion}
                   onExplainError={explainError}
+                  quizSource={({ content }) => ({
+                    guest: true,
+                    category,
+                    preferences,
+                    answer: content,
+                  })}
+                  onQuizCounted={setQuestionsLeft}
                   failure={failure && { message: failure.message, onRetry: failure.retry }}
                   onQuickFix={(sourceId, quickFix) =>
                     void write(messages.slice(0, sourceId + 1), quickFix)

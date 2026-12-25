@@ -14,16 +14,23 @@ export type ChatMessage = {
   files?: FilePart[];
 };
 
+/** The shape of a JSON reply, as an OpenAPI schema. */
+export type JsonSchema = Record<string, unknown>;
+
 export type Provider = {
   /** Returns the blocked categories (see settings.ts) that apply to any of the texts. */
   moderate(model: string, texts: string[], signal: AbortSignal): Promise<Set<string>>;
   /** The same for photos and PDFs. */
   moderateFiles(model: string, files: FilePart[], signal: AbortSignal): Promise<Set<string>>;
-  /** Streams the text of a reply. */
+  /**
+   * Streams the text of a reply. With a schema, the reply is JSON of that shape; it can still
+   * be wrong or cut off, so check it.
+   */
   streamChat(
     model: string,
     messages: ChatMessage[],
     signal: AbortSignal,
+    schema?: JsonSchema,
   ): AsyncGenerator<string, void>;
 };
 

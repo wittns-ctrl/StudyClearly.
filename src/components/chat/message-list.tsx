@@ -8,10 +8,12 @@ import { FormError } from "@/components/form-message";
 import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import type { Message } from "@/lib/chats";
+import type { QuizSource } from "@/lib/quiz-client";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
 import { findQuickFix, QUICK_FIXES, type QuickFixId } from "@/lib/quick-fixes";
 import { findLinks } from "@/lib/trusted-links";
 import { AttachmentIcon } from "./question-form";
+import { QuizButton } from "./quiz-button";
 
 // Loaded only when there is an answer to show; the math renderer is large.
 const AnswerText = dynamic(() => import("./answer-text").then((module) => module.AnswerText));
@@ -37,6 +39,10 @@ type Props = {
   };
   /** Sends an error from the code canvas to the AI. */
   onExplainError?: (request: CodeError) => Promise<{ error?: string }>;
+  /** What "Quiz me on this" makes a quiz from. */
+  quizSource: (answer: Message) => QuizSource;
+  /** A new quiz was counted as a question. Guests are told how many they have left. */
+  onQuizCounted?: (questionsLeft: number | null) => void;
 };
 
 export function MessageList({
@@ -47,6 +53,8 @@ export function MessageList({
   feedback,
   pendingQuestion,
   onExplainError,
+  quizSource,
+  onQuizCounted,
 }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const lastQuestionId = messages.findLast(({ role }) => role === "user")?.id;
@@ -99,6 +107,9 @@ export function MessageList({
                     disabled={isWriting}
                     onPick={(quickFix) => onQuickFix(message.id, quickFix)}
                   />
+                )}
+                {message.links.length > 0 && (
+                  <QuizButton source={quizSource(message)} onCounted={onQuizCounted} />
                 )}
               </div>
             </section>

@@ -15,6 +15,11 @@ export function useCanvas() {
   return use(CanvasContext);
 }
 
+/** Hides "Open in canvas" inside, such as in a quiz. */
+export function WithoutCanvas({ children }: { children: React.ReactNode }) {
+  return <CanvasContext value={null}>{children}</CanvasContext>;
+}
+
 // The editor and runner load only when there is code to open.
 const loadCanvas = () => import("./code-canvas");
 const CodeCanvas = dynamic(() => loadCanvas().then((module) => module.CodeCanvas), {
