@@ -2,13 +2,14 @@ import "server-only";
 import { after } from "next/server";
 import { BlockedError } from "@/lib/ai/provider";
 import { RefusedError } from "@/lib/ai/generate";
-import { REFUSAL } from "@/lib/ai/settings";
+import { NOTHING_TO_LEARN, REFUSAL } from "@/lib/ai/settings";
+import { dropNoteStudy } from "@/lib/notes";
 import { questionLimitMessage, type PlanId } from "@/lib/plans";
 import type { StudyFailure } from "@/lib/quiz-client";
 import { dropFileStudy } from "@/lib/quizzes";
 import { discardUpload, UploadError, uploadErrorMessage, type Attachment } from "@/lib/uploads";
 
-// Shared by the quiz and flashcard routes.
+// Shared by the quiz and flashcard routes: making things from files and notes.
 
 export const limitReached = (plan: PlanId): StudyFailure => ({
   code: "limit",
@@ -26,6 +27,9 @@ export function early<T>(work: Promise<T>): Promise<T> {
   work.catch(() => {});
   return work;
 }
+
+const refusalOf = (error: unknown) =>
+  error instanceof RefusedError ? error.message : error instanceof BlockedError ? REFUSAL : null;
 
 /**
  * Makes something from an upload that was counted already, then deletes the file once the reply
@@ -47,17 +51,47 @@ export async function withFile<T>(
     discard();
     return result;
   } catch (error) {
-    if (error instanceof RefusedError || error instanceof BlockedError) {
+    const refusal = refusalOf(error);
+    if (refusal) {
       await dropFileStudy(userId, uploadId).catch((cause) => console.error(cause));
       discard();
-      return {
-        code: "refused",
-        error: error instanceof RefusedError ? error.message : REFUSAL,
-      };
+      return { code: "refused", error: refusal };
     }
     await giveBack().catch((cause) => console.error(cause));
     if (!(error instanceof UploadError)) throw error;
     discard();
     return fileLost(error);
+  }
+}
+
+export const NOTE_TOO_SHORT: StudyFailure = {
+  code: "refused",
+  error: "This note is very short. Write a few sentences first, then try again.",
+};
+
+/** The same for a note, which stays. It is read like a file: only as material. */
+export async function withNote<T>(
+  userId: string,
+  note: { id: string; title: string; content: string },
+  giveBack: () => Promise<unknown>,
+  make: (attachment: Attachment) => Promise<T>,
+): Promise<T | StudyFailure> {
+  try {
+    const text = `${note.title}\n\n${note.content}`;
+    return await make({ kind: "word", name: note.title, text });
+  } catch (error) {
+    const refusal = refusalOf(error);
+    if (refusal) {
+      await dropNoteStudy(userId, note.id).catch((cause) => console.error(cause));
+      return {
+        code: "refused",
+        error:
+          refusal === NOTHING_TO_LEARN
+            ? "Sage could not find anything to study in this note. Write a little more, then try again."
+            : refusal,
+      };
+    }
+    await giveBack().catch((cause) => console.error(cause));
+    throw error;
   }
 }

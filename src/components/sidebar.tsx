@@ -4,6 +4,7 @@ import {
   HouseIcon,
   LayersIcon,
   MessagesSquareIcon,
+  NotebookPenIcon,
   PlusIcon,
   SettingsIcon,
   SparklesIcon,
@@ -58,6 +59,10 @@ export async function Sidebar() {
         <NavLink href="/chats">
           <MessagesSquareIcon aria-hidden />
           <SidebarLabel>My chats</SidebarLabel>
+        </NavLink>
+        <NavLink href="/notes">
+          <NotebookPenIcon aria-hidden />
+          <SidebarLabel>Notes</SidebarLabel>
         </NavLink>
         <NavLink href="/flashcards">
           <LayersIcon aria-hidden />

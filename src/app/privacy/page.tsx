@@ -37,6 +37,10 @@ const SECTIONS: LegalSection[] = [
         text: "The cards you make or edit, their topics, and when and how you rated each one, to choose its next review. They stay when you delete the chat they came from. You can delete each card, and all go with your account.",
       },
       {
+        label: "Notes",
+        text: "The notes you write, the answers you save as notes, and your folders. Other learners cannot see them. They stay when you delete the chat they came from. You can delete each note, and all go with your account.",
+      },
+      {
         label: "Quizzes and mock exams",
         text: "The quizzes and mock exams you make, their topics, your answers and your scores. They stay when you delete the chat they came from, and are deleted with your account.",
       },
@@ -88,7 +92,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: `${AI_COMPANY}, for answers`,
-        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach. If you make a picture, we send the answer it is for and what you want it to show. If you ask by voice, we send your recording. We do not send your email address. Do not put private details in your questions or files.`,
+        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach. If you make a picture, we send the answer it is for and what you want it to show. If you make a quiz or flashcards from a note, we send that note. If you ask by voice, we send your recording. We do not send your email address. Do not put private details in your questions or files.`,
       },
       ...(GEMINI
         ? [
@@ -119,7 +123,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: "Your whole account",
-        text: "Open Settings and choose Delete my account. This removes your account, all your chats, pictures, quizzes, mock exams, results, flashcards, exam plans and progress, and your payment records, and cancels any plan renewal.",
+        text: "Open Settings and choose Delete my account. This removes your account, all your chats, pictures, quizzes, mock exams, results, flashcards, notes, exam plans and progress, and your payment records, and cancels any plan renewal.",
       },
       { label: "One chat", text: "You can also delete a single chat from My chats." },
       {

@@ -5,10 +5,11 @@ import { BandPage, LoadingCard } from "@/components/page-band";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/account";
 import { listChats, searchChats } from "@/lib/chats";
+import { plainSnippet } from "@/lib/note";
 import { MAX_QUESTION_LENGTH } from "@/lib/questions";
 import { ChatRow } from "./chat-row";
-import { PendingLabel } from "./pending-label";
-import { SearchForm } from "./search-form";
+import { PendingLabel } from "@/components/pending-label";
+import { SearchForm } from "@/components/search-form";
 
 export const metadata: Metadata = { title: "My chats" };
 
@@ -50,7 +51,7 @@ async function ChatList({ searchParams }: Pick<PageProps<"/chats">, "searchParam
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-3xl bg-card p-3 shadow-soft">
-        <SearchForm query={query} maxLength={MAX_QUESTION_LENGTH} />
+        <SearchForm path="/chats" label="Search my chats" query={query} />
       </div>
       {query && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -94,12 +95,4 @@ async function ChatList({ searchParams }: Pick<PageProps<"/chats">, "searchParam
       )}
     </div>
   );
-}
-
-/** Answers are Markdown with LaTeX, so drop the symbols that would show as clutter. */
-function plainSnippet(text: string) {
-  return text
-    .replace(/\*\*|__|`+|\$+|^#+\s*/gm, "")
-    .replace(/\s+/g, " ")
-    .trim();
 }

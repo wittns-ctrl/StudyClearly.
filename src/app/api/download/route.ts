@@ -8,6 +8,7 @@ import {
   answerFile,
   chatFile,
   fileName,
+  noteFile,
   planFile,
   quizFile,
   type StudyFile,
@@ -17,6 +18,7 @@ import { toPdf, toPreview } from "@/lib/files/pdf";
 import type { FilePreview } from "@/lib/files/request";
 import { plainText } from "@/lib/files/plain";
 import { toWord } from "@/lib/files/word";
+import { getNote } from "@/lib/notes";
 import { findQuickFix } from "@/lib/quick-fixes";
 import { isObject, readQuestions, readText } from "@/lib/quiz";
 import { getQuiz } from "@/lib/quizzes";
@@ -116,6 +118,10 @@ async function findFile(source: Source, withAnswers: boolean): Promise<StudyFile
   if (source.type === "plan") {
     const plan = await openPlan(user.id, source.planId);
     return plan && planFile(plan, day);
+  }
+  if (source.type === "note") {
+    const note = await getNote(source.noteId);
+    return note && noteFile(note, day);
   }
   return null;
 }

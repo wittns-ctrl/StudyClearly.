@@ -18,7 +18,14 @@ import type { Chat } from "@/lib/chats";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
 import { EDUCATION_LEVELS, LEARNING_STYLES } from "@/lib/preferences";
 import type { QuickFixId } from "@/lib/quick-fixes";
-import { adjustChat, askInChat, explainErrorInChat, markAnswer, removePicture } from "./actions";
+import {
+  adjustChat,
+  askInChat,
+  explainErrorInChat,
+  markAnswer,
+  removePicture,
+  saveToNotes,
+} from "./actions";
 
 const BUSY_WAIT_MS = 3_000;
 
@@ -147,6 +154,7 @@ export function ChatView({ chat, canMakePictures }: { chat: Chat; canMakePicture
                 }
               : undefined
           }
+          notes={{ values: chat.notes, onSave: (messageId) => saveToNotes(chat.id, messageId) }}
           pendingQuestion={pendingQuestion}
           onExplainError={explainError}
           quizSource={({ id }) => ({ messageId: id })}

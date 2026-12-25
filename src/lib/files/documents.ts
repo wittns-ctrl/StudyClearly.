@@ -3,6 +3,7 @@ import type { Message } from "@/lib/chats";
 import { CODE_ERROR_HEADING } from "@/lib/code-errors";
 import type { OpenPlan } from "@/lib/exam-plans";
 import { addDays } from "@/lib/progress";
+import { noteMarkdown, titleFrom, type NoteText } from "@/lib/note";
 import { answerLabel } from "@/lib/quick-fixes";
 import { rightAnswer, type Quiz } from "@/lib/quiz";
 import { findLinks } from "@/lib/trusted-links";
@@ -63,6 +64,14 @@ function questionOf(messages: Message[], answer: Message): Message | undefined {
   return undefined;
 }
 
+/** What a note is called when an answer is saved in it: the question. */
+export function answerTitle(messages: Message[], messageId: number): string | null {
+  const answer = messages.find(({ id, role }) => id === messageId && role === "assistant");
+  if (!answer) return null;
+  const question = questionOf(messages, answer);
+  return titleFrom(question && !question.kind ? question.content : answer.content);
+}
+
 type ChatPart = { title: string; category: string; messages: Message[]; day: string };
 
 /** Null if there is no such answer. */
@@ -99,6 +108,17 @@ export function chatFile(chat: ChatPart): StudyFile {
       }),
       ...links(chat.messages.flatMap((message) => message.links)),
     ],
+  };
+}
+
+export function noteFile(
+  { title, content, category, links: urls }: NoteText & { links: string[] },
+  day: string,
+): StudyFile {
+  return {
+    title,
+    about: about(category, day),
+    blocks: [...readMarkdown(noteMarkdown(content)), ...links(urls)],
   };
 }
 

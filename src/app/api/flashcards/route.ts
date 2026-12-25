@@ -15,8 +15,17 @@ import {
 import { findCategory } from "@/lib/categories";
 import { getChat, isUuid } from "@/lib/chats";
 import { findRating, nextReview } from "@/lib/flashcards";
+import { canStudy } from "@/lib/note";
+import { beginNoteCards, getNote } from "@/lib/notes";
 import type { StudyFailure } from "@/lib/quiz-client";
-import { early, fileLost, limitReached, withFile } from "@/lib/study-files";
+import {
+  early,
+  fileLost,
+  limitReached,
+  NOTE_TOO_SHORT,
+  withFile,
+  withNote,
+} from "@/lib/study-files";
 import { topicNames } from "@/lib/study-progress";
 import { getPlan } from "@/lib/subscriptions";
 import { readUpload } from "@/lib/uploads";
@@ -30,7 +39,7 @@ type Body = Record<string, unknown>;
 
 const failed = (error = FAILED_MESSAGE): StudyFailure => ({ code: "failed", error });
 
-/** Makes flashcards from a chat, and saves reviews. See CardRequest. */
+/** Makes flashcards from a chat, a file or a note, and saves reviews. See CardRequest. */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (typeof body !== "object" || body === null) return Response.json(failed(), { status: 400 });
@@ -61,6 +70,7 @@ async function respond(body: Body): Promise<CardResults[keyof CardResults] | Stu
 
 async function make(userId: string, body: Body): Promise<CardResults["make"] | StudyFailure> {
   if (body.uploadId !== undefined) return makeFromFile(userId, body);
+  if (body.noteId !== undefined) return makeFromNote(userId, body.noteId);
   const { chatId } = body;
   // getChat returns only the user's own chats.
   const [chat, { plan }] = await Promise.all([
@@ -113,6 +123,40 @@ async function makeFromFile(
     userId,
     uploadId,
     reading,
+    () => cancelCards(begun.id),
+    async (attachment) => {
+      const { topic, cards } = await writeFileCards(
+        attachment,
+        profile?.educationLevel ?? null,
+        await names,
+      );
+      return { topicId: await saveCards(begun.id, category, topic, cards), count: cards.length };
+    },
+  );
+}
+
+async function makeFromNote(
+  userId: string,
+  noteId: unknown,
+): Promise<CardResults["make"] | StudyFailure> {
+  const [note, { plan }, profile] = await Promise.all([
+    getNote(noteId),
+    getPlan(userId),
+    getProfile(userId),
+  ]);
+  if (!note) return failed("This note could not be found. Reload the page.");
+  if (!canStudy(note.content)) return NOTE_TOO_SHORT;
+  const { category } = note;
+  const names = early(topicNames(userId, category));
+  const begun = await beginNoteCards(userId, plan, note.id);
+  if (begun.status === "none") return failed("This note could not be found. Reload the page.");
+  if (begun.status === "busy") return { code: "busy", error: BUSY_MESSAGE };
+  if (begun.status === "limit") return limitReached(plan);
+  if (begun.status === "ready") return { topicId: begun.topic, count: null };
+
+  return withNote(
+    userId,
+    note,
     () => cancelCards(begun.id),
     async (attachment) => {
       const { topic, cards } = await writeFileCards(

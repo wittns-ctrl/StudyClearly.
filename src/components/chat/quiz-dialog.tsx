@@ -125,7 +125,9 @@ export function QuizDialog({
                   ? ""
                   : "file" in source
                     ? " about this file"
-                    : " about this answer"}
+                    : "noteId" in source
+                      ? " about this note"
+                      : " about this answer"}
                 , with help after each one.
               </DialogDescription>
             </DialogHeader>
@@ -141,7 +143,9 @@ export function QuizDialog({
                         ? "You already have this quiz, so taking it is free."
                         : "file" in source
                           ? "This uses one of today's questions. Sage deletes the file afterwards. The quiz stays in your progress."
-                          : "A new quiz uses one of today's questions. Taking it again is free."}
+                          : "noteId" in source
+                            ? "A new quiz uses one of today's questions. Taking it again is free until you change the note."
+                            : "A new quiz uses one of today's questions. Taking it again is free."}
                   </p>
                 )}
                 {failure?.code !== "limit" && failure?.code !== "refused" && (

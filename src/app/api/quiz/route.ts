@@ -8,6 +8,8 @@ import { beginGuestAnswer, refundGuestQuestion } from "@/lib/answers";
 import { findCategory } from "@/lib/categories";
 import { isUuid } from "@/lib/chats";
 import { getGuestId, getNetworkHash } from "@/lib/guest";
+import { canStudy } from "@/lib/note";
+import { beginNoteQuiz, getNote } from "@/lib/notes";
 import { toPreferences, type Preferences } from "@/lib/preferences";
 import {
   markLocally,
@@ -32,7 +34,14 @@ import {
   saveQuizReview,
   takeStudyTool,
 } from "@/lib/quizzes";
-import { early, fileLost, limitReached, withFile } from "@/lib/study-files";
+import {
+  early,
+  fileLost,
+  limitReached,
+  NOTE_TOO_SHORT,
+  withFile,
+  withNote,
+} from "@/lib/study-files";
 import { topicNames } from "@/lib/study-progress";
 import { getPlan } from "@/lib/subscriptions";
 import { readUpload } from "@/lib/uploads";
@@ -97,6 +106,7 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
   // From the progress map: a quiz that exists already, which is free.
   if (body.quizId !== undefined) return openQuiz(body.quizId);
   if (body.uploadId !== undefined) return startFromFile(userId, body);
+  if (body.noteId !== undefined) return startFromNote(userId, body.noteId);
   const { messageId } = body;
   if (typeof messageId !== "number" || !Number.isSafeInteger(messageId)) return failed();
   const [answer, { plan }] = await Promise.all([getAnswer(messageId), getPlan(userId)]);
@@ -147,7 +157,37 @@ async function startFromFile(
   );
 }
 
-/** Quizzes from a file, or whose chat was deleted, use the level in the account. */
+async function startFromNote(
+  userId: string,
+  noteId: unknown,
+): Promise<QuizResults["start"] | StudyFailure> {
+  const [note, { plan }, level] = await Promise.all([
+    getNote(noteId),
+    getPlan(userId),
+    accountLevel(userId),
+  ]);
+  if (!note) return failed("This note could not be found. Reload the page.");
+  if (!canStudy(note.content)) return NOTE_TOO_SHORT;
+  const names = early(topicNames(userId, note.category));
+  const begun = await beginNoteQuiz(userId, plan, note.id);
+  if (begun.status === "none") return failed("This note could not be found. Reload the page.");
+  if (begun.status === "busy") return { code: "busy", error: BUSY_MESSAGE };
+  if (begun.status === "limit") return limitReached(plan);
+  if (begun.status === "ready") return openQuiz(begun.id);
+
+  return withNote(
+    userId,
+    note,
+    () => cancelQuiz(begun.id),
+    async (attachment) => {
+      const { topic, questions } = await writeFileQuiz(attachment, level, await names);
+      await saveQuiz(begun.id, note.category, topic, questions);
+      return { quiz: { id: begun.id, topic, questions }, questionsLeft: null };
+    },
+  );
+}
+
+/** Quizzes from a file or a note, or whose chat was deleted, use the level in the account. */
 const accountLevel = async (userId: string) => (await getProfile(userId))?.educationLevel ?? null;
 
 /** Runs something that counts as a study tool, and gives it back if it fails. */

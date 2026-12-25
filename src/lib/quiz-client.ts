@@ -4,10 +4,11 @@ import type { Quiz, QuizAnswer, QuizQuestion } from "@/lib/quiz";
 
 // What the browser and /api/quiz send each other.
 
-/** A saved quiz, or what to make one from: a file, a saved answer, or a guest's, sent in full. */
+/** A saved quiz, or what to make one from: a file, a note, a saved answer, or a guest's, sent in full. */
 export type QuizSource =
   | { quizId: string }
   | { messageId: number }
+  | { noteId: string }
   /** A file that is still on the learner's device. */
   | { file: File; category: CategoryId }
   | { guest: true; category: string; preferences: Preferences; answer: string };
