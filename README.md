@@ -65,6 +65,9 @@ You need Node.js, npm and a Supabase project.
    # Emails to parents. Without these, `npm run dev` prints the link in the terminal instead.
    SMTP_URL=smtps://<user>:<password>@<host>:465
    MAIL_FROM=Sage <hello@your-site.com>
+   # Opens study groups, and is shown to learners who report something. Check the number first.
+   # Read while building, so build again after a change.
+   CHILD_HELPLINE=<name>, <number>
    # Printed by: node --env-file=.env.local scripts/create-dodo-products.mjs
    DODO_PLUS_PRODUCT_ID=...
    DODO_PRO_PRODUCT_ID=...

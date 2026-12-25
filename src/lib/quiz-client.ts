@@ -9,6 +9,8 @@ export type QuizSource =
   | { quizId: string }
   | { messageId: number }
   | { noteId: string }
+  /** Something shared in a study group. The learner gets a quiz of their own. */
+  | { groupItemId: string }
   /** A file that is still on the learner's device. */
   | { file: File; category: CategoryId }
   | { guest: true; category: string; preferences: Preferences; answer: string };

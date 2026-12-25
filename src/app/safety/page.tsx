@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LocalDate } from "@/components/local-date";
 import { BandPage, LoadingCard } from "@/components/page-band";
-import { listReports, REPORT_REASONS, requireSafetyTeam, type Report } from "@/lib/safety";
-import { AskAgeAgain, CloseReport } from "./safety-forms";
+import { findReason } from "@/lib/group";
+import { listReports, requireSafetyTeam, type Report } from "@/lib/safety";
+import { AskAgeAgain, SettleReport } from "./safety-forms";
 
 export const metadata: Metadata = { title: "Safety", robots: { index: false } };
 
@@ -67,18 +68,45 @@ function Reports({ reports }: { reports: Report[] }) {
     <ul className="flex flex-col gap-3">
       {reports.map((report) => (
         <li key={report.id} className="flex flex-col gap-2 rounded-2xl border p-4">
-          <h3 className="font-medium">{REPORT_REASONS[report.reason]}</h3>
+          <h3 className="font-medium">{findReason(report.reason)?.label}</h3>
           <p className="text-sm text-muted-foreground">
-            About <span className="wrap-anywhere">{report.reported_name}</span>,{" "}
-            <LocalDate iso={report.created_at} />
+            About <span className="wrap-anywhere">{report.reported_name}</span>
+            {report.group_name && (
+              <>
+                {" "}
+                in the group <span className="wrap-anywhere">{report.group_name}</span>
+              </>
+            )}
+            , <LocalDate iso={report.created_at} />
             {report.earlier > 0 &&
               `. Reported ${report.earlier} ${report.earlier === 1 ? "time" : "times"} before`}
           </p>
-          <blockquote className="border-l-2 border-brand pl-3 wrap-anywhere whitespace-pre-wrap">
-            {report.content}
-          </blockquote>
+          {report.content ? (
+            <blockquote
+              tabIndex={0}
+              aria-label="What was reported"
+              className="max-h-80 overflow-y-auto border-l-2 border-brand pl-3 wrap-anywhere whitespace-pre-wrap"
+            >
+              {report.content}
+            </blockquote>
+          ) : (
+            <p>The learner reported the person, not something they shared.</p>
+          )}
           {report.details && <p className="wrap-anywhere">The learner wrote: {report.details}</p>}
-          <CloseReport id={report.id} isClosed={report.closed_at !== null} />
+          {report.closed_at ? (
+            <p className="text-sm text-muted-foreground">
+              {report.outcome === "item_removed" && "You removed it."}
+              {report.outcome === "person_removed" && "You took the person out of the group."}
+              {report.outcome === "fine" && "You found nothing wrong."}
+            </p>
+          ) : (
+            <SettleReport
+              id={report.id}
+              name={report.reported_name}
+              hasItem={report.has_item}
+              hasPerson={report.has_person}
+            />
+          )}
         </li>
       ))}
     </ul>

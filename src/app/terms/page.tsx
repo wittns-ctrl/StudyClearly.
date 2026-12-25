@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, TEXT_LINK, type LegalSection } from "@/components/info-page";
+import { GROUPS_OPEN } from "@/lib/groups";
 import { PLANS, QUICK_FIXES_PER_DAY, STUDY_TOOLS_PER_DAY } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Terms" };
@@ -49,6 +50,14 @@ const SECTIONS: LegalSection[] = [
         text: "Follow your school's rules about using AI for homework and exams.",
       },
       { label: "Your files", text: "Attach only files you have the right to use." },
+      ...(GROUPS_OPEN
+        ? [
+            {
+              label: "Study groups",
+              text: "Be kind. Share only study material, and never phone numbers, addresses, links or private details, yours or anyone else's. Let in only people you know. Our safety team reads reports, and may remove what was shared or take a person out of a group.",
+            },
+          ]
+        : []),
       { label: "Breaking the rules", text: "We may close accounts that break these rules." },
     ],
   },

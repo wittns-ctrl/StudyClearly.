@@ -8,6 +8,7 @@ import { beginGuestAnswer, refundGuestQuestion } from "@/lib/answers";
 import { findCategory } from "@/lib/categories";
 import { isUuid } from "@/lib/chats";
 import { getGuestId, getNetworkHash } from "@/lib/guest";
+import { copyGroupItem, GROUPS_OPEN } from "@/lib/groups";
 import { canStudy } from "@/lib/note";
 import { beginNoteQuiz, getNote } from "@/lib/notes";
 import { toPreferences, type Preferences } from "@/lib/preferences";
@@ -106,6 +107,7 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
   if (body.quizId !== undefined) return openQuiz(body.quizId);
   if (body.uploadId !== undefined) return startFromFile(userId, body);
   if (body.noteId !== undefined) return startFromNote(userId, body.noteId);
+  if (body.groupItemId !== undefined) return startFromGroup(userId, body.groupItemId);
   const { messageId } = body;
   if (typeof messageId !== "number" || !Number.isSafeInteger(messageId)) return failed();
   const [answer, { plan }] = await Promise.all([getAnswer(messageId), getPlan(userId)]);
@@ -126,6 +128,14 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
     await cancelQuiz(begun.id).catch((cause) => console.error(cause));
     throw error;
   }
+}
+
+/** Free: the quiz was counted when it was made. */
+async function startFromGroup(userId: string, itemId: unknown) {
+  const copy = GROUPS_OPEN && isUuid(itemId) ? await copyGroupItem(userId, itemId) : null;
+  return copy?.status === "ok"
+    ? openQuiz(copy.id)
+    : failed("This quiz is not in the group any more. Reload the page.");
 }
 
 async function startFromFile(

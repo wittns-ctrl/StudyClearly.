@@ -7,7 +7,7 @@ import { findLinks } from "@/lib/trusted-links";
 
 // Shared by answers and notes.
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   async function copy() {
@@ -29,7 +29,7 @@ export function CopyButton({ text }: { text: string }) {
     >
       {state === "copied" ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
       <span aria-live="polite">
-        {state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : "Copy"}
+        {state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : label}
       </span>
     </Button>
   );

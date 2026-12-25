@@ -138,8 +138,8 @@ describe.skipIf(!hasPostgres())("ages and safety in the database", () => {
   it("keeps a report when the account is deleted, until 90 days after it is closed", () => {
     const [reporter, reported] = [newUser(), newUser()];
     const report = (text: string, about = `'${reported}'`) =>
-      db.server(`select public.add_report('${reporter}', ${about}, 'Eric', '${text}',
-        'unkind', '')`);
+      db.sql(`insert into public.reports (reporter_id, reported_id, reported_name, content, reason)
+        values ('${reporter}', ${about}, 'Eric', '${text}', 'unkind') returning id`);
     const first = report("Bad words");
     report("More");
     expect(db.server("select public.count_open_reports()")).toBe("2");
@@ -148,7 +148,7 @@ describe.skipIf(!hasPostgres())("ages and safety in the database", () => {
       "More|1",
     ]);
     db.sql(`delete from auth.users where id = '${reported}'`);
-    db.server(`select public.close_report('${first}', true)`);
+    db.server(`select public.settle_report('${first}', 'person_removed')`);
     expect(db.server("select content from public.list_reports()").split("\n")).toEqual([
       "More",
       "Bad words",
@@ -156,10 +156,6 @@ describe.skipIf(!hasPostgres())("ages and safety in the database", () => {
     db.sql("update public.reports set closed_at = closed_at - interval '91 days'");
     db.sql("select public.clean_up_safety()");
     expect(db.server("select content from public.list_reports()")).toBe("More");
-    for (let sent = 2; sent < 20; sent += 1) report("x", "null");
-    db.sql(`insert into public.reports (reporter_id, reported_name, content, reason)
-      values ('${reporter}', 'E', 'x', 'spam')`);
-    expect(report("one too many", "null")).toBe("");
   });
 
   it("is closed to learners and visitors", () => {
