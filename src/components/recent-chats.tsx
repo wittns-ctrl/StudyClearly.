@@ -37,7 +37,7 @@ export async function RecentChats() {
         </Link>
       </div>
       {/* A thinner, paler scroll handle than the page's own. */}
-      <ul className="flex flex-col gap-0.5 overflow-y-auto [&::-webkit-scrollbar]:w-2! [&::-webkit-scrollbar-thumb]:border-2! [&::-webkit-scrollbar-thumb]:bg-input!">
+      <ul className="flex flex-col gap-0.5 overflow-y-auto [&::-webkit-scrollbar]:w-2! [&::-webkit-scrollbar-thumb]:border-2! [&::-webkit-scrollbar-thumb]:bg-border!">
         {chats.map(({ id, title, category }) => (
           <li key={id}>
             <NavLink href={`/chat/${id}`}>

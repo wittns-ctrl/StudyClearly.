@@ -25,7 +25,7 @@ export async function Sidebar() {
   const user = await getUser();
   if (!user) return null;
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 border-r bg-card/60 p-4 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 border-r bg-card p-4 lg:flex">
       <Link href="/" className="flex h-11 items-center gap-2.5 px-1 text-lg font-semibold">
         <LogoMark />
         Sage

@@ -13,7 +13,7 @@ export function ForestPage({
     <main className="relative isolate flex w-full flex-1 flex-col px-4 pt-6 pb-24 sm:pt-10">
       <ForestScene
         sizes="(min-width: 640px) 100vw, 240vw"
-        className="top-auto h-full max-h-[60rem] mask-t-from-85%"
+        className="top-auto h-full max-h-[60rem] mask-t-from-75% mask-b-from-85%"
       />
       <p className="text-center text-2xl font-medium tracking-tight text-balance sm:text-3xl">
         {heading}

@@ -122,7 +122,7 @@ export function QuestionForm({
           className="absolute -inset-x-4 inset-y-0 -z-10 bg-linear-to-t from-background from-70% to-transparent xl:-inset-x-10 xl:mask-x-from-96%"
         />
       )}
-      <div className="flex flex-col gap-2 rounded-3xl border bg-card p-3 shadow-soft transition-colors focus-within:border-brand">
+      <div className="flex flex-col gap-2 rounded-3xl border border-input bg-card p-3 shadow-soft transition-colors focus-within:border-brand">
         <Label htmlFor={id} className="sr-only">
           Your question
         </Label>
