@@ -33,6 +33,10 @@ const SECTIONS: LegalSection[] = [
         text: "Whether you marked an answer as usable. The team sees only totals, never your chats.",
       },
       {
+        label: "Sidebar choice",
+        text: "If you shrink the sidebar, a cookie in your browser remembers it. It says nothing about you.",
+      },
+      {
         label: "If you pay for a plan",
         text: "The plan, when it ends, whether it renews, and each payment's amount, date and Dodo Payments reference number. We never see or store card numbers.",
       },
