@@ -7,6 +7,7 @@ import {
   LayersIcon,
   MenuIcon,
   NotebookPenIcon,
+  PenLineIcon,
   SettingsIcon,
   SparklesIcon,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 const PAGES = [
   { href: "/", label: "Home", icon: HouseIcon },
   { href: "/notes", label: "Notes", icon: NotebookPenIcon },
+  { href: "/essays", label: "Essays", icon: PenLineIcon },
   { href: "/flashcards", label: "Flashcards", icon: LayersIcon },
   { href: "/exams", label: "Exams", icon: CalendarCheckIcon },
   { href: "/progress", label: "Progress", icon: ChartNoAxesColumnIcon },

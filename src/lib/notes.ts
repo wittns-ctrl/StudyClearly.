@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { call, callRepeatable } from "@/lib/answers";
+import type { SaveEnvelope, SaveProblem } from "@/lib/auto-save";
 import { findCategory, type CategoryId } from "@/lib/categories";
 import { isUuid } from "@/lib/chats";
 import { MAX_FOLDERS, MAX_NOTES, plainSnippet, type NoteText } from "@/lib/note";
@@ -123,11 +124,8 @@ export async function getNote(noteId: unknown): Promise<Note | null> {
 }
 
 /** Saves a note as it is being written. Safe to repeat with the same version. */
-export function saveNote(
-  userId: string,
-  note: NoteText & { id: string; isNew: boolean; version: string; known: string[] },
-) {
-  return call<"ok" | "changed" | "gone" | "limit">("save_note", {
+export function saveNote(userId: string, note: NoteText & SaveEnvelope) {
+  return call<"ok" | SaveProblem>("save_note", {
     p_user_id: userId,
     p_note_id: note.id,
     p_is_new: note.isNew,

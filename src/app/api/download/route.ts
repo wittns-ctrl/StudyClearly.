@@ -2,11 +2,13 @@ import { getUser } from "@/lib/account";
 import { getDeck } from "@/lib/cards";
 import { findCategory } from "@/lib/categories";
 import { getChat, type Message } from "@/lib/chats";
+import { getEssay } from "@/lib/essays";
 import { openPlan, today } from "@/lib/exam-plans";
 import { toCsv } from "@/lib/files/csv";
 import {
   answerFile,
   chatFile,
+  essayFile,
   fileName,
   noteFile,
   planFile,
@@ -122,6 +124,10 @@ async function findFile(source: Source, withAnswers: boolean): Promise<StudyFile
   if (source.type === "note") {
     const note = await getNote(source.noteId);
     return note && noteFile(note, day);
+  }
+  if (source.type === "essay") {
+    const essay = await getEssay(source.essayId);
+    return essay && essayFile(essay, day);
   }
   return null;
 }

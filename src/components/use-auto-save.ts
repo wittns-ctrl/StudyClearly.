@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { requestSaveNote } from "@/lib/note-client";
-import { NoteSaver, type NoteSaving } from "@/lib/note-saver";
+import { AutoSaver, sendTo, type Saving } from "@/lib/auto-save";
 
-/** Saves a note a moment after each change, and when the page is left. */
-export function useNoteSaving(id: string, version: string | null) {
-  const [saving, setSaving] = useState<NoteSaving>({ state: "idle" });
-  const [saver] = useState(() => new NoteSaver({ id, version }, requestSaveNote, setSaving));
+/** Saves a text a moment after each change, and when the page is left. */
+export function useAutoSave<T extends object>(path: string, id: string, version: string | null) {
+  const [saving, setSaving] = useState<Saving>({ state: "idle" });
+  const [saver] = useState(() => new AutoSaver<T>({ id, version }, sendTo<T>(path), setSaving));
 
   useEffect(() => {
     const onHide = () => {

@@ -1,7 +1,6 @@
 import { getUser } from "@/lib/account";
-import { isUuid } from "@/lib/chats";
+import { readEnvelope, type SaveReply } from "@/lib/auto-save";
 import { MAX_NOTES, readNote } from "@/lib/note";
-import { MAX_KNOWN_VERSIONS, type SaveNoteReply } from "@/lib/note-client";
 import { saveNote } from "@/lib/notes";
 import { isObject } from "@/lib/quiz";
 
@@ -22,22 +21,14 @@ export async function POST(request: Request) {
   return Response.json(reply, { status: "ok" in reply ? 200 : 422 });
 }
 
-async function save(body: unknown): Promise<SaveNoteReply> {
+async function save(body: unknown): Promise<SaveReply> {
   try {
     const user = await getUser();
     if (!user) return { ...FAILED, error: "Please log in again to continue." };
     const note = isObject(body) ? readNote(body) : null;
-    if (!note || !isObject(body)) return FAILED;
-    const { noteId, version, known, isNew } = body;
-    if (!isUuid(noteId) || !isUuid(version) || !Array.isArray(known)) return FAILED;
-    if (known.length > MAX_KNOWN_VERSIONS || !known.every(isUuid)) return FAILED;
-    const status = await saveNote(user.id, {
-      ...note,
-      id: noteId,
-      version,
-      known,
-      isNew: isNew === true,
-    });
+    const envelope = readEnvelope(body);
+    if (!note || !envelope) return FAILED;
+    const status = await saveNote(user.id, { ...note, ...envelope });
     return status === "ok" ? { ok: true } : { code: status, error: PROBLEMS[status] };
   } catch (error) {
     console.error("Could not save a note:", error instanceof Error ? error.message : error);

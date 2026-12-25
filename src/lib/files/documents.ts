@@ -1,6 +1,7 @@
 import { findCategory } from "@/lib/categories";
 import type { Message } from "@/lib/chats";
 import { CODE_ERROR_HEADING } from "@/lib/code-errors";
+import { findKind, type EssayText } from "@/lib/essay";
 import type { OpenPlan } from "@/lib/exam-plans";
 import { addDays } from "@/lib/progress";
 import { noteMarkdown, titleFrom, type NoteText } from "@/lib/note";
@@ -16,6 +17,8 @@ export type StudyFile = {
   /** Under the title: the subject and the date. */
   about: string;
   blocks: Block[];
+  /** The learner wrote it themselves, so the page says nothing about AI. */
+  own?: boolean;
 };
 
 const MAX_TITLE = 90;
@@ -119,6 +122,28 @@ export function noteFile(
     title,
     about: about(category, day),
     blocks: [...readMarkdown(noteMarkdown(content)), ...links(urls)],
+    // Only copies of answers have links.
+    own: urls.length === 0,
+  };
+}
+
+/** An essay is plain text, so signs in it are left as they are. */
+export function essayFile(
+  { kind, question, draft }: Pick<EssayText, "kind" | "question" | "draft">,
+  day: string,
+): StudyFile {
+  const title = shorten(question);
+  return {
+    title,
+    about: [findKind(kind)?.label, longDay(day)].join(" · "),
+    blocks: [
+      ...(title === question.trim() ? [] : [{ t: "small", v: question } as const]),
+      ...draft
+        .split("\n")
+        .filter((line) => line.trim())
+        .map((line) => paragraph(line.trim())),
+    ],
+    own: true,
   };
 }
 

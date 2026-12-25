@@ -6,10 +6,10 @@ import { NOTHING_TO_LEARN, REFUSAL } from "@/lib/ai/settings";
 import { dropNoteStudy } from "@/lib/notes";
 import { questionLimitMessage, type PlanId } from "@/lib/plans";
 import type { StudyFailure } from "@/lib/quiz-client";
-import { dropFileStudy } from "@/lib/quizzes";
+import { dropFileStudy, refundStudyTool, takeStudyTool } from "@/lib/quizzes";
 import { discardUpload, UploadError, uploadErrorMessage, type Attachment } from "@/lib/uploads";
 
-// Shared by the quiz and flashcard routes: making things from files and notes.
+// Shared by the routes that make things from a learner's files, notes and essays.
 
 export const limitReached = (plan: PlanId): StudyFailure => ({
   code: "limit",
@@ -28,7 +28,8 @@ export function early<T>(work: Promise<T>): Promise<T> {
   return work;
 }
 
-const refusalOf = (error: unknown) =>
+/** The message for the learner, if a text was refused. */
+export const refusalOf = (error: unknown) =>
   error instanceof RefusedError ? error.message : error instanceof BlockedError ? REFUSAL : null;
 
 /**
@@ -92,6 +93,29 @@ export async function withNote<T>(
       };
     }
     await giveBack().catch((cause) => console.error(cause));
+    throw error;
+  }
+}
+
+/** Runs something that counts as a study tool, and gives it back if it fails. */
+export async function withStudyTool<T>(
+  userId: string,
+  run: () => Promise<T>,
+): Promise<T | StudyFailure> {
+  if (!(await takeStudyTool(userId))) {
+    return {
+      code: "limit",
+      error:
+        "You have used all your marking and explanations for today. You can still ask questions.",
+    };
+  }
+  try {
+    return await run();
+  } catch (error) {
+    // A refused text stays counted, like a refused question.
+    if (!(error instanceof RefusedError)) {
+      await refundStudyTool(userId).catch((cause) => console.error(cause));
+    }
     throw error;
   }
 }

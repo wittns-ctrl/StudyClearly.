@@ -3,11 +3,12 @@
 import { BoldIcon, HeadingIcon, ListIcon, SigmaIcon, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useId, useRef, useState } from "react";
-import { FormError } from "@/components/form-message";
+import { SaveBar } from "@/components/save-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useAutoSave } from "@/components/use-auto-save";
 import { CATEGORIES, type CategoryId } from "@/lib/categories";
 import {
   format,
@@ -19,7 +20,6 @@ import {
 } from "@/lib/note";
 import type { NoteFolder } from "@/lib/notes";
 import { AddFolderButton } from "./folder-dialogs";
-import { useNoteSaving } from "./use-note-saving";
 
 const AnswerText = dynamic(() =>
   import("@/components/chat/answer-text").then((module) => module.AnswerText),
@@ -60,7 +60,7 @@ export function NoteEditor({
   isLeaving: boolean;
 }) {
   const id = useId();
-  const { saver, saving } = useNoteSaving(noteId, version);
+  const { saver, saving } = useAutoSave<NoteText>("/api/notes", noteId, version);
   const [note, setNote] = useState(start);
   /** Folders made here, until the page has them too. */
   const [added, setAdded] = useState<NoteFolder[]>([]);
@@ -104,7 +104,7 @@ export function NoteEditor({
     setIsFinishing(true);
     const isSaved = await saver.flush();
     setIsFinishing(false);
-    if (isSaved) onDone(saver.noteId);
+    if (isSaved) onDone(saver.id);
   }
 
   return (
@@ -224,42 +224,17 @@ export function NoteEditor({
         </div>
       </div>
 
-      {/* It stays in view, so that a problem is never hidden below a long note. */}
-      <div className="sticky bottom-0 -mx-4 -mb-4 rounded-b-3xl border-t bg-card px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5">
-        {saving.state === "stopped" ? (
-          <div className="flex flex-col gap-3">
-            <FormError>{saving.error}</FormError>
-            <div className="flex flex-wrap gap-2">
-              <Button size="lg" className="text-sm" onClick={() => saver.keepAsNew()}>
-                {saving.code === "limit" ? "Try again" : "Keep as a new note"}
-              </Button>
-              {saving.code === "changed" && (
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="text-sm"
-                  disabled={isLeaving}
-                  onClick={onNewest}
-                >
-                  Drop my words
-                </Button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <p role="status" className="text-sm text-muted-foreground">
-              {saving.state === "saving" && "Saving…"}
-              {saving.state === "saved" && "Saved"}
-              {saving.state === "failed" && "Not saved yet. Sage keeps trying."}
-              {saving.state === "idle" && "Sage saves as you write."}
-            </p>
-            <Button size="lg" disabled={isFinishing || isLeaving} onClick={() => void finish()}>
-              {isFinishing || isLeaving ? "Saving…" : "Done"}
-            </Button>
-          </div>
-        )}
-      </div>
+      <SaveBar
+        saving={saving}
+        what="note"
+        onKeep={() => saver.keepAsNew()}
+        onDrop={onNewest}
+        isBusy={isLeaving}
+      >
+        <Button size="lg" disabled={isFinishing || isLeaving} onClick={() => void finish()}>
+          {isFinishing || isLeaving ? "Saving…" : "Done"}
+        </Button>
+      </SaveBar>
     </div>
   );
 }

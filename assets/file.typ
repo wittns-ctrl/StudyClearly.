@@ -11,7 +11,7 @@
   margin: (x: 2.1cm, top: 2cm, bottom: 2.2cm),
   footer: context [
     #set text(8pt, fill: muted)
-    Made with Sage. AI can make mistakes, so check important facts.
+    #if not doc.at("own", default: false) [Made with Sage. AI can make mistakes, so check important facts.]
     #h(1fr) #counter(page).display("1 / 1", both: true)
   ],
 )

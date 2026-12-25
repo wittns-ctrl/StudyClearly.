@@ -28,11 +28,9 @@ import {
   getAnswer,
   getAttempt,
   getQuiz,
-  refundStudyTool,
   saveQuiz,
   saveQuizMark,
   saveQuizReview,
-  takeStudyTool,
 } from "@/lib/quizzes";
 import {
   early,
@@ -41,6 +39,7 @@ import {
   NOTE_TOO_SHORT,
   withFile,
   withNote,
+  withStudyTool,
 } from "@/lib/study-files";
 import { topicNames } from "@/lib/study-progress";
 import { getPlan } from "@/lib/subscriptions";
@@ -189,26 +188,6 @@ async function startFromNote(
 
 /** Quizzes from a file or a note, or whose chat was deleted, use the level in the account. */
 const accountLevel = async (userId: string) => (await getProfile(userId))?.educationLevel ?? null;
-
-/** Runs something that counts as a study tool, and gives it back if it fails. */
-async function withStudyTool<T>(userId: string, run: () => Promise<T>): Promise<T | StudyFailure> {
-  if (!(await takeStudyTool(userId))) {
-    return {
-      code: "limit",
-      error:
-        "You have used all your marking and explanations for today. You can still ask questions.",
-    };
-  }
-  try {
-    return await run();
-  } catch (error) {
-    // A refused text stays counted, like a refused question.
-    if (!(error instanceof RefusedError)) {
-      await refundStudyTool(userId).catch((cause) => console.error(cause));
-    }
-    throw error;
-  }
-}
 
 const readTyped = (value: unknown) =>
   typeof value === "string" && value.trim() && value.length <= MAX_SHORT_ANSWER_LENGTH

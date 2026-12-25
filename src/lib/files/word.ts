@@ -153,7 +153,7 @@ export async function toWord(file: StudyFile): Promise<Buffer> {
             margin: { top: 1130, bottom: 1130, left: MARGIN, right: MARGIN },
           },
         },
-        footers: { default: footer() },
+        footers: { default: footer(file.own) },
         children,
       },
     ],
@@ -166,7 +166,7 @@ const headingLook = (size: number) => ({
   paragraph: { spacing: { before: 280, after: 120 }, keepNext: true },
 });
 
-const footer = () =>
+const footer = (isOwn = false) =>
   new Footer({
     children: [
       new Paragraph({
@@ -176,7 +176,7 @@ const footer = () =>
             size: 16,
             color: MUTED,
             children: [
-              "Made with Sage. AI can make mistakes, so check important facts.\t",
+              isOwn ? "\t" : "Made with Sage. AI can make mistakes, so check important facts.\t",
               PageNumber.CURRENT,
               " / ",
               PageNumber.TOTAL_PAGES,
