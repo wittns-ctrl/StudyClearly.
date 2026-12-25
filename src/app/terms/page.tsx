@@ -53,7 +53,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: "Prices and limits",
-        text: `Plus is $${PLANS.plus.priceUsd} a month for ${PLANS.plus.questionsPerDay} questions a day. Pro is $${PLANS.pro.priceUsd} a month for unlimited questions, with a fair-use limit of ${PLANS.pro.questionsPerDay} a day. A new quiz counts as one question; taking it again is free. Every plan has ${QUICK_FIXES_PER_DAY} quick fixes a day, and another ${STUDY_TOOLS_PER_DAY} for marking quiz answers and explaining mistakes. Prices are in US dollars and include tax.`,
+        text: `Plus is $${PLANS.plus.priceUsd} a month for ${PLANS.plus.questionsPerDay} questions a day. Pro is $${PLANS.pro.priceUsd} a month for unlimited questions, with a fair-use limit of ${PLANS.pro.questionsPerDay} a day. A new quiz or a new set of flashcards counts as one question; taking a quiz again and reviewing cards are free. Every plan has ${QUICK_FIXES_PER_DAY} quick fixes a day, and another ${STUDY_TOOLS_PER_DAY} for marking quiz answers and explaining mistakes. Prices are in US dollars and include tax.`,
       },
       {
         label: "Who takes the payment",

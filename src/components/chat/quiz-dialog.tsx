@@ -2,10 +2,10 @@
 
 import { CheckIcon, MinusIcon, XIcon } from "lucide-react";
 import Link from "next/link";
-import { createContext, use, useEffect, useId, useRef, useState } from "react";
+import { use, useEffect, useId, useRef, useState } from "react";
 import { WithoutCanvas } from "@/components/canvas/canvas-context";
-import { FormError, Notice } from "@/components/form-message";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/form-message";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -28,9 +28,10 @@ import {
   type QuizMark,
   type QuizQuestion,
 } from "@/lib/quiz";
-import { newId, requestQuiz, type QuizFailure, type QuizSource } from "@/lib/quiz-client";
+import { newId, requestQuiz, type StudyFailure, type QuizSource } from "@/lib/quiz-client";
 import { cn } from "@/lib/utils";
 import { AnswerText } from "./answer-text";
+import { CloseContext, Failure } from "./study-failure";
 
 const BUSY_WAIT_MS = 3_000;
 const MAX_BUSY_WAITS = 40;
@@ -40,9 +41,6 @@ type Phase = "intro" | "writing" | "question" | "result";
 type Attempt = { id: string; index: number; answers: QuizAnswer[]; marks: QuizMark[] };
 
 const newAttempt = (): Attempt => ({ id: newId(), index: 0, answers: [], marks: [] });
-
-/** Closes the quiz when a link leads away, because this page stays mounted. */
-const CloseContext = createContext<() => void>(() => {});
 
 export function QuizDialog({
   source,
@@ -61,7 +59,7 @@ export function QuizDialog({
   const [phase, setPhase] = useState<Phase>("intro");
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [attempt, setAttempt] = useState<Attempt>(newAttempt);
-  const [failure, setFailure] = useState<QuizFailure | null>(null);
+  const [failure, setFailure] = useState<StudyFailure | null>(null);
   const isGuest = "guest" in source;
 
   async function start() {
@@ -192,7 +190,7 @@ function QuestionStep({
   const [text, setText] = useState("");
   const [checked, setChecked] = useState<{ answer: QuizAnswer; mark: QuizMark } | null>(null);
   const [checking, setChecking] = useState(false);
-  const [problem, setProblem] = useState<{ failure: QuizFailure; answer: string } | null>(null);
+  const [problem, setProblem] = useState<{ failure: StudyFailure; answer: string } | null>(null);
   const headingRef = useFocusOnMount<HTMLDivElement>();
   const feedbackRef = useRef<HTMLDivElement>(null);
   const isChecked = checked !== null;
@@ -413,7 +411,7 @@ function Result({
   const [saving, setSaving] = useState<"saving" | "saved" | "failed">("saving");
   const [review, setReview] = useState<string | null>(null);
   const [explaining, setExplaining] = useState(false);
-  const [failure, setFailure] = useState<QuizFailure | null>(null);
+  const [failure, setFailure] = useState<StudyFailure | null>(null);
   const headingRef = useFocusOnMount<HTMLParagraphElement>();
   const reviewRef = useRef<HTMLDivElement>(null);
 
@@ -568,21 +566,3 @@ function Result({
 
 const markLabel = (correct: boolean | null) =>
   correct ? "Right." : correct === null ? "Not marked." : "Not right yet.";
-
-function Failure({ failure }: { failure: QuizFailure }) {
-  const close = use(CloseContext);
-  return (
-    <div className="flex flex-col gap-3">
-      <FormError>{failure.error}</FormError>
-      {failure.offer && (
-        <Link
-          href={failure.offer === "signup" ? "/signup" : "/plans"}
-          onClick={close}
-          className={buttonVariants({ size: "lg" })}
-        >
-          {failure.offer === "signup" ? "Create a free account" : "See plans"}
-        </Link>
-      )}
-    </div>
-  );
-}

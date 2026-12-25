@@ -20,10 +20,13 @@ import { ExampleQuestions, StudyTools, SubjectRow } from "./home-panels";
 export function NewChat({
   accountPreferences,
   hero,
+  review,
   recent,
 }: {
   accountPreferences: Preferences;
   hero: React.ReactNode;
+  /** The flashcards due today, if any. */
+  review: React.ReactNode;
   /** The latest chats, for screens without the sidebar. */
   recent: React.ReactNode;
 }) {
@@ -104,6 +107,7 @@ export function NewChat({
         </div>
       }
     >
+      {review}
       <SubjectRow value={category} onChange={setCategory} />
       <CanvasProvider onExplain={askAboutError}>
         <div className="grid gap-4 md:grid-cols-2">

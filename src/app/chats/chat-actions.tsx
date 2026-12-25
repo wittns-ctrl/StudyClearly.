@@ -82,8 +82,8 @@ export function ChatActions({
           <DialogHeader>
             <DialogTitle>Delete this chat?</DialogTitle>
             <DialogDescription className="wrap-anywhere">
-              “{title}” and all its answers will be gone for good. This does not give back questions
-              used today.
+              “{title}” and all its answers will be gone for good. Quizzes and flashcards you made
+              from it stay. This does not give back questions used today.
             </DialogDescription>
           </DialogHeader>
           <DeleteForm chatId={chatId} onDelete={onDelete} onDone={close} />

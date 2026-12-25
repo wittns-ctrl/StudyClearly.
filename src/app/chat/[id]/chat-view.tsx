@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useEffectEvent, useOptimistic, useRef, useState } from "react";
 import { AdjustButton } from "@/components/chat/adjust-button";
+import { CardsButton } from "@/components/chat/cards-button";
 import { MessageList, type LiveAnswer } from "@/components/chat/message-list";
 import { QuestionForm } from "@/components/chat/question-form";
 import { uploadFile } from "@/components/chat/upload-file";
@@ -124,6 +125,10 @@ export function ChatView({ chat }: { chat: Chat }) {
           quizSource={({ id }) => ({ messageId: id })}
           onQuizCounted={() => router.refresh()}
         />
+        {/* Refusals have no links, and nothing to learn. */}
+        {!live && !pendingQuestion && chat.messages.some(({ links }) => links.length > 0) && (
+          <CardsButton chatId={chat.id} onMade={() => router.refresh()} />
+        )}
         <QuestionForm
           pinned
           disabled={live !== null}

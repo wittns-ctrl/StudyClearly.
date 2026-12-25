@@ -29,7 +29,8 @@ export type QuizResults = {
   review: { review: string };
 };
 
-export type QuizFailure = {
+/** Why something was not done. Also used for flashcards. */
+export type StudyFailure = {
   /** busy: the quiz is already being written, so ask again shortly. */
   code: "busy" | "limit" | "failed";
   error: string;
@@ -39,7 +40,7 @@ export type QuizFailure = {
 
 export async function requestQuiz<T extends QuizRequest>(
   request: T,
-): Promise<QuizResults[T["action"]] | QuizFailure> {
+): Promise<QuizResults[T["action"]] | StudyFailure> {
   try {
     const response = await fetch("/api/quiz", {
       method: "POST",

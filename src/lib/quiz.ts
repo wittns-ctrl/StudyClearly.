@@ -38,10 +38,10 @@ const MAX_TEXT = 1_500;
 const MAX_TOPIC = 80;
 const MAX_ACCEPTED = 8;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-function readText(value: unknown, max = MAX_TEXT): string | null {
+export function readText(value: unknown, max = MAX_TEXT): string | null {
   const text = typeof value === "string" ? value.trim() : "";
   return text && text.length <= max ? text : null;
 }
@@ -135,7 +135,7 @@ export function plainLetters(text: unknown): unknown {
 }
 
 /** A choice or an answer. Models often leave out the marks when it is only a formula or a tag. */
-function shortText(value: unknown): unknown {
+export function shortText(value: unknown): unknown {
   if (typeof value === "string" && /^(<[^<>`]+>|&#?\w+;)$/.test(value.trim())) {
     return `\`${value.trim()}\``;
   }

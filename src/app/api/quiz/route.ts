@@ -1,7 +1,8 @@
 import { after } from "next/server";
 import { getUser } from "@/lib/account";
 import { BlockedError, ProviderError } from "@/lib/ai/provider";
-import { explainMistakes, markShortAnswer, RefusedError, writeQuiz } from "@/lib/ai/quiz";
+import { RefusedError } from "@/lib/ai/generate";
+import { explainMistakes, markShortAnswer, writeQuiz } from "@/lib/ai/quiz";
 import { REFUSAL } from "@/lib/ai/settings";
 import { beginGuestAnswer, refundGuestQuestion } from "@/lib/answers";
 import { findCategory } from "@/lib/categories";
@@ -17,7 +18,7 @@ import {
   readQuestion,
   scoreOf,
 } from "@/lib/quiz";
-import type { QuizFailure, QuizResults } from "@/lib/quiz-client";
+import type { StudyFailure, QuizResults } from "@/lib/quiz-client";
 import {
   beginQuiz,
   cancelQuiz,
@@ -40,9 +41,9 @@ const FAILED_MESSAGE = "Something went wrong. Please try again.";
 const MAX_ANSWER_LENGTH = 20_000;
 
 type Body = Record<string, unknown>;
-type Outcome = QuizResults[keyof QuizResults] | QuizFailure;
+type Outcome = QuizResults[keyof QuizResults] | StudyFailure;
 
-const failed = (error = FAILED_MESSAGE): QuizFailure => ({ code: "failed", error });
+const failed = (error = FAILED_MESSAGE): StudyFailure => ({ code: "failed", error });
 const notFound = () => failed("This quiz could not be found. Reload the page.");
 
 /** Everything a quiz needs from the server. See QuizRequest. */
@@ -80,7 +81,7 @@ async function respond(body: Body): Promise<Outcome> {
   }
 }
 
-async function start(userId: string, body: Body): Promise<QuizResults["start"] | QuizFailure> {
+async function start(userId: string, body: Body): Promise<QuizResults["start"] | StudyFailure> {
   const { messageId } = body;
   if (typeof messageId !== "number" || !Number.isSafeInteger(messageId)) return failed();
   const [answer, { plan }] = await Promise.all([getAnswer(messageId), getPlan(userId)]);
@@ -114,7 +115,7 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
 }
 
 /** Runs something that counts as a study tool, and gives it back if it fails. */
-async function withStudyTool<T>(userId: string, run: () => Promise<T>): Promise<T | QuizFailure> {
+async function withStudyTool<T>(userId: string, run: () => Promise<T>): Promise<T | StudyFailure> {
   if (!(await takeStudyTool(userId))) {
     return {
       code: "limit",
@@ -138,7 +139,7 @@ const readTyped = (value: unknown) =>
     ? value
     : null;
 
-async function mark(userId: string, body: Body): Promise<QuizResults["mark"] | QuizFailure> {
+async function mark(userId: string, body: Body): Promise<QuizResults["mark"] | StudyFailure> {
   const { attemptId, index } = body;
   const answer = readTyped(body.answer);
   const quiz = await getQuiz(body.quizId);
@@ -158,7 +159,7 @@ async function mark(userId: string, body: Body): Promise<QuizResults["mark"] | Q
 }
 
 /** Marks the whole attempt again from what is stored, so the browser cannot choose its score. */
-async function finish(userId: string, body: Body): Promise<QuizResults["finish"] | QuizFailure> {
+async function finish(userId: string, body: Body): Promise<QuizResults["finish"] | StudyFailure> {
   const { attemptId } = body;
   const quiz = await getQuiz(body.quizId);
   if (!quiz) return notFound();
@@ -177,7 +178,7 @@ async function finish(userId: string, body: Body): Promise<QuizResults["finish"]
   return (await finishQuiz(userId, quiz.id, attemptId, marked, result)) ? result : failed();
 }
 
-async function review(userId: string, body: Body): Promise<QuizResults["review"] | QuizFailure> {
+async function review(userId: string, body: Body): Promise<QuizResults["review"] | StudyFailure> {
   const { attemptId } = body;
   const quiz = isUuid(attemptId) ? await getQuiz(body.quizId) : null;
   const attempt = quiz && (await getAttempt(quiz.id, attemptId as string));
@@ -225,7 +226,7 @@ async function respondToGuest(body: Body): Promise<Outcome> {
 async function startForGuest(
   body: Body,
   preferences: Preferences,
-): Promise<QuizResults["start"] | QuizFailure> {
+): Promise<QuizResults["start"] | StudyFailure> {
   const { answer } = body;
   if (!findCategory(body.category) || typeof answer !== "string") return failed();
   if (!answer.trim() || answer.length > MAX_ANSWER_LENGTH) return failed();
@@ -243,7 +244,7 @@ async function startForGuest(
 /** A new quiz counts as a guest question; marking and explaining count like quick fixes. */
 async function countForGuest(
   isQuickFix: boolean,
-): Promise<{ failure?: QuizFailure; left: number }> {
+): Promise<{ failure?: StudyFailure; left: number }> {
   const { status, left } = await beginGuestAnswer(
     await getGuestId(),
     await getNetworkHash(),

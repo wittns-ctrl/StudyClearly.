@@ -1,4 +1,11 @@
-import { HouseIcon, MessagesSquareIcon, PlusIcon, SettingsIcon, SparklesIcon } from "lucide-react";
+import {
+  HouseIcon,
+  LayersIcon,
+  MessagesSquareIcon,
+  PlusIcon,
+  SettingsIcon,
+  SparklesIcon,
+} from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -49,6 +56,10 @@ export async function Sidebar() {
         <NavLink href="/chats">
           <MessagesSquareIcon aria-hidden />
           <SidebarLabel>My chats</SidebarLabel>
+        </NavLink>
+        <NavLink href="/flashcards">
+          <LayersIcon aria-hidden />
+          <SidebarLabel>Flashcards</SidebarLabel>
         </NavLink>
         <NavLink href="/plans">
           <SparklesIcon aria-hidden />

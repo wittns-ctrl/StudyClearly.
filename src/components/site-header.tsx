@@ -33,10 +33,14 @@ async function AccountHeader() {
     );
   }
   return (
-    <Bar className="lg:hidden">
+    <Bar className="lg:hidden" shortName>
       <nav aria-label="Main menu" className="flex">
         <Link href="/chats" className={LINK}>
           My chats
+        </Link>
+        <Link href="/flashcards" className={LINK}>
+          <span className="sm:hidden">Cards</span>
+          <span className="max-sm:hidden">Flashcards</span>
         </Link>
         {/* An icon on phones, where there is no room for the word. */}
         <Link href="/settings" className={cn(LINK, "max-sm:w-11 max-sm:px-0")}>
@@ -88,12 +92,21 @@ export function GuestBar({ inChat = false }: { inChat?: boolean }) {
   );
 }
 
-function Bar({ className, children }: { className?: string; children: React.ReactNode }) {
+function Bar({
+  className,
+  shortName = false,
+  children,
+}: {
+  className?: string;
+  /** Only the logo on phones, to leave room for the links. */
+  shortName?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <FloatingBar className={className}>
       <Link href="/" className="flex h-11 items-center gap-2.5 text-xl font-bold tracking-tight">
         <LogoMark />
-        Sage
+        <span className={shortName ? "max-sm:sr-only" : undefined}>Sage</span>
       </Link>
       {children}
     </FloatingBar>

@@ -6,6 +6,7 @@ import { LogoMark } from "@/components/logo";
 import { PageBand } from "@/components/page-band";
 import { QuestionsLeft } from "@/components/questions-left";
 import { RecentChatsCard } from "@/components/recent-chats";
+import { ReviewToday } from "@/components/review-today";
 import { GuestBar } from "@/components/site-header";
 import { GuestChat } from "./guest-chat";
 import { NewChat } from "./new-chat";
@@ -58,6 +59,11 @@ async function Start() {
             </div>
           </div>
         </PageBand>
+      }
+      review={
+        <Suspense fallback={null}>
+          <ReviewToday />
+        </Suspense>
       }
       recent={
         <Suspense fallback={null}>
