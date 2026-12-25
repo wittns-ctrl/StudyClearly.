@@ -1,9 +1,18 @@
 "use client";
 
 import type { Timeline } from "@/lib/timeline";
+import type { TextLine } from "./picture-text";
+import { SavePicture } from "./save-picture";
 
 /** Draws a timeline as a vertical list, which fits any screen. */
 export function TimelineList({ timeline }: { timeline: Timeline }) {
+  const lines = timeline.sections.flatMap(({ name, periods }): TextLine[] => [
+    ...(name ? [{ text: name }] : []),
+    ...periods.flatMap(({ period, events }) => [
+      { text: period, bold: true, dot: true },
+      ...events.map((event) => ({ text: event, dot: false })),
+    ]),
+  ]);
   return (
     <figure className="flex flex-col gap-3 rounded-lg border p-4">
       {timeline.title && <figcaption className="font-semibold">{timeline.title}</figcaption>}
@@ -39,6 +48,12 @@ export function TimelineList({ timeline }: { timeline: Timeline }) {
           </ol>
         </div>
       ))}
+      <SavePicture
+        name={timeline.title ?? "Timeline"}
+        make={() =>
+          Promise.resolve({ width: 400, height: 0, title: timeline.title, inside: "", lines })
+        }
+      />
     </figure>
   );
 }

@@ -5,8 +5,12 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { cleanDiagram } from "@/lib/diagram-text";
 import { parseGraph } from "@/lib/function-graph";
+import { graphPicture } from "@/lib/graph-layout";
+import { parseParts, partsPicture } from "@/lib/labelled-diagram";
 import { withDollarMath } from "@/lib/math-text";
+import { toDrawing, type Drawing } from "@/lib/picture";
 import { parseTimeline } from "@/lib/timeline";
+import { isRtl } from "./direction";
 import { readMath, type MathNode } from "./math";
 
 /**
@@ -42,6 +46,10 @@ export type Block =
       rtl: boolean;
     }
   | { t: "rule" }
+  /** An SVG. The size is in points, fitted to the page. */
+  | { t: "picture"; svg: string; width: number; height: number; about: string }
+  /** Mermaid. drawDiagrams() puts a picture in its place. */
+  | { t: "diagram"; code: string }
   | { t: "page" };
 
 export const text = (v: string): Inline => ({ t: "text", v });
@@ -58,10 +66,6 @@ const boldLine = (v: string): Block => ({
   c: [{ t: "text", v, b: true }],
   rtl: isRtl(v),
 });
-
-const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
-/** Arabic, Hebrew and others are written from the right. The first letter decides. */
-export const isRtl = (value: string) => RTL.test(/\p{L}/u.exec(value)?.[0] ?? "");
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
 
@@ -107,7 +111,9 @@ function block(node: Node, depth: number): Block[] {
         },
       ];
     case "code":
-      if (node.lang === "graph" || node.lang === "mermaid") return drawing(node.lang, node.value);
+      if (node.lang === "graph") return graph(node.value);
+      if (node.lang === "parts") return labelled(node.value);
+      if (node.lang === "mermaid") return mermaid(node.value);
       return [{ t: "code", v: node.value }];
     case "math":
       return [displayMath(node.value)];
@@ -177,16 +183,52 @@ function plain(node: object): string {
     : "";
 }
 
-/** Drawings are made in the browser, so files say where to see them. Timelines are only words. */
-function drawing(kind: "graph" | "mermaid", source: string): Block[] {
-  if (kind === "graph") {
-    const graph = parseGraph(source);
-    if (!graph) return [];
-    const functions = graph.functions.map(({ label }) => `y = ${label}`).join(", ");
-    return [{ t: "small", v: `Graph of ${functions}. Open Sage to see it drawn.` }];
-  }
+/** What fits on a page, in points. */
+const MAX_WIDTH = 400;
+const MAX_HEIGHT = 560;
+
+/** `width` and `height` are as on the screen, in pixels. */
+export function picture({ svg, width, height }: Drawing, about: string): Block {
+  const scale = Math.min(0.75, MAX_WIDTH / width, MAX_HEIGHT / height);
+  return {
+    t: "picture",
+    svg,
+    width: Math.round(width * scale),
+    height: Math.round(height * scale),
+    about,
+  };
+}
+
+function graph(source: string): Block[] {
+  const spec = parseGraph(source);
+  if (!spec) return [];
+  const functions = spec.functions.map(({ label }) => `y = ${label}`).join(", ");
+  return [
+    ...(spec.title ? [boldLine(spec.title)] : []),
+    picture(toDrawing(graphPicture(spec)), `Graph of ${functions}`),
+  ];
+}
+
+/** The numbers in the drawing are those of the list below it. */
+function labelled(source: string): Block[] {
+  const spec = parseParts(source);
+  if (!spec) return [];
+  return [
+    ...(spec.title ? [boldLine(spec.title)] : []),
+    picture(toDrawing(partsPicture(spec)), `Drawing of ${spec.labels.join(", ")}`),
+    {
+      t: "list",
+      start: 1,
+      items: spec.labels.map((label) => [paragraph(label)]),
+      rtl: isRtl(spec.labels[0]),
+    },
+  ];
+}
+
+/** Timelines are only words, so they need no picture. */
+function mermaid(source: string): Block[] {
   const timeline = parseTimeline(cleanDiagram(source) ?? "");
-  if (!timeline) return [{ t: "small", v: "Diagram. Open Sage to see it drawn." }];
+  if (!timeline) return [{ t: "diagram", code: source.trim() }];
   return [
     ...(timeline.title ? [heading(3, timeline.title)] : []),
     ...timeline.sections.flatMap(({ name, periods }): Block[] => [

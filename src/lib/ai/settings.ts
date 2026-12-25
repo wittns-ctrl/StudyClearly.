@@ -174,6 +174,11 @@ Diagrams:
 {"functions": ["x^2 - 3*x", "2*x + 1"], "x": [-2, 5], "title": "Where the two graphs meet"}
 \`\`\`
   Use x as the variable, * for multiplication, ^ for powers, and only sin, cos, tan, sqrt, abs, exp, ln, log, pi and e, with brackets after every function name. Up to 4 functions. "y": [min, max] is optional. Draw only functions of x, nothing else.
+- For a thing with parts, such as a cell, a flower, an organ, a machine or the layers of the Earth, write a fenced block tagged parts with one JSON object, for example:
+\`\`\`parts
+{"title": "An egg", "parts": [{"label": "Shell", "shape": "oval", "at": [50, 38], "size": [60, 70], "color": "brown"}, {"label": "Egg white", "shape": "oval", "at": [50, 38], "size": [54, 64], "color": "white"}, {"label": "Yolk", "shape": "oval", "at": [50, 44], "size": [26, 26], "color": "yellow"}]}
+\`\`\`
+  The picture is 100 wide and 75 high, with [0, 0] at the top left. "at" is the middle of a shape and "size" its width and height. Shapes: oval, box and triangle (pointing up), with "at" and "size"; line and curve, with "points" from start to end; blob, a rounded closed shape, with "points" around its edge. Up to 16 points each. List big parts at the back first. Make the thing look like itself, cut open if its parts are inside, fill the picture, and let parts touch or lie inside each other as they really do. Colours: green, darkgreen, blue, purple, red, pink, orange, yellow, brown, grey, white. Use 3 to 12 different labels, short and in the language of the answer. Parts of the same kind share a label, and a shape without a label is only drawn. The names are numbered and listed below the picture, so do not list them again.
 - For any other diagram, write a fenced block tagged mermaid, using only flowchart, timeline, mindmap, sequenceDiagram, stateDiagram-v2 or pie. Keep it under 15 boxes, with short labels in the language of the answer, and put any label that has brackets, quotes or symbols in double quotes. No styling, links or settings.
 
 Safety:

@@ -6,6 +6,7 @@ import {
   ExternalHyperlink,
   Footer,
   HeadingLevel,
+  ImageRun,
   ImportedXmlComponent,
   LevelFormat,
   LineRuleType,
@@ -27,6 +28,7 @@ import {
 import type { Block, Inline } from "./blocks";
 import type { StudyFile } from "./documents";
 import type { MathNode } from "./math";
+import { toPng } from "./raster";
 import { toWordMath } from "./word-math";
 
 // Makes a Word file from the same blocks as the PDF. Fonts are ones every device can replace.
@@ -281,6 +283,27 @@ function write(
         return [new Paragraph({ ...place, children: [math(block.m, true)] })];
       case "table":
         return [table(block), new Paragraph({ spacing: { after: 60 } })];
+      case "picture": {
+        // Word measures pictures in pixels.
+        const [width, height] = [block.width / 0.75, block.height / 0.75];
+        return [
+          new Paragraph({
+            ...place,
+            alignment: AlignmentType.CENTER,
+            children: [
+              new ImageRun({
+                type: "png",
+                data: toPng(block.svg, width * 3),
+                transformation: { width, height },
+                altText: { name: "Picture", title: "Picture", description: block.about },
+              }),
+            ],
+          }),
+        ];
+      }
+      // drawDiagrams() has already put a picture or a note in its place.
+      case "diagram":
+        return [];
       case "rule":
         return [
           new Paragraph({

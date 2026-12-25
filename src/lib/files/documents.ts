@@ -6,6 +6,7 @@ import { addDays } from "@/lib/progress";
 import { findQuickFix } from "@/lib/quick-fixes";
 import { rightAnswer, type Quiz } from "@/lib/quiz";
 import { findLinks } from "@/lib/trusted-links";
+import { cleanName } from "./request";
 import { heading, paragraph, readMarkdown, text, type Block, type Inline } from "./blocks";
 
 /** A file for a learner, before it is made into a PDF or a Word file. */
@@ -222,18 +223,7 @@ function weekday(date: string, today: string) {
   return date === addDays(today, 1) ? `Tomorrow, ${label}` : label;
 }
 
-const MAX_NAME = 60;
-
 /** A clear name that works on every device, such as "Sage - Water cycle.pdf". */
 export function fileName(title: string, ending: "pdf" | "docx" | "csv", note = ""): string {
-  const name = title
-    .normalize("NFC")
-    // Not allowed in names on Windows, or hidden signs that can disguise a name.
-    .replace(/[\\/:*?"<>|\p{C}]+/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, MAX_NAME)
-    .replace(/[\ud800-\udbff]$/, "")
-    .replace(/[. …]+$/, "");
-  return `Sage - ${name || "Study notes"}${note && ` (${note})`}.${ending}`;
+  return `Sage - ${cleanName(title)}${note && ` (${note})`}.${ending}`;
 }

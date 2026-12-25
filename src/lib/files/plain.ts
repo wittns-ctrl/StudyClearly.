@@ -102,6 +102,7 @@ function blockText(block: Block): string {
         .join("\n");
     case "table":
       return [block.head, ...block.rows].map((row) => row.map(inlineText).join(" | ")).join("\n");
+    // Pictures and lines have no words.
     default:
       return "";
   }

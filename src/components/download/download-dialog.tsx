@@ -157,7 +157,7 @@ function DownloadForm({ source, format: asked = "pdf", onAskInstead }: Props) {
             </p>
             <Preview file={file} />
             <p className="text-sm text-muted-foreground">
-              {"svg" in file
+              {"png" in file
                 ? file.pages === 1
                   ? "1 page."
                   : `Page 1 of ${file.pages}.`
@@ -205,9 +205,9 @@ function DownloadForm({ source, format: asked = "pdf", onAskInstead }: Props) {
 }
 
 function Preview({ file }: { file: FilePreview }) {
-  if ("svg" in file) {
+  if ("png" in file) {
     return (
-      // An image, so nothing in it can run. A long page scrolls.
+      // A long page scrolls.
       <div
         tabIndex={0}
         role="group"
@@ -216,7 +216,7 @@ function Preview({ file }: { file: FilePreview }) {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(file.svg)}`}
+          src={`data:image/png;base64,${file.png}`}
           alt="How the first page will look"
           className="w-full"
         />

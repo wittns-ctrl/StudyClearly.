@@ -35,7 +35,8 @@ export type FileRequest = {
 };
 
 export type FilePreview =
-  | { name: string; pages: number; svg: string }
+  /** The first page, in base64. */
+  | { name: string; pages: number; png: string }
   | { name: string; count: number; cards: { front: string; back: string }[] };
 
 const FAILED = "Your file could not be made. Check your connection and try again.";
@@ -69,6 +70,12 @@ export async function saveFile(request: FileRequest, name: string): Promise<{ er
   if ("error" in response) return response;
   const blob = await response.blob().catch(() => null);
   if (!blob) return { error: FAILED };
+  saveBlob(blob, name);
+  return {};
+}
+
+/** Hands a file to the browser's downloads. */
+export function saveBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -76,7 +83,22 @@ export async function saveFile(request: FileRequest, name: string): Promise<{ er
   link.click();
   // Some phones start reading the file a little later.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return {};
+}
+
+const MAX_NAME = 60;
+
+/** A title that can be used in a file's name on every device. */
+export function cleanName(title: string): string {
+  const name = title
+    .normalize("NFC")
+    // Not allowed in names on Windows, or hidden signs that can disguise a name.
+    .replace(/[\\/:*?"<>|\p{C}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_NAME)
+    .replace(/[\ud800-\udbff]$/, "")
+    .replace(/[. …]+$/, "");
+  return name || "Study notes";
 }
 
 const MAX_ASK_LENGTH = 90;

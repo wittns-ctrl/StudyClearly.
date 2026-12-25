@@ -1,12 +1,13 @@
 import mammoth from "mammoth";
 import { PDFDocument } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Message } from "@/lib/chats";
 import type { Quiz } from "@/lib/quiz";
 import { defaultLink } from "@/lib/trusted-links";
 import { readMarkdown } from "./blocks";
 import { toCsv } from "./csv";
 import { answerFile, chatFile, fileName, quizFile, type StudyFile } from "./documents";
+import { drawDiagrams } from "./drawings";
 import { readMath } from "./math";
 import { toPdf, toPreview } from "./pdf";
 import { asksForFile } from "./request";
@@ -101,7 +102,27 @@ describe("answers in files", () => {
     const text = await wordText(made);
     expect(text).toContain('#set page(fill: red) #panic("x") #read("/etc/passwd") site');
     expect(JSON.stringify(made)).not.toContain("bad.example");
-    expect(toPreview(made).svg).not.toContain("<script");
+    expect(toPdf(made).length).toBeGreaterThan(1000);
+  });
+
+  it("previews the first page, whatever the length", () => {
+    const words = "Water moves from the sea to the sky and back again. ".repeat(12);
+    const size = (paragraphs: number) => {
+      const { pages, png } = toPreview(file(Array(paragraphs).fill(words).join("\n\n")));
+      return { pages, bytes: Buffer.from(png, "base64").length };
+    };
+    const [short, long] = [size(3), size(30)];
+    expect(short.pages).toBe(1);
+    expect(long.pages).toBeGreaterThan(1);
+    // The first page is full, so its picture must hold more than that of a short file.
+    expect(long.bytes).toBeGreaterThan(short.bytes);
+  });
+
+  it("shows the words inside drawings in the preview", () => {
+    const size = (formula: string) =>
+      toPreview(file(`\`\`\`graph\n{"functions":["${formula}"]}\n\`\`\``)).png.length;
+    // The same line, but with a longer formula under it.
+    expect(size("x + 0 + 0 + 0 + 0 + 0")).toBeGreaterThan(size("x") + 500);
   });
 
   it("survives absurd nesting", async () => {
@@ -112,15 +133,45 @@ describe("answers in files", () => {
     expect(await wordText(made)).toContain("deep");
   });
 
-  it("says where to see drawings, and writes timelines out", async () => {
-    const text = await wordText(
+  it("draws graphs, labelled diagrams and flowcharts, and writes timelines out", async () => {
+    const parts = {
+      title: "An egg",
+      parts: [
+        { label: "Shell", shape: "oval", at: [50, 38], size: [60, 70], color: "brown" },
+        { label: "Yolk & more", shape: "oval", at: [50, 44], size: [26, 26], color: "yellow" },
+      ],
+    };
+    const made = await drawDiagrams(
       file(
-        '```graph\n{"functions":["x^2"]}\n```\n\n```mermaid\nflowchart TD\nA-->B\n```\n\n```mermaid\ntimeline\ntitle Rome\n753 BC : Founded\n```',
+        [
+          '```graph\n{"functions":["x^2"], "title": "A curve"}\n```',
+          `\`\`\`parts\n${JSON.stringify(parts)}\n\`\`\``,
+          "1. In a list:\n\n   ```mermaid\n   flowchart TD\n   A[Eau é]-->B[水]\n   ```",
+          "```mermaid\ntimeline\ntitle Rome\n753 BC : Founded\n```",
+        ].join("\n\n"),
       ),
     );
-    expect(text).toContain("Graph of y = x^2");
-    expect(text).toContain("Diagram. Open Sage");
-    expect(text).toContain("753 BC: Founded");
+    const drawn = JSON.stringify(made).match(/"t":"picture"/g);
+    expect(drawn).toHaveLength(3);
+    // The makers of files cannot read colours from CSS variables.
+    expect(JSON.stringify(made)).not.toContain("var(");
+    expect(toPdf(made).length).toBeGreaterThan(5000);
+    const { value } = await mammoth.convertToHtml({ buffer: await toWord(made) });
+    expect(value.match(/<img [^>]*src="data:image\/png/g)).toHaveLength(3);
+    expect(value).toContain('alt="Graph of y = x^2"');
+    for (const word of ["A curve", "An egg", "Shell", "Yolk &amp; more", "753 BC", "Founded"]) {
+      expect(value).toContain(word);
+    }
+  });
+
+  it("says where to see a diagram that cannot be drawn", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const made = await drawDiagrams(
+      file("```mermaid\nflowchart TD\nA[[[ broken\n```\n\n```mermaid\ngantt\nx\n```\n\nThe end."),
+    );
+    const text = await wordText(made);
+    expect(text.match(/Diagram\. Open Sage/g)).toHaveLength(2);
+    expect(text).toContain("The end.");
   });
 });
 

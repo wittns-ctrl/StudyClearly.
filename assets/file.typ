@@ -180,6 +180,10 @@
         table.header(..item.head.map(cell => strong(inline(cell)))),
         ..item.rows.join().map(cell => inline(cell)),
       )))
+    } else if kind == "picture" {
+      block(width: 100%, breakable: false, align(center, image(
+        bytes(item.svg), format: "svg", width: item.width * 1pt, alt: item.about,
+      )))
     } else if kind == "rule" {
       line(length: 100%, stroke: 0.5pt + luma(200))
     } else if kind == "page" {

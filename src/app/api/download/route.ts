@@ -12,6 +12,7 @@ import {
   quizFile,
   type StudyFile,
 } from "@/lib/files/documents";
+import { drawDiagrams } from "@/lib/files/drawings";
 import { toPdf, toPreview } from "@/lib/files/pdf";
 import type { FilePreview } from "@/lib/files/request";
 import { plainText } from "@/lib/files/plain";
@@ -57,8 +58,9 @@ export async function POST(request: Request) {
     }
     if (format !== "pdf" && format !== "word") return refuse(400, FAILED);
     const withAnswers = body.answers === true;
-    const file = await findFile(source, withAnswers);
-    if (!file) return refuse(404, NOT_FOUND);
+    const found = await findFile(source, withAnswers);
+    if (!found) return refuse(404, NOT_FOUND);
+    const file = await drawDiagrams(found);
 
     const { ending, type } = TYPES[format];
     const isQuiz = source.type === "quiz" || source.type === "guest-quiz";
