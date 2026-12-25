@@ -54,6 +54,10 @@ const SECTIONS: LegalSection[] = [
             },
           ]
         : []),
+      {
+        label: "Classes",
+        text: "Start a class only if you teach the learners in it. Give the code only to them, use their results only for teaching, and check a quiz before you give it. Our safety team decides who may teach, and can close classes.",
+      },
       { label: "Breaking the rules", text: "We may close accounts that break these rules." },
     ],
   },

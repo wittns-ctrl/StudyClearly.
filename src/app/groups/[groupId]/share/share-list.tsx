@@ -4,6 +4,7 @@ import { Tabs } from "@base-ui/react/tabs";
 import { useState } from "react";
 import { FormError } from "@/components/form-message";
 import { LocalDate } from "@/components/local-date";
+import { useChange } from "@/components/use-change";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,7 +17,6 @@ import {
 import { ITEM_KINDS, type ItemKind } from "@/lib/group";
 import { newId } from "@/lib/quiz-client";
 import { shareAction } from "../../actions";
-import { useChange } from "../use-change";
 
 export type Choice = { id: string; title: string; date?: string; about?: string };
 

@@ -7,6 +7,7 @@ import { REFUSAL } from "@/lib/ai/settings";
 import { beginGuestAnswer, refundGuestQuestion } from "@/lib/answers";
 import { findCategory } from "@/lib/categories";
 import { isUuid } from "@/lib/chats";
+import { copyClassQuiz } from "@/lib/classes";
 import { getGuestId, getNetworkHash } from "@/lib/guest";
 import { copyGroupItem, GROUPS_OPEN } from "@/lib/groups";
 import { canStudy } from "@/lib/note";
@@ -108,6 +109,7 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
   if (body.uploadId !== undefined) return startFromFile(userId, body);
   if (body.noteId !== undefined) return startFromNote(userId, body.noteId);
   if (body.groupItemId !== undefined) return startFromGroup(userId, body.groupItemId);
+  if (body.classQuizId !== undefined) return startFromClass(userId, body.classQuizId);
   const { messageId } = body;
   if (typeof messageId !== "number" || !Number.isSafeInteger(messageId)) return failed();
   const [answer, { plan }] = await Promise.all([getAnswer(messageId), getPlan(userId)]);
@@ -136,6 +138,12 @@ async function startFromGroup(userId: string, itemId: unknown) {
   return copy?.status === "ok"
     ? openQuiz(copy.id)
     : failed("This quiz is not in the group any more. Reload the page.");
+}
+
+/** Free for learners: the teacher's question paid for it. */
+async function startFromClass(userId: string, quizId: unknown) {
+  const copy = isUuid(quizId) ? await copyClassQuiz(userId, quizId) : null;
+  return copy ? openQuiz(copy) : failed("This quiz is not in the class any more. Reload the page.");
 }
 
 async function startFromFile(

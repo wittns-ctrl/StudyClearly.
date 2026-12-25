@@ -9,7 +9,7 @@ import { ThemePicker } from "@/components/theme";
 import { buttonVariants } from "@/components/ui/button";
 import { getProfile, requireUser, type User } from "@/lib/account";
 import { PLANS } from "@/lib/plans";
-import { countOpenReports, isOnSafetyTeam } from "@/lib/safety";
+import { countOpenReports, countWaitingTeachers, isOnSafetyTeam } from "@/lib/safety";
 import { getPlan } from "@/lib/subscriptions";
 import { DeleteAccount } from "@/components/delete-account";
 import { PreferencesForm } from "./preferences-form";
@@ -73,13 +73,15 @@ async function Settings() {
 /** Only for the people who read reports. */
 async function SafetyLink({ user }: { user: User }) {
   if (!(await isOnSafetyTeam(user))) return null;
-  const open = await countOpenReports();
+  const [open, teachers] = await Promise.all([countOpenReports(), countWaitingTeachers()]);
   return (
     <section className="flex items-center justify-between gap-3 rounded-3xl bg-card p-5 shadow-soft">
       <div>
         <h2 className="font-medium">Safety</h2>
         <p className="text-sm text-muted-foreground">
           {open === 0 ? "No open reports." : `${open} open ${open === 1 ? "report" : "reports"}.`}
+          {teachers > 0 &&
+            ` ${teachers} ${teachers === 1 ? "teacher waits" : "teachers wait"} for you.`}
         </p>
       </div>
       <Link href="/safety" className={buttonVariants({ variant: "outline", size: "lg" })}>

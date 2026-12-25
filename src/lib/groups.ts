@@ -35,7 +35,8 @@ export async function requireGroupUser() {
   return GROUPS_OPEN ? requireUser() : notFound();
 }
 
-const newCode = () =>
+/** For a group or a class. */
+export const newCode = () =>
   Array.from({ length: CODE_LENGTH }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join("");
 
 export type GroupSummary = {
@@ -255,7 +256,7 @@ export async function readOwn(kind: unknown, id: unknown): Promise<Shareable | n
 
 const SHOWN_QUIZZES = 30;
 
-/** The user's newest quizzes that they made themselves. */
+/** The user's newest quizzes that they made themselves, not copies from a group or a class. */
 export async function listOwnQuizzes() {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -263,6 +264,7 @@ export async function listOwnQuizzes() {
     .select("id, created_at, topics!inner(name, category)")
     .not("questions", "is", null)
     .is("group_item_id", null)
+    .is("class_quiz_id", null)
     .order("created_at", { ascending: false })
     .limit(SHOWN_QUIZZES)
     .overrideTypes<

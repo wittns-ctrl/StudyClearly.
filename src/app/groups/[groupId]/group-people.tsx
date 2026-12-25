@@ -6,6 +6,8 @@ import { CopyButton } from "@/components/chat/answer-parts";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormError } from "@/components/form-message";
 import { LocalDate } from "@/components/local-date";
+import { ReportDialog } from "@/components/report-dialog";
+import { useChange } from "@/components/use-change";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,9 +26,8 @@ import {
   leaveGroupAction,
   removeMemberAction,
   renewCodeAction,
+  reportAction,
 } from "../actions";
-import { ReportDialog } from "./report-dialog";
-import { useChange } from "./use-change";
 
 const CARD = "flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft";
 
@@ -199,7 +200,13 @@ function PersonDialog({
   const { error, isBusy, run } = useChange();
   if (step === "report") {
     return (
-      <ReportDialog target={{ memberId: id }} name={name} helpline={helpline} onClose={onClose} />
+      <ReportDialog
+        onSend={(reason, details) => reportAction({ memberId: id }, reason, details)}
+        hidesItem={false}
+        name={name}
+        helpline={helpline}
+        onClose={onClose}
+      />
     );
   }
   const asks = {

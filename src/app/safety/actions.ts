@@ -1,8 +1,9 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { attempt } from "@/lib/attempt";
 import { isUuid } from "@/lib/chats";
-import { requireSafetyTeam, settleReport, type Outcome } from "@/lib/safety";
+import { requireSafetyTeam, settleReport, settleTeacher, type Outcome } from "@/lib/safety";
 
 export type SafetyState = { error?: string };
 
@@ -21,4 +22,15 @@ export async function settleReportAction(reportId: string, outcome: Outcome): Pr
   }
   refresh();
   return {};
+}
+
+export async function settleTeacherAction(
+  teacherId: string,
+  approves: boolean,
+): Promise<SafetyState> {
+  await requireSafetyTeam();
+  if (!isUuid(teacherId)) return { error: "This teacher could not be found." };
+  const result = await attempt(() => settleTeacher(teacherId, approves === true));
+  refresh();
+  return result ?? {};
 }

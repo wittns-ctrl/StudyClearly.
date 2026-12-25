@@ -7,6 +7,7 @@ import {
   NotebookPenIcon,
   PenLineIcon,
   PlusIcon,
+  SchoolIcon,
   SettingsIcon,
   SparklesIcon,
   UsersIcon,
@@ -81,6 +82,10 @@ export async function Sidebar() {
             <SidebarLabel>Groups</SidebarLabel>
           </NavLink>
         )}
+        <NavLink href="/classes">
+          <SchoolIcon aria-hidden />
+          <SidebarLabel>Classes</SidebarLabel>
+        </NavLink>
         <NavLink href="/exams">
           <CalendarCheckIcon aria-hidden />
           <SidebarLabel>Exams</SidebarLabel>
@@ -100,7 +105,7 @@ export async function Sidebar() {
       </nav>
       {/* Icons alone would not tell the chats apart, so the shrunk sidebar leaves them out. So do
           short screens, which have no room for them. */}
-      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible [@media(max-height:900px)]:invisible">
+      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible [@media(max-height:940px)]:invisible">
         <Suspense fallback={null}>
           <RecentChats />
         </Suspense>

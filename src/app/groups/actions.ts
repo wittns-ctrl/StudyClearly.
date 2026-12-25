@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { after } from "next/server";
 import { checkShared } from "@/lib/ai/shared";
+import { attempt } from "@/lib/attempt";
 import { isUuid } from "@/lib/chats";
 import {
   findCheer,
@@ -40,19 +41,8 @@ import { cleanName, hasContactDetails, nameProblem } from "@/lib/shared-text";
 
 export type GroupResult = { error?: string };
 
-const FAILED = "Something went wrong. Please try again.";
 const GONE = "This is not here any more. Reload the page.";
 const NO_CONTACTS = "Leave out phone numbers, email addresses and links.";
-
-/** Our own failures are logged, and the learner can try again. */
-async function attempt<T>(work: () => Promise<T>): Promise<T | { error: string }> {
-  try {
-    return await work();
-  } catch (error) {
-    console.error("Study group failed:", error instanceof Error ? error.message : error);
-    return { error: FAILED };
-  }
-}
 
 export async function createGroupAction(
   _state: GroupResult,
@@ -236,7 +226,9 @@ export async function reportAction(
     return { error: "You sent many reports today. If you are in danger, talk to an adult now." };
   }
   after(() =>
-    tellSafetyTeam().catch((error) => console.error("Could not tell the safety team:", error)),
+    tellSafetyTeam("report").catch((error) =>
+      console.error("Could not tell the safety team:", error),
+    ),
   );
   return {};
 }

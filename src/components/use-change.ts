@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { GroupResult } from "../actions";
 
 /** Runs an action, and keeps what went wrong. */
 export function useChange() {
   const [error, setError] = useState<string>();
   const [isBusy, start] = useTransition();
-  const run = (action: () => Promise<GroupResult>, onDone?: () => void) => {
+  const run = (action: () => Promise<{ error?: string }>, onDone?: () => void) => {
     setError(undefined);
     start(async () => {
       const result = await action().catch((cause: unknown) => {
