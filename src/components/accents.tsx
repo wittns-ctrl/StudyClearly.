@@ -16,7 +16,7 @@ export function Arrow({ light = false, small = false }: { light?: boolean; small
       className={cn(
         "grid shrink-0 place-items-center rounded-full",
         small ? "size-6" : "size-9",
-        light ? "bg-white text-primary" : "bg-primary text-white",
+        light ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground",
       )}
     >
       <ArrowUpRightIcon className={small ? "size-3.5" : "size-4"} />

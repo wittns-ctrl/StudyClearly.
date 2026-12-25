@@ -10,7 +10,7 @@ export const SIDEBAR_ITEM =
 /** The words beside a sidebar icon. In the shrunk sidebar they pop out beside it when pointed at. */
 export function SidebarLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="truncate group-data-shrunk/sidebar:pointer-events-none group-data-shrunk/sidebar:absolute group-data-shrunk/sidebar:left-full group-data-shrunk/sidebar:ml-3 group-data-shrunk/sidebar:rounded-lg group-data-shrunk/sidebar:bg-foreground group-data-shrunk/sidebar:px-2.5 group-data-shrunk/sidebar:py-1.5 group-data-shrunk/sidebar:text-xs group-data-shrunk/sidebar:text-white group-data-shrunk/sidebar:opacity-0 group-data-shrunk/sidebar:group-hover/item:opacity-100 group-data-shrunk/sidebar:group-focus-visible/item:opacity-100">
+    <span className="truncate group-data-shrunk/sidebar:pointer-events-none group-data-shrunk/sidebar:absolute group-data-shrunk/sidebar:left-full group-data-shrunk/sidebar:ml-3 group-data-shrunk/sidebar:rounded-lg group-data-shrunk/sidebar:bg-foreground group-data-shrunk/sidebar:px-2.5 group-data-shrunk/sidebar:py-1.5 group-data-shrunk/sidebar:text-xs group-data-shrunk/sidebar:text-background group-data-shrunk/sidebar:opacity-0 group-data-shrunk/sidebar:group-hover/item:opacity-100 group-data-shrunk/sidebar:group-focus-visible/item:opacity-100">
       {children}
     </span>
   );

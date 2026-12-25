@@ -2,8 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* The site is always light. This keeps the dark: classes of shadcn/ui components switched off. */
-@custom-variant dark (&:is(.dark *));
+/* For the Dark theme, but not for parts that stay in Forest, such as the visitor home page. */
+@custom-variant dark (&:is([data-theme="dark"] *):not([data-theme="forest"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -41,10 +41,11 @@
 }
 
 /*
- * The colour themes, listed in src/lib/themes.ts. All are light. brand-text is dark enough to read;
+ * The colour themes, listed in src/lib/themes.ts. brand-text is dark enough to read;
  * brand is for lines and shapes. Cards are white so they stand out from the page, and --input is
  * dark enough (3:1) to show where a box to type in is; use --border for lines that only decorate.
- * Every theme has the brightness of Forest, colour by colour, so contrast is the same in all.
+ * Every light theme has the brightness of Forest, colour by colour, so contrast is the same in
+ * all. Dark is on its own, at the end.
  */
 :root,
 [data-theme="forest"] {
@@ -122,6 +123,7 @@
 /* The same in every theme, or made from its colours. */
 :root,
 [data-theme] {
+  color-scheme: only light;
   --card: #ffffff;
   --card-foreground: var(--foreground);
   --popover: #ffffff;
@@ -137,9 +139,44 @@
     0 0 0 1px color-mix(in srgb, var(--primary) 9%, transparent),
     0 1px 2px color-mix(in srgb, var(--primary) 8%, transparent),
     0 12px 24px -16px color-mix(in srgb, var(--primary) 30%, transparent);
+  /* Behind a dialog. */
+  --overlay: rgb(0 0 0 / 10%);
+  /* The code editor. */
+  --code-keyword: #770088;
+  --code-string: #aa1111;
+  --code-number: #116644;
+  --code-name: #0000cc;
+  --code-comment: #7a4a00;
+  --code-selection: #cfd8f5;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --brand: #5fb58b;
+  --brand-soft: #1f4533;
+  --brand-text: #a3dfc0;
+  --background: #0f1713;
+  --foreground: #e6eee8;
+  --card: #19231e;
+  --popover: #1f2b25;
+  --primary: #8fd3b0;
+  --primary-foreground: #0d1f16;
+  --muted: #28362f;
+  --muted-foreground: #aebdb3;
+  --destructive: #ff9d93;
+  --border: #33433a;
+  --input: #71867a;
+  --scroll-handle: #4f7a65;
+  --scenery-filter: grayscale(1) sepia(0.4) hue-rotate(95deg) brightness(0.27);
+  --soft-shadow: 0 0 0 1px rgb(255 255 255 / 7%), 0 12px 24px -16px rgb(0 0 0 / 60%);
+  --overlay: rgb(0 0 0 / 55%);
+  --code-keyword: #d9a5f5;
+  --code-string: #f5a99b;
+  --code-number: #8fdcb4;
+  --code-name: #9dc1ff;
+  --code-comment: #c9b48a;
+  --code-selection: #35506b;
 }
 :root {
-  color-scheme: only light;
   --radius: 0.75rem;
 }
 
