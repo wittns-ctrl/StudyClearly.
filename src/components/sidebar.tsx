@@ -1,4 +1,5 @@
 import {
+  CalendarCheckIcon,
   ChartNoAxesColumnIcon,
   HouseIcon,
   LayersIcon,
@@ -62,6 +63,10 @@ export async function Sidebar() {
           <LayersIcon aria-hidden />
           <SidebarLabel>Flashcards</SidebarLabel>
         </NavLink>
+        <NavLink href="/exams">
+          <CalendarCheckIcon aria-hidden />
+          <SidebarLabel>Exams</SidebarLabel>
+        </NavLink>
         <NavLink href="/progress">
           <ChartNoAxesColumnIcon aria-hidden />
           <SidebarLabel>Progress</SidebarLabel>
@@ -75,8 +80,9 @@ export async function Sidebar() {
           <SidebarLabel>Settings</SidebarLabel>
         </NavLink>
       </nav>
-      {/* Icons alone would not tell the chats apart, so the shrunk sidebar leaves them out. */}
-      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible">
+      {/* Icons alone would not tell the chats apart, so the shrunk sidebar leaves them out. So do
+          short screens, which have no room for them. */}
+      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible [@media(max-height:800px)]:invisible">
         <Suspense fallback={null}>
           <RecentChats />
         </Suspense>

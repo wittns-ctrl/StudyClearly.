@@ -1,4 +1,6 @@
 import "server-only";
+import { screen } from "@/lib/ai/answer";
+import { call } from "@/lib/answers";
 import type { CategoryId } from "@/lib/categories";
 import { DEFAULT_GOAL, type StudyDay, type TopicProgress, utcDay } from "@/lib/progress";
 import { createClient } from "@/lib/supabase/server";
@@ -7,18 +9,46 @@ import { createClient } from "@/lib/supabase/server";
 
 const MAX_KNOWN_TOPICS = 40;
 
-/** The user's latest topics in a subject, so that the AI can use a name again. */
-export async function topicNames(category: CategoryId): Promise<string[]> {
+/**
+ * The user's latest topics in a subject, so that the AI can use a name again. Names typed for an
+ * exam plan go through the safety check first, once, and are left out if they are refused.
+ */
+export async function topicNames(userId: string, category: CategoryId): Promise<string[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("topics")
-    .select("name")
+    .select("id, name, screened")
     .eq("category", category)
     .order("id", { ascending: false })
     .limit(MAX_KNOWN_TOPICS);
   // Without them, a topic may only get a second name.
   if (error) console.error("Could not read the topics:", error.message);
-  return (data ?? []).map(({ name }) => name);
+  const topics = data ?? [];
+  const typed = topics.filter((topic) => !topic.screened);
+  const areSafe = typed.length === 0 || (await screenTopics(userId, typed));
+  return topics.filter((topic) => topic.screened || areSafe).map(({ name }) => name);
+}
+
+async function screenTopics(
+  userId: string,
+  topics: { id: number; name: string }[],
+): Promise<boolean> {
+  try {
+    if (await screen(topics.map(({ name }) => name))) return false;
+  } catch (error) {
+    console.warn("Could not check the topic names:", error);
+    return false;
+  }
+  try {
+    await call("mark_topics_screened", {
+      p_user_id: userId,
+      p_topic_ids: topics.map(({ id }) => id),
+    });
+  } catch (error) {
+    // They are only checked again next time.
+    console.error("Could not mark the topics as checked:", error);
+  }
+  return true;
 }
 
 export type Badge = { topicId: number; name: string; earnedOn: string };
@@ -46,10 +76,31 @@ type TopicRow = {
   quiz_taken_on: string | null;
 };
 
+/** Every topic with something to practise, by name. */
+export async function getTopics(userId: string): Promise<TopicProgress[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("topic_progress", { p_user_id: userId }).order("name");
+  if (error) throw new Error("Could not load the topics", { cause: error });
+  return (data as TopicRow[]).map((row) => ({
+    id: row.topic_id,
+    name: row.name,
+    category: row.category,
+    level: row.level,
+    quizScore: row.quiz_score,
+    cards: row.cards,
+    cardsKnown: row.cards_known,
+    cardsDue: row.cards_due,
+    goodDays: row.good_days,
+    lastStudied: row.last_studied,
+    quizId: row.quiz_id,
+    quizTakenOn: row.quiz_taken_on,
+  }));
+}
+
 export async function getProgress(userId: string): Promise<Progress> {
   const supabase = await createClient();
   const [topics, history, badges, profile] = await Promise.all([
-    supabase.rpc("topic_progress", { p_user_id: userId }).order("name"),
+    getTopics(userId),
     supabase.rpc("study_history"),
     supabase
       .from("topic_badges")
@@ -58,23 +109,10 @@ export async function getProgress(userId: string): Promise<Progress> {
       .overrideTypes<{ topic_id: number; earned_on: string; topics: { name: string } }[]>(),
     supabase.from("profiles").select("daily_goal").eq("id", userId).maybeSingle(),
   ]);
-  const error = topics.error ?? history.error ?? badges.error ?? profile.error;
+  const error = history.error ?? badges.error ?? profile.error;
   if (error) throw new Error("Could not load the progress", { cause: error });
   return {
-    topics: (topics.data as TopicRow[]).map((row) => ({
-      id: row.topic_id,
-      name: row.name,
-      category: row.category,
-      level: row.level,
-      quizScore: row.quiz_score,
-      cards: row.cards,
-      cardsKnown: row.cards_known,
-      cardsDue: row.cards_due,
-      goodDays: row.good_days,
-      lastStudied: row.last_studied,
-      quizId: row.quiz_id,
-      quizTakenOn: row.quiz_taken_on,
-    })),
+    topics,
     history: history.data as StudyDay[],
     badges: (badges.data ?? []).map((row) => ({
       topicId: row.topic_id,

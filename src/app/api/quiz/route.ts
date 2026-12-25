@@ -114,7 +114,7 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
       answer.content,
       answer.level,
       false,
-      await topicNames(answer.category),
+      await topicNames(userId, answer.category),
     );
     await saveQuiz(begun.id, answer.category, topic, questions);
     return { quiz: { id: begun.id, topic, questions }, questionsLeft: null };

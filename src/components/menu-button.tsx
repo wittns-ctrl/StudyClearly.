@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarCheckIcon,
   ChartNoAxesColumnIcon,
   HouseIcon,
   LayersIcon,
@@ -19,6 +20,7 @@ import { cn } from "@/lib/utils";
 const PAGES = [
   { href: "/", label: "Home", icon: HouseIcon },
   { href: "/flashcards", label: "Flashcards", icon: LayersIcon },
+  { href: "/exams", label: "Exams", icon: CalendarCheckIcon },
   { href: "/progress", label: "Progress", icon: ChartNoAxesColumnIcon },
   { href: "/plans", label: "Plans", icon: SparklesIcon },
   { href: "/settings", label: "Settings", icon: SettingsIcon },

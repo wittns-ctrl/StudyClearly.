@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getProfile, getUser } from "@/lib/account";
+import { ExamAhead } from "@/components/exam-ahead";
 import { Greeting } from "@/components/greeting";
 import { LogoMark } from "@/components/logo";
 import { PageBand } from "@/components/page-band";
@@ -62,6 +63,7 @@ async function Start() {
       }
       review={
         <Suspense fallback={null}>
+          <ExamAhead />
           <ReviewToday />
         </Suspense>
       }

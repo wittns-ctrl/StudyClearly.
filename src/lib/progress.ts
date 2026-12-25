@@ -79,7 +79,7 @@ export type StudyDay = { day: string; points: number };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const utcDay = (time: number) => new Date(time).toISOString().slice(0, 10);
-const addDays = (day: string, days: number) => utcDay(Date.parse(day) + days * DAY_MS);
+export const addDays = (day: string, days: number) => utcDay(Date.parse(day) + days * DAY_MS);
 
 /**
  * How many days in a row were studied. One day off in between does not break it, and today only

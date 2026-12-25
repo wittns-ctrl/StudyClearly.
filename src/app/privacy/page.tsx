@@ -29,6 +29,10 @@ const SECTIONS: LegalSection[] = [
         text: "Your daily goal, how much you practised on each day, and the topics you earned a badge for.",
       },
       {
+        label: "Exam plans",
+        text: "The exams you plan: their name, subject, date and topics, your free time, and the tasks you finished. You can delete each plan, and all go with your account.",
+      },
+      {
         label: "Flashcards",
         text: "The cards you make or edit, their topics, and when and how you rated each one, to choose its next review. They stay when you delete the chat they came from. You can delete each card, and all go with your account.",
       },
@@ -107,7 +111,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: "Your whole account",
-        text: "Open Settings and choose Delete my account. This removes your account, all your chats, quizzes, results, flashcards and progress, and your payment records, and cancels any plan renewal.",
+        text: "Open Settings and choose Delete my account. This removes your account, all your chats, quizzes, results, flashcards, exam plans and progress, and your payment records, and cancels any plan renewal.",
       },
       { label: "One chat", text: "You can also delete a single chat from My chats." },
       {

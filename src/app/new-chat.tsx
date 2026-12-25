@@ -25,7 +25,7 @@ export function NewChat({
 }: {
   accountPreferences: Preferences;
   hero: React.ReactNode;
-  /** The flashcards due today, if any. */
+  /** The next exam and the flashcards due today, if any. */
   review: React.ReactNode;
   /** The latest chats, for screens without the sidebar. */
   recent: React.ReactNode;

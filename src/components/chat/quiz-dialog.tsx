@@ -507,7 +507,7 @@ function Result({
           Try again
         </Button>
         <DialogClose render={<Button variant="ghost" size="lg" />}>
-          {"quizId" in source ? "Back to my progress" : "Back to the chat"}
+          {"quizId" in source ? "Done" : "Back to the chat"}
         </DialogClose>
       </div>
 

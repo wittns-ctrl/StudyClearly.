@@ -46,13 +46,14 @@ const toCard = ({ interval_days, ...card }: CardRow): ReviewCard => ({
 });
 const CARD_COLUMNS = "id, front, back, interval_days, ease, reviews";
 
-/** Cards to review today, those waiting longest first. */
-export async function listDueCards(limit: number): Promise<ReviewCard[]> {
+/** Cards to review today, in one topic or all, those waiting longest first. */
+export async function listDueCards(limit: number, topicId?: number): Promise<ReviewCard[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const due = supabase
     .from("flashcards")
     .select(CARD_COLUMNS)
-    .lte("due_on", new Date().toISOString().slice(0, 10))
+    .lte("due_on", new Date().toISOString().slice(0, 10));
+  const { data, error } = await (topicId === undefined ? due : due.eq("topic_id", topicId))
     .order("due_on")
     .order("id")
     .limit(limit);

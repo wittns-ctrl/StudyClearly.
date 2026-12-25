@@ -78,7 +78,7 @@ async function make(userId: string, { chatId }: Body): Promise<CardResults["make
     const { topic, cards } = await writeCards(
       answers,
       chat.preferences.educationLevel,
-      await topicNames(category),
+      await topicNames(userId, category),
     );
     return { topicId: await saveCards(begun.id, category, topic, cards), count: cards.length };
   } catch (error) {
