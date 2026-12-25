@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { requireUser, savePreferences } from "@/lib/account";
 import { endUserSubscription } from "@/lib/payments";
+import { deleteUserPictures, emptyPictureTrash } from "@/lib/pictures";
 import { deleteUserUploads } from "@/lib/uploads";
 import { parsePreferences } from "@/lib/preferences";
 import { createClient } from "@/lib/supabase/server";
@@ -45,9 +47,9 @@ export async function deleteAccount(
 
   // Stored files are not removed with the database rows, so remove them first.
   try {
-    await deleteUserUploads(user.id);
+    await Promise.all([deleteUserUploads(user.id), deleteUserPictures(user.id)]);
   } catch (error) {
-    console.error("Could not delete uploads:", error instanceof Error ? error.message : error);
+    console.error("Could not delete files:", error instanceof Error ? error.message : error);
     return { error: "Could not delete your account. Please try again." };
   }
 
@@ -57,6 +59,7 @@ export async function deleteAccount(
     console.error("Could not delete account:", error.message);
     return { error: "Could not delete your account. Please try again." };
   }
+  after(emptyPictureTrash);
   // The account is gone; this clears the session cookies in this browser.
   await supabase.auth.signOut({ scope: "local" });
   redirect("/");

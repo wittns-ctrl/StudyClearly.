@@ -18,13 +18,13 @@ import type { Chat } from "@/lib/chats";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
 import { EDUCATION_LEVELS, LEARNING_STYLES } from "@/lib/preferences";
 import type { QuickFixId } from "@/lib/quick-fixes";
-import { adjustChat, askInChat, explainErrorInChat, markAnswer } from "./actions";
+import { adjustChat, askInChat, explainErrorInChat, markAnswer, removePicture } from "./actions";
 
 const BUSY_WAIT_MS = 3_000;
 
 type Target = { sourceId: number; quickFix: QuickFixId | null };
 
-export function ChatView({ chat }: { chat: Chat }) {
+export function ChatView({ chat, canMakePictures }: { chat: Chat; canMakePictures: boolean }) {
   const router = useRouter();
   const [writing, setWriting] = useState<LiveAnswer | null>(null);
   const [failure, setFailure] = useState<(Target & { message: string }) | null>(null);
@@ -137,6 +137,15 @@ export function ChatView({ chat }: { chat: Chat }) {
           failure={failure && { message: failure.message, onRetry: () => write(failure) }}
           onQuickFix={(sourceId, quickFix) => write({ sourceId, quickFix })}
           feedback={{ values: chat.feedback, onMark: markAnswer }}
+          pictures={
+            canMakePictures
+              ? {
+                  values: chat.pictures,
+                  onMade: () => router.refresh(),
+                  onDelete: removePicture,
+                }
+              : undefined
+          }
           pendingQuestion={pendingQuestion}
           onExplainError={explainError}
           quizSource={({ id }) => ({ messageId: id })}

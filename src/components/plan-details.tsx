@@ -1,5 +1,5 @@
 import { CheckIcon } from "lucide-react";
-import { PLANS, QUICK_FIXES_PER_DAY, type PlanId } from "@/lib/plans";
+import { pictureCount, PLANS, QUICK_FIXES_PER_DAY, type PlanId } from "@/lib/plans";
 
 export function PlanPrice({ plan }: { plan: PlanId }) {
   return (
@@ -11,10 +11,11 @@ export function PlanPrice({ plan }: { plan: PlanId }) {
 }
 
 export function PlanFeatures({ plan }: { plan: PlanId }) {
-  const { questionsPerDay, unlimited } = PLANS[plan];
+  const { questionsPerDay, picturesPerDay, unlimited } = PLANS[plan];
   const features = [
     unlimited ? "Unlimited questions" : `${questionsPerDay} questions a day`,
     `${QUICK_FIXES_PER_DAY} quick fixes and error explanations a day`,
+    `${pictureCount(picturesPerDay)} a day`,
     "Quizzes, flashcards, exam plans, a progress map, the code canvas and saved chats",
   ];
   return (

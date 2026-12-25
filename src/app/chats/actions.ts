@@ -1,8 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { requireUser } from "@/lib/account";
 import { deleteChat, isUuid, MAX_TITLE_LENGTH, renameChat } from "@/lib/chats";
+import { emptyPictureTrash } from "@/lib/pictures";
 
 type Result = { error?: string };
 
@@ -25,6 +27,7 @@ export async function deleteChatAction(chatId: string): Promise<Result> {
   if (!isUuid(chatId) || !(await deleteChat(chatId))) {
     return { error: "Could not delete the chat. Please try again." };
   }
+  after(emptyPictureTrash);
   refresh();
   return {};
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import type { CategoryId } from "@/lib/categories";
+import type { AnswerPicture } from "@/lib/picture-client";
 import type { Preferences } from "@/lib/preferences";
 import type { QuickFixId } from "@/lib/quick-fixes";
 export { MAX_TITLE_LENGTH } from "@/lib/chat-limits";
@@ -27,6 +28,8 @@ export type Chat = {
   messages: Message[];
   /** Whether each marked answer was usable, by message id. */
   feedback: Record<number, boolean>;
+  /** AI pictures, by the message id of their answer. */
+  pictures: Record<number, AnswerPicture[]>;
 };
 
 /** A row in the list of past chats. */
@@ -51,7 +54,7 @@ export function isUuid(value: unknown): value is string {
 export async function getChat(chatId: string): Promise<Chat | null> {
   if (!isUuid(chatId)) return null;
   const supabase = await createClient();
-  const [chat, messages, feedback] = await Promise.all([
+  const [chat, messages, feedback, pictures] = await Promise.all([
     supabase
       .from("chats")
       .select("title, category, education_level, learning_styles")
@@ -68,7 +71,18 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       .from("answer_feedback")
       .select("message_id, usable, messages!inner(chat_id)")
       .eq("messages.chat_id", chatId),
+    supabase
+      .from("pictures")
+      .select("id, message_id, about, messages!inner(chat_id)")
+      .eq("messages.chat_id", chatId)
+      .order("started_at"),
   ]);
+  // A chat is still useful without its pictures.
+  if (pictures.error) console.error("Could not load pictures:", pictures.error.message);
+  const byAnswer: Chat["pictures"] = {};
+  for (const { id, message_id, about } of pictures.data ?? []) {
+    (byAnswer[message_id] ??= []).push({ id, about });
+  }
   const error = chat.error ?? messages.error ?? feedback.error;
   if (error) throw new Error("Could not load the chat", { cause: error });
   if (!chat.data) return null;
@@ -95,6 +109,7 @@ export async function getChat(chatId: string): Promise<Chat | null> {
     feedback: Object.fromEntries(
       (feedback.data ?? []).map(({ message_id, usable }) => [message_id, usable]),
     ),
+    pictures: byAnswer,
   };
 }
 

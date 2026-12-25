@@ -10,10 +10,13 @@ import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import type { Message } from "@/lib/chats";
 import type { FileSource } from "@/lib/files/request";
+import type { AnswerPicture } from "@/lib/picture-client";
 import type { QuizSource } from "@/lib/quiz-client";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
 import { findQuickFix, QUICK_FIXES, type QuickFixId } from "@/lib/quick-fixes";
 import { findLinks } from "@/lib/trusted-links";
+import { AnswerPictures } from "./answer-pictures";
+import { PictureButton } from "./picture-button";
 import { AttachmentIcon } from "./question-form";
 import { QuizButton } from "./quiz-button";
 
@@ -41,6 +44,12 @@ type Props = {
   };
   /** Sends an error from the code canvas to the AI. */
   onExplainError?: (request: CodeError) => Promise<{ error?: string }>;
+  /** Saved chats only: AI pictures under the answers. */
+  pictures?: {
+    values: Record<number, AnswerPicture[]>;
+    onMade: () => void;
+    onDelete: (id: string) => Promise<{ error?: string }>;
+  };
   /** What "Quiz me on this" makes a quiz from. */
   quizSource: (answer: Message) => QuizSource;
   /** What "Download" under an answer makes a file from. */
@@ -60,6 +69,7 @@ export function MessageList({
   quizSource,
   fileSource,
   onQuizCounted,
+  pictures,
 }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const lastQuestionId = messages.findLast(({ role }) => role === "user")?.id;
@@ -104,6 +114,12 @@ export function MessageList({
               <div className={ANSWER}>
                 <QuickFixLabel id={message.quickFix} />
                 <AnswerText>{message.content}</AnswerText>
+                {pictures?.values[message.id] && (
+                  <AnswerPictures
+                    pictures={pictures.values[message.id]}
+                    onDelete={pictures.onDelete}
+                  />
+                )}
                 <TrustedLinks urls={message.links} />
                 {/* Refusals have no links, and nothing to simplify, shorten or mark. */}
                 {feedback && message.links.length > 0 && (
@@ -123,7 +139,10 @@ export function MessageList({
                   />
                 )}
                 {message.links.length > 0 && (
-                  <QuizButton source={quizSource(message)} onCounted={onQuizCounted} />
+                  <div className="flex flex-wrap gap-2">
+                    <QuizButton source={quizSource(message)} onCounted={onQuizCounted} />
+                    {pictures && <PictureButton messageId={message.id} onMade={pictures.onMade} />}
+                  </div>
                 )}
               </div>
             </section>
