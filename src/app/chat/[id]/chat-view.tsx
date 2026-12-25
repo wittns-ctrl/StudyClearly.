@@ -100,11 +100,12 @@ export function ChatView({ chat, canMakePictures }: { chat: Chat; canMakePicture
     if (waitingId !== null) answerQuestion(waitingId);
   }, [waitingId]);
 
-  const { educationLevel, learningStyles } = chat.preferences;
+  const { educationLevel, learningStyles, hintsFirst } = chat.preferences;
   const tags = [
     findCategory(chat.category)?.label ?? "General",
     ...EDUCATION_LEVELS.filter(({ id }) => id === educationLevel && id !== "not_sure"),
     ...LEARNING_STYLES.filter(({ id }) => learningStyles.includes(id)),
+    ...(hintsFirst ? ["Hints first"] : []),
   ].map((tag) => (typeof tag === "string" ? tag : tag.label));
 
   return (

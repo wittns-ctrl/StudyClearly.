@@ -81,6 +81,7 @@ export async function learnTopicAction(
     preferences: {
       educationLevel: profile.educationLevel,
       learningStyles: profile.learningStyles,
+      hintsFirst: false,
     },
   });
 }

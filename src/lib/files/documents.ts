@@ -3,7 +3,7 @@ import type { Message } from "@/lib/chats";
 import { CODE_ERROR_HEADING } from "@/lib/code-errors";
 import type { OpenPlan } from "@/lib/exam-plans";
 import { addDays } from "@/lib/progress";
-import { findQuickFix } from "@/lib/quick-fixes";
+import { answerLabel } from "@/lib/quick-fixes";
 import { rightAnswer, type Quiz } from "@/lib/quiz";
 import { findLinks } from "@/lib/trusted-links";
 import { cleanName } from "./request";
@@ -91,9 +91,9 @@ export function chatFile(chat: ChatPart): StudyFile {
     blocks: [
       ...chat.messages.flatMap((message): Block[] => {
         if (message.role === "user") return [asQuestion(message)];
-        const fix = findQuickFix(message.quickFix);
+        const label = answerLabel(message.quickFix, message.hint);
         return [
-          ...(fix ? [{ t: "small", v: fix.label } as const] : []),
+          ...(label ? [{ t: "small", v: label } as const] : []),
           ...readMarkdown(message.content),
         ];
       }),

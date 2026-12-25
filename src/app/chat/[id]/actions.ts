@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { requireUser } from "@/lib/account";
 import { dailyLimit } from "@/lib/answers";
 import { addCodeError, addQuestion, isUuid, saveChatPreferences, saveFeedback } from "@/lib/chats";
-import { toPreferences, type Preferences } from "@/lib/preferences";
+import { toChatPreferences, type ChatPreferences } from "@/lib/preferences";
 import { formatCodeError, type CodeError } from "@/lib/code-errors";
 import { checkQuestion } from "@/lib/questions";
 import { deletePicture, emptyPictureTrash } from "@/lib/pictures";
@@ -47,9 +47,9 @@ export async function explainErrorInChat(chatId: string, input: CodeError): Prom
   return {};
 }
 
-export async function adjustChat(chatId: string, input: Preferences): Promise<Result> {
+export async function adjustChat(chatId: string, input: ChatPreferences): Promise<Result> {
   await requireUser();
-  const preferences = toPreferences(input?.educationLevel, input?.learningStyles);
+  const preferences = toChatPreferences(input);
   if (!preferences) return { error: "Choose from the options shown." };
 
   if (!isUuid(chatId) || !(await saveChatPreferences(chatId, preferences))) {

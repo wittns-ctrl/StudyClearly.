@@ -42,7 +42,7 @@ const SECTIONS: LegalSection[] = [
       },
       {
         label: "Files you attach",
-        text: "Files you attach to a question, or make a quiz or flashcards from (photos, PDFs and Word files). Each file is kept only until its answer, quiz or cards are written, then deleted; files that are never used are deleted within an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken. Files you download from Sage are made when you ask for them, and we do not keep a copy.",
+        text: "Files you attach to a question, or make a quiz or flashcards from (photos, PDFs and Word files). Each file is kept only until its answer, quiz or cards are written, then deleted. If you chose Hints first, it is kept until you see the answer. Files that are never used, or whose answer you never ask for, are deleted after about an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken. Files you download from Sage are made when you ask for them, and we do not keep a copy.",
       },
       {
         label: "Pictures you make",

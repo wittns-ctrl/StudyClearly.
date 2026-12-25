@@ -15,6 +15,8 @@ import {
   CODE_ERROR_PROMPT,
   earlierFileNote,
   filePrompt,
+  HINT_REMINDER,
+  hintPrompt,
   isComplex,
   LEVEL_PROMPTS,
   MODELS,
@@ -30,6 +32,7 @@ import {
   SUBJECT_REMINDER,
   SUBJECT_SCOPES,
   subjectPrompt,
+  WORKING_MARKER,
 } from "./settings";
 
 export type AnswerRequest = {
@@ -38,9 +41,11 @@ export type AnswerRequest = {
   /** The conversation. It ends with the question, or with the answer to rewrite. */
   history: HistoryItem[];
   quickFix: QuickFixId | null;
+  /** The number of the hint to write instead of an answer; see hintToWrite. */
+  hint: number | null;
   /** True when the history came from the browser, so all of it must be screened. */
   fromBrowser: boolean;
-  /** The file attached to the latest question, if it still exists. */
+  /** The file attached to the latest question, for answering it or following a hint. */
   attachment?: Attachment | null;
 };
 
@@ -54,7 +59,12 @@ export type HistoryItem = {
   attachmentName?: string | null;
 };
 
-export type Answer = { content: string; links: string[] };
+export type Answer = {
+  content: string;
+  links: string[];
+  /** Set if this is a hint, and not the answer. */
+  hint: number | null;
+};
 
 export const provider = { gemini, mistral }[PROVIDER];
 
@@ -75,15 +85,17 @@ type Listener = {
 export async function writeAnswer(request: AnswerRequest, on: Listener): Promise<Answer> {
   const history = usableHistory(request.history);
   const question = history.findLast(({ role }) => role === "user")?.content ?? "";
-  const attachment = request.quickFix ? null : request.attachment;
+  const { attachment } = request;
   const unscreened = request.fromBrowser
     ? history.map(({ content }) => content)
     : request.quickFix
       ? []
       : [question];
-  // A Word file arrives as text, so it is screened as text.
-  if (attachment?.kind === "word") unscreened.push(attachment.text);
   const files = attachment ? filesOf(attachment) : [];
+  // After a hint, the question and its file have been screened already.
+  const isNew = !request.quickFix;
+  // A Word file arrives as text, so it is screened as text.
+  if (isNew && attachment?.kind === "word") unscreened.push(attachment.text);
   // Fixing code is complex work.
   const isCodeError = !request.quickFix && history.at(-1)?.kind === "code_error";
   const complex =
@@ -93,9 +105,9 @@ export async function writeAnswer(request: AnswerRequest, on: Listener): Promise
 
   const cancel = new AbortController();
   const held = new HeldBack(on);
-  const startWriting = () => write(models, messages, request.category, held, cancel.signal);
+  const startWriting = () => write(models, messages, request, held, cancel.signal);
 
-  const screening = screen(unscreened, files);
+  const screening = screen(unscreened, isNew ? files : []);
   const early = SCREEN_WHILE_ANSWERING ? startWriting() : null;
   // A failure is dealt with below, once the screening has finished.
   early?.catch(() => {});
@@ -110,7 +122,7 @@ export async function writeAnswer(request: AnswerRequest, on: Listener): Promise
   if (refusal) {
     cancel.abort();
     on.text(refusal);
-    return { content: refusal, links: [] };
+    return { content: refusal, links: [], hint: null };
   }
   held.release();
   return early ?? startWriting();
@@ -143,7 +155,7 @@ export async function screen(texts: string[], files: FilePart[] = []): Promise<s
 async function write(
   models: string[],
   messages: ChatMessage[],
-  category: CategoryId,
+  { category, hint }: AnswerRequest,
   on: Listener,
   cancel: AbortSignal,
 ): Promise<Answer> {
@@ -160,12 +172,12 @@ async function write(
       });
       reply.add(firstText);
       for await (const text of rest) reply.add(text);
-      return reply.finish(category);
+      return reply.finish(category, hint);
     } catch (error) {
       cancel.throwIfAborted();
       if (error instanceof BlockedError && !reply.started) {
         on.text(REFUSAL);
-        return { content: REFUSAL, links: [] };
+        return { content: REFUSAL, links: [], hint: null };
       }
       if (!(error instanceof ProviderError) || attempt === MAX_ATTEMPTS) throw error;
       console.warn("Writing the answer again:", error.message);
@@ -245,6 +257,7 @@ function buildMessages({
   preferences,
   history,
   quickFix,
+  hint,
   attachment,
 }: AnswerRequest): ChatMessage[] {
   const label = CATEGORIES.find(({ id }) => id === category)?.label;
@@ -267,33 +280,38 @@ function buildMessages({
     subject,
     `Learner's level: ${LEVEL_PROMPTS[preferences.educationLevel ?? "not_sure"]}`,
     ...(styles.length > 0 ? [`How the learner likes explanations:\n${styles.join("\n")}`] : []),
+    ...(hint ? [hintPrompt(hint, Boolean(attachment))] : []),
     `Further reading: end every answer with one last line in exactly this form, using 1 to 3 numbers from the list below that best fit the topic:
 ${LINKS_MARKER} 1, 2]]
-If you refused the request or it was outside the subject, write ${LINKS_MARKER} none]] instead. Never mention this line or the list.
+If you refused the request or it was outside the subject, write ${LINKS_MARKER} none]] instead.${
+      hint ? ` After a hint, write ${LINKS_MARKER} hint]] instead.` : ""
+    } Never mention this line or the list.
 ${links.join("\n")}`,
   ].join("\n\n");
 
+  const kept = recent(history);
+  // The file goes with its question, which comes before any hints about it.
+  const withFile = attachment ? kept.findLastIndex(({ role }) => role === "user") : -1;
   return [
     { role: "system", content: system },
-    ...recent(history).flatMap(
-      ({ role, content, quickFix: fix, attachmentName }, index, kept): ChatMessage[] => {
-        const isLast = index === kept.length - 1;
-        let text = content;
-        if (isLast && attachment) text = withAttachment(text, attachment);
-        else if (attachmentName) text = `${earlierFileNote(attachmentName)}\n\n${text}`;
-        if (isLast && sortsQuestion) text = `${text}\n\n${SUBJECT_REMINDER}`;
-        else if (isLast && isCodeError) text = `${text}\n\n${CODE_ERROR_PROMPT}`;
-        return [
-          // Show the model which request led to each rewritten answer.
-          ...(fix ? [{ role: "user" as const, content: QUICK_FIX_PROMPTS[fix] }] : []),
-          {
-            role,
-            content: text,
-            ...(isLast && attachment ? { files: filesOf(attachment) } : {}),
-          },
-        ];
-      },
-    ),
+    ...kept.flatMap(({ role, content, quickFix: fix, attachmentName }, index): ChatMessage[] => {
+      const isLast = index === kept.length - 1;
+      let text = content;
+      if (index === withFile) text = withAttachment(text, attachment!);
+      else if (attachmentName) text = `${earlierFileNote(attachmentName)}\n\n${text}`;
+      if (isLast && sortsQuestion) text = `${text}\n\n${SUBJECT_REMINDER}`;
+      else if (isLast && isCodeError) text = `${text}\n\n${CODE_ERROR_PROMPT}`;
+      if (isLast && hint && !quickFix) text = `${text}\n\n${HINT_REMINDER}`;
+      return [
+        // Show the model which request led to each rewritten answer.
+        ...(fix ? [{ role: "user" as const, content: QUICK_FIX_PROMPTS[fix] }] : []),
+        {
+          role,
+          content: text,
+          ...(index === withFile ? { files: filesOf(attachment!) } : {}),
+        },
+      ];
+    }),
     ...(quickFix ? [{ role: "user" as const, content: QUICK_FIX_PROMPTS[quickFix] }] : []),
   ];
 }
@@ -312,11 +330,11 @@ function recent(history: AnswerRequest["history"]) {
   return firstQuestion > 0 ? kept.slice(firstQuestion) : kept;
 }
 
-/** Collects a reply and hides the subject and links lines from the learner. */
+/** Collects a reply and hides the subject, working and links lines from the learner. */
 class Reply {
   private full = "";
   private sent = 0;
-  /** Where the visible text begins. Null until the subject line, if any, is complete. */
+  /** Where the visible text begins. Null until the hidden lines, if any, are complete. */
   private start: number | null = null;
   private isOutside = false;
 
@@ -328,7 +346,7 @@ class Reply {
 
   add(text: string) {
     this.full += text;
-    if (this.start === null) this.readSubject();
+    if (this.start === null) this.readHidden();
     // An outside reply is checked before any of it is shown.
     if (this.start === null || this.isOutside) return;
     const marker = this.full.indexOf(LINKS_MARKER);
@@ -336,7 +354,7 @@ class Reply {
     this.send(marker >= 0 ? marker : this.full.length - LINKS_MARKER.length);
   }
 
-  finish(category: CategoryId): Answer {
+  finish(category: CategoryId, hint: number | null): Answer {
     const start = this.start ?? 0;
     const marker = this.full.indexOf(LINKS_MARKER);
     const end = marker >= 0 ? marker : this.full.length;
@@ -349,30 +367,34 @@ class Reply {
       const reply =
         content.length > MAX_OUTSIDE_REPLY_LENGTH ? outsideSubjectReply(label) : content;
       this.onText(reply);
-      return { content: reply, links: [] };
+      return { content: reply, links: [], hint: null };
     }
     this.send(end);
-    const links =
-      marker >= 0 ? pickLinks(this.full.slice(marker), category) : [defaultLink(category)];
-    return { content, links };
+    const line = marker >= 0 ? this.full.slice(marker) : "";
+    // Only a refusal, or the learner's own right answer, is not a hint here. If the model
+    // forgot the line it is one, so that the learner can always ask for the answer.
+    if (hint && (/hint/i.test(line) || !/none|\d/i.test(line))) return { content, links: [], hint };
+    const links = line ? pickLinks(line, category) : [defaultLink(category)];
+    return { content, links, hint: null };
   }
 
-  private readSubject() {
-    const text = this.full.trimStart();
-    // Wait while this could still be the marker.
-    if (SUBJECT_MARKER.startsWith(text)) return;
-    let start = this.full.length - text.length;
-    if (text.startsWith(SUBJECT_MARKER)) {
-      const end = text.indexOf("]]");
+  /** Finds where the visible text begins, after the hidden lines. */
+  private readHidden() {
+    let rest = this.full.trimStart();
+    for (const marker of [SUBJECT_MARKER, WORKING_MARKER]) {
+      // Wait while this could still be the marker.
+      if (marker.startsWith(rest)) return;
+      if (!rest.startsWith(marker)) continue;
+      // Working can hold brackets of its own, so it ends only with its line.
+      const end = marker === WORKING_MARKER ? rest.search(/\]\]\s*\n/) : rest.indexOf("]]");
       if (end < 0) return;
-      this.isOutside = /\bout\s*$/i.test(text.slice(0, end));
-      const rest = text.slice(end + 2);
-      // Also wait for the blank lines after it.
-      if (!rest.trim()) return;
-      start = this.full.length - rest.trimStart().length;
+      if (marker === SUBJECT_MARKER) this.isOutside = /\bout\s*$/i.test(rest.slice(0, end));
+      rest = rest.slice(end + 2).trimStart();
     }
-    this.start = start;
-    this.sent = start;
+    // Also wait for the blank lines after them.
+    if (!rest) return;
+    this.start = this.full.length - rest.length;
+    this.sent = this.start;
   }
 
   private send(end: number) {

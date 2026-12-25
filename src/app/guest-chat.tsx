@@ -19,7 +19,7 @@ import { findCategory, type CategoryId } from "@/lib/categories";
 import type { Message } from "@/lib/chats";
 import { CODE_ERROR_HEADING, formatCodeError, type CodeError } from "@/lib/code-errors";
 import type { FileSource } from "@/lib/files/request";
-import type { QuickFixId } from "@/lib/quick-fixes";
+import { historyUpTo, type QuickFixId } from "@/lib/quick-fixes";
 import { cn } from "@/lib/utils";
 import { useGuestPreferences } from "./use-guest-preferences";
 
@@ -43,7 +43,9 @@ export function GuestChat({
 }) {
   const box = useRef<QuestionBox>(null);
   const [category, setCategory] = useState<CategoryId>("general");
-  const [preferences, savePreferences] = useGuestPreferences();
+  const [remembered, savePreferences] = useGuestPreferences();
+  const [hintsFirst, setHintsFirst] = useState(false);
+  const preferences = { ...remembered, hintsFirst };
   const [messages, setMessages] = useState<Message[]>([]);
   const [live, setLive] = useState<LiveAnswer | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -68,6 +70,7 @@ export function GuestChat({
             role: item.role,
             content: item.content,
             quickFix: item.quickFix,
+            hint: item.hint,
             kind: item.kind,
           })),
         },
@@ -87,10 +90,10 @@ export function GuestChat({
       ).then((outcome) => {
         setLive(null);
         if (outcome.ok) {
-          const { content, links } = outcome;
+          const { content, links, hint } = outcome;
           setMessages((current) => [
             ...current,
-            { id: current.length, role: "assistant", content, links, ...target },
+            { id: current.length, role: "assistant", content, links, hint, ...target },
           ]);
         } else if (outcome.code === "limit") {
           setLimitTitle(outcome.message);
@@ -145,13 +148,14 @@ export function GuestChat({
     type: "guest-chat",
     category,
     messageId,
-    messages: messages.map(({ id, role, content, sourceId, quickFix, links, kind }) => ({
+    messages: messages.map(({ id, role, content, sourceId, quickFix, links, hint, kind }) => ({
       id,
       role,
       content,
       sourceId,
       quickFix,
       links,
+      hint,
       kind,
     })),
   });
@@ -205,6 +209,7 @@ export function GuestChat({
                       render={<Button size="lg" />}
                       onClick={() => {
                         setMessages([]);
+                        setHintsFirst(false);
                         setFailure(null);
                       }}
                     >
@@ -240,7 +245,7 @@ export function GuestChat({
                   onQuizCounted={setQuestionsLeft}
                   failure={failure && { message: failure.message, onRetry: failure.retry }}
                   onQuickFix={(sourceId, quickFix) =>
-                    void write(messages.slice(0, sourceId + 1), quickFix)
+                    void write(historyUpTo(messages, sourceId), quickFix)
                   }
                 />
                 {!live && !pendingQuestion && messages.filter(isTeaching).length > 1 && (
@@ -281,8 +286,9 @@ export function GuestChat({
                   adjustButton={
                     <AdjustButton
                       preferences={preferences}
-                      description="Your choices are remembered in this browser."
-                      onSave={(next) => {
+                      description="Your level and styles are remembered in this browser. Hints first is for this chat only."
+                      onSave={({ hintsFirst: hints, ...next }) => {
+                        setHintsFirst(hints);
                         savePreferences(next);
                         return {};
                       }}

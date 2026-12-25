@@ -14,7 +14,7 @@ export function PlanFeatures({ plan }: { plan: PlanId }) {
   const { questionsPerDay, picturesPerDay, unlimited } = PLANS[plan];
   const features = [
     unlimited ? "Unlimited questions" : `${questionsPerDay} questions a day`,
-    `${QUICK_FIXES_PER_DAY} quick fixes and error explanations a day`,
+    `${QUICK_FIXES_PER_DAY} quick fixes, hints and error explanations a day`,
     `${pictureCount(picturesPerDay)} a day`,
     "Quizzes, flashcards, exam plans, a progress map, the code canvas and saved chats",
   ];

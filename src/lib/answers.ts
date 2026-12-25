@@ -13,6 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const QUICK_FIX_LIMIT_MESSAGE =
   "You have used all your quick fixes for today. You can still ask questions.";
+export const HINT_LIMIT_MESSAGE =
+  "You have used all your extra hints for today. You can still show the answer.";
 
 type BeginStatus = "ok" | "done" | "busy" | "limit" | "none";
 type GuestStatus = { status: "ok" | "guest" | "network" | "all"; left: number };
@@ -95,6 +97,7 @@ export function saveAnswer(sourceId: number, quickFix: QuickFixId | null, answer
     p_quick_fix: quickFix,
     p_content: answer.content,
     p_links: answer.links,
+    p_hint: answer.hint,
   });
 }
 

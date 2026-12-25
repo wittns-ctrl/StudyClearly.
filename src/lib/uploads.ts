@@ -178,8 +178,11 @@ export async function deleteUserUploads(userId: string): Promise<void> {
   }
 }
 
-/** Removes uploads older than an hour: never asked about, or whose answer failed. */
-async function removeExpired() {
+/**
+ * Removes uploads older than an hour: never asked about, whose answer failed, or left after a
+ * hint. Run after every new upload and answer.
+ */
+export async function removeExpired() {
   const admin = createAdminClient();
   const before = new Date(Date.now() - LIFETIME_MS).toISOString();
   const { data, error } = await admin

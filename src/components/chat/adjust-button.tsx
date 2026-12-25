@@ -4,7 +4,7 @@ import { SlidersHorizontalIcon } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 import { useState } from "react";
 import { FormError } from "@/components/form-message";
-import { LevelField, StylesField } from "@/components/preference-fields";
+import { HintsField, LevelField, StylesField } from "@/components/preference-fields";
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import type { Preferences } from "@/lib/preferences";
+import type { ChatPreferences } from "@/lib/preferences";
 
 type SaveResult = { error?: string };
 
@@ -24,8 +24,8 @@ export function AdjustButton({
   onSave,
   description = "This changes answers in this chat only.",
 }: {
-  preferences: Preferences;
-  onSave: (preferences: Preferences) => SaveResult | Promise<SaveResult>;
+  preferences: ChatPreferences;
+  onSave: (preferences: ChatPreferences) => SaveResult | Promise<SaveResult>;
   description?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -53,17 +53,18 @@ function AdjustForm({
   onSave,
   onDone,
 }: {
-  preferences: Preferences;
-  onSave: (preferences: Preferences) => SaveResult | Promise<SaveResult>;
+  preferences: ChatPreferences;
+  onSave: (preferences: ChatPreferences) => SaveResult | Promise<SaveResult>;
   onDone: () => void;
 }) {
   const [level, setLevel] = useState(preferences.educationLevel);
   const [styles, setStyles] = useState(preferences.learningStyles);
+  const [hintsFirst, setHintsFirst] = useState(preferences.hintsFirst);
   const [error, setError] = useState<string>();
 
   async function save() {
     try {
-      const result = await onSave({ educationLevel: level, learningStyles: styles });
+      const result = await onSave({ educationLevel: level, learningStyles: styles, hintsFirst });
       if (result.error) setError(result.error);
       else onDone();
     } catch (cause) {
@@ -74,6 +75,7 @@ function AdjustForm({
 
   return (
     <form action={save} className="flex flex-col gap-6">
+      <HintsField value={hintsFirst} onChange={setHintsFirst} />
       <LevelField legend="Education level" value={level} onChange={setLevel} />
       <StylesField legend="Learning styles (up to two)" value={styles} onChange={setStyles} />
       <FormError>{error}</FormError>

@@ -135,6 +135,7 @@ function guestChat({ messages, messageId, category }: Source, day: string): Stud
       quickFix: findQuickFix(message.quickFix)?.id ?? null,
       // Only the team's trusted links are written into the file.
       links: (Array.isArray(message.links) ? message.links : []).map(String).slice(0, 3),
+      hint: [1, 2, 3].find((hint) => hint === message.hint) ?? null,
       kind: message.kind === "code_error" ? "code_error" : null,
     });
   }

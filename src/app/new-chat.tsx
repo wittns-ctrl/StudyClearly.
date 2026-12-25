@@ -11,7 +11,7 @@ import { uploadFile } from "@/components/chat/upload-file";
 import { PageBand } from "@/components/page-band";
 import { findCategory, type CategoryId } from "@/lib/categories";
 import { formatCodeError, type CodeError } from "@/lib/code-errors";
-import type { Preferences } from "@/lib/preferences";
+import type { ChatPreferences, Preferences } from "@/lib/preferences";
 import { MAX_QUESTION_LENGTH } from "@/lib/questions";
 import { startChat } from "./actions";
 import { ExampleQuestions, StudyTools, SubjectRow } from "./home-panels";
@@ -33,8 +33,8 @@ export function NewChat({
   const router = useRouter();
   const box = useRef<QuestionBox>(null);
   const [category, setCategory] = useState<CategoryId>("general");
-  const [adjusted, setAdjusted] = useState<Preferences | null>(null);
-  const preferences = adjusted ?? accountPreferences;
+  const [adjusted, setAdjusted] = useState<ChatPreferences | null>(null);
+  const preferences = adjusted ?? { ...accountPreferences, hintsFirst: false };
   // Shown while the chat is created, then kept until the chat page opens.
   const [sent, setSent] = useState<string | null>(null);
   const [pending, showPending] = useOptimistic(sent);

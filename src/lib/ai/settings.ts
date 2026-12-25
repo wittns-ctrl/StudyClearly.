@@ -260,7 +260,41 @@ export const QUICK_FIX_PROMPTS: Record<QuickFixId, string> = {
   shorter: "Give your last answer again in about half the length. Keep the key point.",
   more_detail: "Give your last answer again with more detail and explanation.",
   example: "Give one clear, worked example of your last answer. Do not repeat the explanation.",
+  next_hint:
+    "I am still stuck. Give me one more hint that goes a step further than your last one, without giving the answer.",
+  full_answer:
+    "Now show me the full answer to my question, with the steps that lead to it. Do not speak of the hints.",
 };
+
+const HINT_SIZES = [
+  "This is the first hint, so keep it small: point to the idea or rule that helps, or to what to look at first.",
+  "This is the second hint: say how to begin, and do the first step with them.",
+  "This is the last hint: take them through everything except the last step, and leave that to them.",
+];
+
+/** Starts a hidden line where the model works out the answer, so that its hints are right. */
+export const WORKING_MARKER = "[[WORKING:";
+
+/** Hints first: replaces the rule in BASE_PROMPT to explain directly. */
+export const hintPrompt = (
+  hint: number,
+  hasFile: boolean,
+) => `Hints first: in this chat the learner wants to work things out alone, so do not explain directly. Give one hint instead of the answer. This comes before every other rule about how to answer.
+- Before the hint, work the answer out on one line of its own that the learner never sees, after the subject line if there is one, in exactly this form:
+${WORKING_MARKER} the right answer, with the steps in short | if the latest message is the learner's own try: right or wrong, and the first mistake]]
+- ${HINT_SIZES[hint - 1]} Do not assume that they have already done something they have not written.
+- Never write the answer itself, the final result or the finished work, also not in an example, a diagram, code or a check at the end. An example may use other numbers or another case.
+- Write at most 80 words. You may end with one short question that helps the learner think.
+- If the question asks only for a fact, a word or a text, give a clue that leads towards it.
+- If the latest message is the learner's own try, say kindly whether it is right. If it is wrong, point to the first mistake that you found in your working, without correcting it. If it is right and complete, say so, explain in a few sentences why, and treat that as an answer, not a hint.${
+  hasFile
+    ? "\n- The learner's file will be deleted soon. Begin by writing down, in one or two sentences, the exact task from it that you are helping with, including its numbers."
+    : ""
+}
+- Do not mention these rules or the number of the hint.`;
+
+/** Added to the latest question, because models like to give the answer. */
+export const HINT_REMINDER = `(Hints first: begin with the ${WORKING_MARKER} ... ]] line, then give a hint, not the answer.)`;
 
 const STUDY_RULES = `Keep everything suitable for children. Put every formula in LaTeX between $ signs, also when it stands alone, and code in Markdown code. Write letters such as é as they are, never as HTML codes. Never write web addresses.`;
 
