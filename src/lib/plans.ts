@@ -2,10 +2,10 @@
 // database, so never rename "plus" or "pro". Used in the browser and on the server.
 
 export const PLANS = {
-  free: { label: "Free", priceUsd: 0, questionsPerDay: 15, unlimited: false },
-  plus: { label: "Plus", priceUsd: 3, questionsPerDay: 50, unlimited: false },
+  free: { label: "Free", priceUsd: 0, questionsPerDay: 15, picturesPerDay: 1, unlimited: false },
+  plus: { label: "Plus", priceUsd: 3, questionsPerDay: 50, picturesPerDay: 2, unlimited: false },
   /** Sold as unlimited; questionsPerDay is a hidden fair-use limit against misuse. */
-  pro: { label: "Pro", priceUsd: 5, questionsPerDay: 100, unlimited: true },
+  pro: { label: "Pro", priceUsd: 5, questionsPerDay: 100, picturesPerDay: 4, unlimited: true },
 } as const;
 
 export type PlanId = keyof typeof PLANS;
@@ -18,6 +18,10 @@ export const QUICK_FIXES_PER_DAY = 60;
 
 /** Marking short quiz answers and explaining mistakes, per day, on every plan. */
 export const STUDY_TOOLS_PER_DAY = 60;
+
+/** "1 AI picture", "2 AI pictures". */
+export const pictureCount = (count: number) =>
+  `${count} AI ${count === 1 ? "picture" : "pictures"}`;
 
 export function isPaidPlan(value: unknown): value is PaidPlanId {
   return value === "plus" || value === "pro";

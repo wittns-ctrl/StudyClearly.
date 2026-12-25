@@ -37,12 +37,20 @@ const SECTIONS: LegalSection[] = [
         text: "The cards you make or edit, their topics, and when and how you rated each one, to choose its next review. They stay when you delete the chat they came from. You can delete each card, and all go with your account.",
       },
       {
-        label: "Quizzes",
-        text: "The quizzes you make, their topics, your answers and your scores. They stay when you delete the chat they came from, and are deleted with your account.",
+        label: "Quizzes and mock exams",
+        text: "The quizzes and mock exams you make, their topics, your answers and your scores. They stay when you delete the chat they came from, and are deleted with your account.",
       },
       {
         label: "Files you attach",
-        text: "Files you attach to a question, or make a quiz or flashcards from (photos, PDFs and Word files). Each file is kept only until its answer, quiz or cards are written, then deleted; files that are never used are deleted within an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken. Files you download from Sage are made when you ask for them, and we do not keep a copy.",
+        text: "Files you attach to a question, or make a quiz or flashcards from (photos, PDFs and Word files). Each file is kept only until its answer, quiz or cards are written, then deleted. If you chose Hints first, it is kept until you see the answer. Files that are never used, or whose answer you never ask for, are deleted after about an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken. Files you download from Sage are made when you ask for them, and we do not keep a copy.",
+      },
+      {
+        label: "Your voice",
+        text: "We never store recordings. If you tap the microphone, your recording is turned into text and then dropped. We keep only how many recordings you make each day. The words are saved only if you send them as a question.",
+      },
+      {
+        label: "Pictures you make",
+        text: "The AI pictures you ask for, and one sentence that says what each one shows. We do not keep what you typed to describe it. You can delete each picture, and all go with their chat or your account.",
       },
       {
         label: "Your feedback",
@@ -80,7 +88,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: `${AI_COMPANY}, for answers`,
-        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach. We do not send your email address. Do not put private details in your questions or files.`,
+        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach. If you make a picture, we send the answer it is for and what you want it to show. If you ask by voice, we send your recording. We do not send your email address. Do not put private details in your questions or files.`,
       },
       ...(GEMINI
         ? [
@@ -111,7 +119,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: "Your whole account",
-        text: "Open Settings and choose Delete my account. This removes your account, all your chats, quizzes, results, flashcards, exam plans and progress, and your payment records, and cancels any plan renewal.",
+        text: "Open Settings and choose Delete my account. This removes your account, all your chats, pictures, quizzes, mock exams, results, flashcards, exam plans and progress, and your payment records, and cancels any plan renewal.",
       },
       { label: "One chat", text: "You can also delete a single chat from My chats." },
       {

@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // They make PDFs and pictures from the files in assets, with programs that cannot be bundled.
   serverExternalPackages: ["@myriaddreamin/typst-ts-node-compiler", "@resvg/resvg-js"],
-  outputFileTracingIncludes: { "/api/download": ["./assets/**/*"] },
+  outputFileTracingIncludes: {
+    "/api/download": ["./assets/**/*"],
+    "/api/picture": ["./assets/fonts/**/*"],
+  },
   async headers() {
     // The code canvas runs learners' code in a sandboxed frame with no origin of its own
     // (public/canvas/sandbox.html). It needs these files with CORS allowed.

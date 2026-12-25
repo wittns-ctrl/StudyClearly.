@@ -1,6 +1,7 @@
 import "server-only";
 import type { CategoryId } from "@/lib/categories";
-import type { Preferences } from "@/lib/preferences";
+import type { AnswerPicture } from "@/lib/picture-client";
+import type { ChatPreferences } from "@/lib/preferences";
 import type { QuickFixId } from "@/lib/quick-fixes";
 export { MAX_TITLE_LENGTH } from "@/lib/chat-limits";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,8 @@ export type Message = {
   sourceId: number | null;
   quickFix: QuickFixId | null;
   links: string[];
+  /** The number of a hint. Null for an answer. */
+  hint?: number | null;
   /** For questions: "code_error" when it asks to explain an error from the code canvas. */
   kind?: "code_error" | null;
   /** For questions: the file that was attached. The file itself is deleted after the answer. */
@@ -23,10 +26,12 @@ export type Chat = {
   id: string;
   title: string;
   category: string;
-  preferences: Preferences;
+  preferences: ChatPreferences;
   messages: Message[];
   /** Whether each marked answer was usable, by message id. */
   feedback: Record<number, boolean>;
+  /** AI pictures, by the message id of their answer. */
+  pictures: Record<number, AnswerPicture[]>;
 };
 
 /** A row in the list of past chats. */
@@ -51,16 +56,16 @@ export function isUuid(value: unknown): value is string {
 export async function getChat(chatId: string): Promise<Chat | null> {
   if (!isUuid(chatId)) return null;
   const supabase = await createClient();
-  const [chat, messages, feedback] = await Promise.all([
+  const [chat, messages, feedback, pictures] = await Promise.all([
     supabase
       .from("chats")
-      .select("title, category, education_level, learning_styles")
+      .select("title, category, education_level, learning_styles, hints_first")
       .eq("id", chatId)
       .maybeSingle(),
     supabase
       .from("messages")
       .select(
-        "id, role, content, source_id, quick_fix, links, kind, attachment_name, attachment_kind",
+        "id, role, content, source_id, quick_fix, links, hint, kind, attachment_name, attachment_kind",
       )
       .eq("chat_id", chatId)
       .order("id"),
@@ -68,7 +73,18 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       .from("answer_feedback")
       .select("message_id, usable, messages!inner(chat_id)")
       .eq("messages.chat_id", chatId),
+    supabase
+      .from("pictures")
+      .select("id, message_id, about, messages!inner(chat_id)")
+      .eq("messages.chat_id", chatId)
+      .order("started_at"),
   ]);
+  // A chat is still useful without its pictures.
+  if (pictures.error) console.error("Could not load pictures:", pictures.error.message);
+  const byAnswer: Chat["pictures"] = {};
+  for (const { id, message_id, about } of pictures.data ?? []) {
+    (byAnswer[message_id] ??= []).push({ id, about });
+  }
   const error = chat.error ?? messages.error ?? feedback.error;
   if (error) throw new Error("Could not load the chat", { cause: error });
   if (!chat.data) return null;
@@ -79,6 +95,7 @@ export async function getChat(chatId: string): Promise<Chat | null> {
     preferences: {
       educationLevel: chat.data.education_level,
       learningStyles: chat.data.learning_styles,
+      hintsFirst: chat.data.hints_first,
     },
     messages: (messages.data ?? []).map((message) => ({
       id: message.id,
@@ -87,6 +104,7 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       sourceId: message.source_id,
       quickFix: message.quick_fix,
       links: message.links,
+      hint: message.hint,
       kind: message.kind,
       attachment: message.attachment_name
         ? { name: message.attachment_name, kind: message.attachment_kind }
@@ -95,6 +113,7 @@ export async function getChat(chatId: string): Promise<Chat | null> {
     feedback: Object.fromEntries(
       (feedback.data ?? []).map(({ message_id, usable }) => [message_id, usable]),
     ),
+    pictures: byAnswer,
   };
 }
 
@@ -172,7 +191,7 @@ export async function saveFeedback(messageId: number, usable: boolean): Promise<
 export async function createChat(
   category: CategoryId,
   question: string,
-  preferences: Preferences,
+  preferences: ChatPreferences,
 ): Promise<{ chatId: string; messageId: number } | null> {
   const supabase = await createClient();
   const { data: chatId, error } = await supabase.rpc("start_chat", {
@@ -180,6 +199,7 @@ export async function createChat(
     p_question: question,
     p_education_level: preferences.educationLevel,
     p_learning_styles: preferences.learningStyles,
+    p_hints_first: preferences.hintsFirst,
   });
   if (error) {
     console.error("Could not start chat:", error.message);
@@ -221,7 +241,7 @@ export async function addCodeError(chatId: string, content: string): Promise<boo
 
 export async function saveChatPreferences(
   chatId: string,
-  preferences: Preferences,
+  preferences: ChatPreferences,
 ): Promise<boolean> {
   const supabase = await createClient();
   const { error } = await supabase
@@ -229,6 +249,7 @@ export async function saveChatPreferences(
     .update({
       education_level: preferences.educationLevel,
       learning_styles: preferences.learningStyles,
+      hints_first: preferences.hintsFirst,
     })
     .eq("id", chatId)
     .select("id")

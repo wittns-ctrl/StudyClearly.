@@ -22,6 +22,7 @@ export type GuestMessage = {
   sourceId: number | null;
   quickFix: string | null;
   links: string[];
+  hint?: number | null;
   kind?: "code_error" | null;
 };
 

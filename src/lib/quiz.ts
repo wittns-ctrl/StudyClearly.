@@ -92,25 +92,29 @@ export function readAiQuiz(
   if (!isObject(value) || !Array.isArray(value.questions)) return null;
   const topic = readText(plainLetters(value.topic), MAX_TOPIC);
   if (!topic) return null;
-  const questions = readQuestions(
-    value.questions.map((item: unknown) => {
-      if (!isObject(item)) return item;
-      const list = (texts: unknown) => (Array.isArray(texts) ? texts.map(shortText) : []);
-      const cleaned = {
-        ...item,
-        question: plainLetters(item.question),
-        explanation: plainLetters(item.explanation),
-        answer: shortText(item.answer),
-        accept: list(item.accept),
-      };
-      if (item.type !== "choice") return cleaned;
-      const choices = shuffle(list(item.choices), random);
-      return { ...cleaned, choices, answer: choices.indexOf(cleaned.answer) };
-    }),
-  );
+  const questions = readQuestions(value.questions.map((item) => readAiQuestion(item, random)));
   // Both kinds of question, as promised.
   const kinds = new Set(questions?.map(({ type }) => type));
   return questions && kinds.size === 2 ? { topic, questions } : null;
+}
+
+/** One question as the AI writes it; see readAiQuiz. */
+export function readAiQuestion(
+  item: unknown,
+  random: () => number = Math.random,
+): QuizQuestion | null {
+  if (!isObject(item)) return null;
+  const list = (texts: unknown) => (Array.isArray(texts) ? texts.map(shortText) : []);
+  const cleaned = {
+    ...item,
+    question: plainLetters(item.question),
+    explanation: plainLetters(item.explanation),
+    answer: shortText(item.answer),
+    accept: list(item.accept),
+  };
+  if (item.type !== "choice") return readQuestion(cleaned);
+  const choices = shuffle(list(item.choices), random);
+  return readQuestion({ ...cleaned, choices, answer: choices.indexOf(cleaned.answer) });
 }
 
 const MARKS: Record<string, string> = {
@@ -211,6 +215,10 @@ export function scoreOf(marks: Pick<QuizMark, "correct">[]) {
     total: marks.filter(({ correct }) => correct !== null).length,
   };
 }
+
+/** What the mark's sign says, for screen readers. */
+export const markLabel = (correct: boolean | null) =>
+  correct ? "Right." : correct === null ? "Not marked." : "Not right yet.";
 
 /** Kind at every score. */
 export function scoreMessage(score: number, total: number): string {

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageBand } from "@/components/page-band";
 import { requireUser } from "@/lib/account";
+import { MODELS } from "@/lib/ai/settings";
 import { getChat } from "@/lib/chats";
 import { ChatView } from "./chat-view";
 
@@ -29,5 +30,5 @@ async function SavedChat({ params }: Pick<PageProps<"/chat/[id]">, "params">) {
   await requireUser();
   const chat = await getChat(id);
   if (!chat) notFound();
-  return <ChatView chat={chat} />;
+  return <ChatView chat={chat} canMakePictures={MODELS.pictures.length > 0} />;
 }

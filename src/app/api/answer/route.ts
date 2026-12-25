@@ -6,6 +6,7 @@ import type { AnswerErrorCode, AnswerEvent } from "@/lib/answer-stream";
 import {
   beginAnswer,
   beginGuestAnswer,
+  HINT_LIMIT_MESSAGE,
   QUICK_FIX_LIMIT_MESSAGE,
   refundGuestQuestion,
   releaseAnswer,
@@ -15,14 +16,22 @@ import { findCategory } from "@/lib/categories";
 import { isCodeError } from "@/lib/code-errors";
 import { getChat } from "@/lib/chats";
 import { getGuestId, getNetworkHash } from "@/lib/guest";
-import { toPreferences } from "@/lib/preferences";
+import { toChatPreferences } from "@/lib/preferences";
 import { checkQuestion } from "@/lib/questions";
 import { questionLimitMessage } from "@/lib/plans";
-import { findQuickFix } from "@/lib/quick-fixes";
+import {
+  canFollow,
+  findQuickFix,
+  hintToWrite,
+  historyUpTo,
+  isHintStep,
+  MAX_HINTS,
+} from "@/lib/quick-fixes";
 import { getPlan } from "@/lib/subscriptions";
 import {
   discardAttachment,
   readAttachment,
+  removeExpired,
   UploadError,
   uploadErrorMessage,
   type Attachment,
@@ -57,19 +66,22 @@ async function answerUser(body: Record<string, unknown>) {
     typeof body.chatId === "string" ? getChat(body.chatId) : null,
     getPlan(user.id),
   ]);
-  const sourceIndex = chat?.messages.findIndex(({ id }) => id === body.sourceId) ?? -1;
-  const source = chat?.messages[sourceIndex];
-  // Refusals have no links, and nothing to simplify or shorten.
-  const cannotFix = quickFix && source?.links.length === 0;
+  const source = chat?.messages.find(({ id }) => id === body.sourceId);
+  const cannotFix = quickFix && source && !canFollow(quickFix, source);
   if (!chat || !source || quickFix === undefined || cannotFix) {
     return refuse(404, "failed", "This message could not be found. Reload the page.");
   }
 
+  after(removeExpired);
+  const { hintsFirst } = chat.preferences;
+  const history = historyUpTo(chat.messages, source.id);
+  // After a hint, the question and its file are still needed.
+  const question = isHintStep(quickFix) ? history.findLast(({ role }) => role === "user") : source;
+  const hasFile = Boolean(question?.attachment);
   // Read the attached file while the answer is counted, to save time.
-  const hasFile = !quickFix && Boolean(source.attachment);
   const [status, file] = await Promise.all([
     beginAnswer(user.id, plan, source.id, quickFix),
-    hasFile ? readFile(source.id) : null,
+    hasFile ? readFile(question!.id) : null,
   ]);
   if (status === "none") return refuse(404, "failed", FAILED_MESSAGE);
   if (status === "done") return refuse(409, "done", "Already answered.");
@@ -79,7 +91,11 @@ async function answerUser(body: Record<string, unknown>) {
     return refuse(
       429,
       "limit",
-      countsAsQuickFix ? QUICK_FIX_LIMIT_MESSAGE : questionLimitMessage(plan),
+      quickFix === "next_hint"
+        ? HINT_LIMIT_MESSAGE
+        : countsAsQuickFix
+          ? QUICK_FIX_LIMIT_MESSAGE
+          : questionLimitMessage(plan),
     );
   }
 
@@ -92,10 +108,12 @@ async function answerUser(body: Record<string, unknown>) {
     {
       category: findCategory(chat.category)?.id ?? "general",
       preferences: chat.preferences,
-      history: chat.messages
-        .slice(0, sourceIndex + 1)
-        .map((message) => ({ ...message, attachmentName: message.attachment?.name })),
+      history: history.map((message) => ({
+        ...message,
+        attachmentName: message.attachment?.name,
+      })),
       quickFix,
+      hint: hintToWrite(hintsFirst, quickFix, source),
       fromBrowser: false,
       attachment: file && "attachment" in file ? file.attachment : null,
     },
@@ -103,8 +121,10 @@ async function answerUser(body: Record<string, unknown>) {
       questionsLeft: null,
       onSuccess: async (answer) => {
         await saveAnswer(source.id, quickFix, answer);
-        // The file was for this answer only.
-        if (hasFile) await discardAttachment(source.id).catch((cause) => console.error(cause));
+        // The file was for this answer only. After a hint, the answer still needs it.
+        if (hasFile && !answer.hint) {
+          await discardAttachment(question!.id).catch((cause) => console.error(cause));
+        }
       },
       // Kept for a retry; removed within an hour if unused.
       onFailure: () => releaseAnswer(source.id, quickFix),
@@ -162,8 +182,7 @@ async function answerGuest(body: Record<string, unknown>) {
 function readGuestRequest(body: Record<string, unknown>): AnswerRequest | null {
   const category = findCategory(body.category);
   const quickFix = body.quickFix ? findQuickFix(body.quickFix)?.id : null;
-  const chosen = body.preferences as Record<string, unknown> | null | undefined;
-  const preferences = toPreferences(chosen?.educationLevel, chosen?.learningStyles);
+  const preferences = toChatPreferences(body.preferences);
   if (!category || !preferences || quickFix === undefined || !Array.isArray(body.history)) {
     return null;
   }
@@ -190,7 +209,20 @@ function readGuestRequest(body: Record<string, unknown>): AnswerRequest | null {
   if (history.at(-1)?.kind === "code_error" && !history.some(({ role }) => role === "assistant")) {
     return null;
   }
-  return { category: category.id, preferences, history, quickFix, fromBrowser: true };
+  const last = history.at(-1)!;
+  const { hint } = body.history.at(-1);
+  const isHint = Number.isInteger(hint) && hint >= 1 && hint <= MAX_HINTS;
+  const source = { content: last.content, kind: last.kind, hint: isHint ? hint : null };
+  // The browser does not send links; an answer without them has no buttons.
+  if (quickFix && !canFollow(quickFix, { ...source, links: ["any"] })) return null;
+  return {
+    category: category.id,
+    preferences,
+    history,
+    quickFix,
+    hint: hintToWrite(preferences.hintsFirst, quickFix, source),
+    fromBrowser: true,
+  };
 }
 
 function stream(

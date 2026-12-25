@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/account";
 import { dailyLimit } from "@/lib/answers";
 import { findCategory } from "@/lib/categories";
 import { createChat } from "@/lib/chats";
-import { toPreferences, type Preferences } from "@/lib/preferences";
+import { toChatPreferences, type ChatPreferences } from "@/lib/preferences";
 import { checkQuestion } from "@/lib/questions";
 import { attachUpload, checkUpload } from "@/lib/uploads";
 
@@ -12,7 +12,7 @@ import { attachUpload, checkUpload } from "@/lib/uploads";
 export async function startChat(input: {
   question: string;
   category: string;
-  preferences: Preferences;
+  preferences: ChatPreferences;
   /** A file sent with prepareFileUpload. */
   uploadId?: string;
 }): Promise<{ chatId: string } | { error: string; upgrade?: boolean }> {
@@ -20,10 +20,7 @@ export async function startChat(input: {
   const checked = checkQuestion(input.question);
   if ("error" in checked) return checked;
   const category = findCategory(input.category);
-  const preferences = toPreferences(
-    input.preferences?.educationLevel,
-    input.preferences?.learningStyles,
-  );
+  const preferences = toChatPreferences(input.preferences);
   if (!category || !preferences) return { error: "Choose from the options shown." };
   const [limit, fileProblem] = await Promise.all([
     dailyLimit(user.id),

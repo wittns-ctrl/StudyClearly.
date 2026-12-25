@@ -1,12 +1,14 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { requireUser } from "@/lib/account";
 import { dailyLimit } from "@/lib/answers";
 import { addCodeError, addQuestion, isUuid, saveChatPreferences, saveFeedback } from "@/lib/chats";
-import { toPreferences, type Preferences } from "@/lib/preferences";
+import { toChatPreferences, type ChatPreferences } from "@/lib/preferences";
 import { formatCodeError, type CodeError } from "@/lib/code-errors";
 import { checkQuestion } from "@/lib/questions";
+import { deletePicture, emptyPictureTrash } from "@/lib/pictures";
 import { attachUpload, checkUpload } from "@/lib/uploads";
 
 type Result = { error?: string; upgrade?: boolean };
@@ -45,9 +47,9 @@ export async function explainErrorInChat(chatId: string, input: CodeError): Prom
   return {};
 }
 
-export async function adjustChat(chatId: string, input: Preferences): Promise<Result> {
+export async function adjustChat(chatId: string, input: ChatPreferences): Promise<Result> {
   await requireUser();
-  const preferences = toPreferences(input?.educationLevel, input?.learningStyles);
+  const preferences = toChatPreferences(input);
   if (!preferences) return { error: "Choose from the options shown." };
 
   if (!isUuid(chatId) || !(await saveChatPreferences(chatId, preferences))) {
@@ -66,5 +68,16 @@ export async function markAnswer(messageId: number, usable: boolean): Promise<Re
   if (!(await saveFeedback(messageId, usable))) {
     return { error: "Could not save your answer. Please try again." };
   }
+  return {};
+}
+
+/** Deletes an AI picture. It stays counted for today. */
+export async function removePicture(id: string): Promise<{ error?: string }> {
+  await requireUser();
+  if (!isUuid(id) || !(await deletePicture(id))) {
+    return { error: "Could not delete the picture. Please try again." };
+  }
+  after(emptyPictureTrash);
+  refresh();
   return {};
 }

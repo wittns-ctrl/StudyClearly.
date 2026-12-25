@@ -10,15 +10,28 @@ import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import type { Message } from "@/lib/chats";
 import type { FileSource } from "@/lib/files/request";
+import type { AnswerPicture } from "@/lib/picture-client";
 import type { QuizSource } from "@/lib/quiz-client";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
-import { findQuickFix, QUICK_FIXES, type QuickFixId } from "@/lib/quick-fixes";
+import {
+  answerLabel,
+  canFollow,
+  HINT_STEPS,
+  QUICK_FIXES,
+  type HintStepId,
+  type QuickFixId,
+} from "@/lib/quick-fixes";
 import { findLinks } from "@/lib/trusted-links";
+import { AnswerPictures } from "./answer-pictures";
+import { PictureButton } from "./picture-button";
 import { AttachmentIcon } from "./question-form";
 import { QuizButton } from "./quiz-button";
 
 // Loaded only when there is an answer to show; the math renderer is large.
 const AnswerText = dynamic(() => import("./answer-text").then((module) => module.AnswerText));
+
+// Reads formulas like the files do, so it comes with the same large parts.
+const ListenButton = dynamic(() => import("./listen-button").then((module) => module.ListenButton));
 
 const ANSWER = "flex flex-col gap-3 rounded-3xl rounded-tl-lg bg-card p-4 shadow-soft sm:p-5";
 const QUESTION =
@@ -41,6 +54,12 @@ type Props = {
   };
   /** Sends an error from the code canvas to the AI. */
   onExplainError?: (request: CodeError) => Promise<{ error?: string }>;
+  /** Saved chats only: AI pictures under the answers. */
+  pictures?: {
+    values: Record<number, AnswerPicture[]>;
+    onMade: () => void;
+    onDelete: (id: string) => Promise<{ error?: string }>;
+  };
   /** What "Quiz me on this" makes a quiz from. */
   quizSource: (answer: Message) => QuizSource;
   /** What "Download" under an answer makes a file from. */
@@ -60,11 +79,22 @@ export function MessageList({
   quizSource,
   fileSource,
   onQuizCounted,
+  pictures,
 }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const lastQuestionId = messages.findLast(({ role }) => role === "user")?.id;
   const isWriting = live !== null || Boolean(pendingQuestion);
   const hasFailed = failure !== null;
+  /** "Answer", "Answer 2"..., so that screen readers can tell them apart. */
+  const answers = messages.filter(({ role }) => role === "assistant");
+  const answerName = (id: number | null) => {
+    const index = id === null ? answers.length : answers.findIndex((answer) => answer.id === id);
+    return index === 0 ? "Answer" : `Answer ${index + 1}`;
+  };
+  const liveHint =
+    live?.quickFix === "next_hint"
+      ? (messages.find(({ id }) => id === live.sourceId)?.hint ?? 0) + 1
+      : null;
 
   // Move to the end for a new question or quick fix, but not while the answer
   // grows, so it can be read from its first line.
@@ -90,7 +120,11 @@ export function MessageList({
               {message.content}
             </Question>
           ) : (
-            <section key={message.id} aria-label="Answer" className="flex flex-col gap-2">
+            <section
+              key={message.id}
+              aria-label={answerName(message.id)}
+              className="flex flex-col gap-2"
+            >
               <AnswerName copy={message.content}>
                 {message.links.length > 0 && (
                   <DownloadButton
@@ -102,8 +136,24 @@ export function MessageList({
                 )}
               </AnswerName>
               <div className={ANSWER}>
-                <QuickFixLabel id={message.quickFix} />
+                <AnswerLabel label={answerLabel(message.quickFix, message.hint)} />
                 <AnswerText>{message.content}</AnswerText>
+                {pictures?.values[message.id] && (
+                  <AnswerPictures
+                    pictures={pictures.values[message.id]}
+                    onDelete={pictures.onDelete}
+                  />
+                )}
+                {/* Only the latest hint, and only until the answer is shown. */}
+                {message.hint &&
+                  live?.sourceId !== message.id &&
+                  usedQuickFixes(messages, message.id).length === 0 && (
+                    <HintButtons
+                      hint={message.hint}
+                      disabled={isWriting}
+                      onPick={(step) => onQuickFix(message.id, step)}
+                    />
+                  )}
                 <TrustedLinks urls={message.links} />
                 {/* Refusals have no links, and nothing to simplify, shorten or mark. */}
                 {feedback && message.links.length > 0 && (
@@ -123,7 +173,10 @@ export function MessageList({
                   />
                 )}
                 {message.links.length > 0 && (
-                  <QuizButton source={quizSource(message)} onCounted={onQuizCounted} />
+                  <div className="flex flex-wrap gap-2">
+                    <QuizButton source={quizSource(message)} onCounted={onQuizCounted} />
+                    {pictures && <PictureButton messageId={message.id} onMade={pictures.onMade} />}
+                  </div>
                 )}
               </div>
             </section>
@@ -131,10 +184,10 @@ export function MessageList({
         )}
         {pendingQuestion && !live && <PendingQuestion question={pendingQuestion} />}
         {live && (
-          <section aria-label="Answer" aria-busy className="flex flex-col gap-2">
+          <section aria-label={answerName(null)} aria-busy className="flex flex-col gap-2">
             <AnswerName />
             <div className={ANSWER}>
-              <QuickFixLabel id={live.quickFix} />
+              <AnswerLabel label={answerLabel(live.quickFix, liveHint)} />
               {live.text ? <AnswerText writing>{live.text}</AnswerText> : <Thinking />}
             </div>
           </section>
@@ -212,17 +265,22 @@ function Thinking() {
   return <p className="animate-pulse text-muted-foreground">Sage is thinking…</p>;
 }
 
-/** "Sage" above an answer, with a Copy button and others once it is finished. */
+/** "Sage" above an answer, with Listen, Copy and others once it is finished. */
 function AnswerName({ copy, children }: { copy?: string; children?: React.ReactNode }) {
+  const [problem, setProblem] = useState<string>();
   return (
-    <div className="flex min-h-9 items-center gap-2 text-sm font-medium">
-      <LogoMark className="size-7" />
-      Sage
-      <span className="ml-auto flex">
-        {copy && <CopyButton text={copy} />}
-        {children}
-      </span>
-    </div>
+    <>
+      <div className="flex min-h-9 items-center gap-2 text-sm font-medium">
+        <LogoMark className="size-7" />
+        Sage
+        <span className="ml-auto flex">
+          {copy && <ListenButton text={copy} onProblem={setProblem} />}
+          {copy && <CopyButton text={copy} />}
+          {children}
+        </span>
+      </div>
+      <FormError>{problem}</FormError>
+    </>
   );
 }
 
@@ -254,9 +312,39 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function QuickFixLabel({ id }: { id: QuickFixId | null }) {
-  const fix = findQuickFix(id);
-  return fix ? <p className="text-sm font-medium text-muted-foreground">{fix.label}</p> : null;
+function AnswerLabel({ label }: { label: string | null }) {
+  return label && <p className="text-sm font-medium text-muted-foreground">{label}</p>;
+}
+
+function HintButtons({
+  hint,
+  disabled,
+  onPick,
+}: {
+  hint: number;
+  disabled: boolean;
+  onPick: (step: HintStepId) => void;
+}) {
+  const steps = HINT_STEPS.filter(({ id }) => canFollow(id, { hint, links: [] }));
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground">Try it yourself first. Still stuck?</p>
+      <div className="flex flex-wrap gap-2">
+        {steps.map(({ id, label }, index) => (
+          <Button
+            key={id}
+            variant={index === 0 ? "default" : "outline"}
+            size="lg"
+            className="text-sm"
+            disabled={disabled}
+            onClick={() => onPick(id)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function TrustedLinks({ urls }: { urls: string[] }) {

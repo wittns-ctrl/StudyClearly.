@@ -90,6 +90,16 @@ export const mistral: Provider = {
         data === "[DONE]" ? { text: "", done: true } : { text: readDelta(data), done: false },
     );
   },
+
+  // MODELS.pictures is empty for Mistral, so the button for it is not shown.
+  makePicture() {
+    throw new ProviderError("Mistral makes no pictures here");
+  },
+
+  // MODELS.speech is empty for Mistral, so this is never called.
+  transcribe() {
+    throw new ProviderError("Mistral reads no recordings here");
+  },
 };
 
 function fileParts(files: FilePart[]) {

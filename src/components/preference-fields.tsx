@@ -1,11 +1,40 @@
 "use client";
 
+import { useId } from "react";
 import { EDUCATION_LEVELS, LEARNING_STYLES, MAX_LEARNING_STYLES } from "@/lib/preferences";
 import type { EducationLevel, LearningStyle } from "@/lib/preferences";
 
 const optionClass =
   "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border bg-card px-3 py-2 text-base has-checked:border-brand has-checked:bg-brand-soft has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-3 has-focus-visible:ring-ring/50";
 const inputClass = "size-4 shrink-0 accent-brand-text outline-none";
+
+export function HintsField({
+  value,
+  onChange,
+}: {
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <label className={optionClass}>
+      <input
+        type="checkbox"
+        name="hintsFirst"
+        checked={value}
+        aria-describedby={id}
+        onChange={() => onChange(!value)}
+        className={inputClass}
+      />
+      <span className="flex flex-col">
+        Hints first
+        <span id={id} className="text-sm text-muted-foreground">
+          Get a hint to try alone. You can always ask for the answer.
+        </span>
+      </span>
+    </label>
+  );
+}
 
 export function LevelField({
   legend,

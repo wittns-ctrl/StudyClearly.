@@ -26,13 +26,26 @@ const HARM_CATEGORIES = [
   "HARM_CATEGORY_DANGEROUS_CONTENT",
 ];
 const BLOCKED_REASONS = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"];
+const BLOCKED_PICTURE_REASONS = [
+  ...BLOCKED_REASONS,
+  "IMAGE_SAFETY",
+  "IMAGE_PROHIBITED_CONTENT",
+  "IMAGE_RECITATION",
+  "RECITATION",
+];
 
 type GeminiReply = {
   error?: { code?: number };
   promptFeedback?: { blockReason?: string };
   candidates?: {
     finishReason?: string;
-    content?: { parts?: { text?: string; thought?: boolean }[] };
+    content?: {
+      parts?: {
+        text?: string;
+        thought?: boolean;
+        inlineData?: { mimeType?: string; data?: string };
+      }[];
+    };
   }[];
 };
 
@@ -140,5 +153,45 @@ export const gemini: Provider = {
         return { text: visibleText(reply), done: reason !== undefined };
       },
     );
+  },
+
+  async makePicture(model, prompt, signal) {
+    const path = `${model}:generateContent`;
+    const response = await post(
+      path,
+      {
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        safetySettings: safetySettings("BLOCK_LOW_AND_ABOVE"),
+        generationConfig: {
+          responseModalities: ["IMAGE"],
+          imageConfig: { aspectRatio: "4:3", imageSize: "1K" },
+        },
+      },
+      signal,
+    );
+    const reply: GeminiReply = await response.json().catch(() => ({}));
+    const candidate = reply.candidates?.[0];
+    const picture = candidate?.content?.parts?.find(
+      ({ inlineData, thought }) => !thought && inlineData?.mimeType?.startsWith("image/"),
+    )?.inlineData;
+    if (picture?.mimeType && picture.data) {
+      return { mimeType: picture.mimeType, data: picture.data };
+    }
+    const reason = reply.promptFeedback?.blockReason ?? candidate?.finishReason ?? "nothing";
+    if (reply.promptFeedback?.blockReason || BLOCKED_PICTURE_REASONS.includes(reason)) {
+      throw new BlockedError(`Gemini blocked the picture: ${reason}`);
+    }
+    throw new ProviderError(`Gemini ${path}: no picture, stopped with ${reason}`);
+  },
+
+  // Speech models take only the recording, so nothing said in it can act as an instruction.
+  async transcribe(model, recording, signal) {
+    const path = `${model}:generateContent`;
+    const body = { contents: [{ role: "user", parts: fileParts([recording]) }] };
+    const response = await post(path, body, signal);
+    const reply: GeminiReply = await response.json().catch(() => ({}));
+    const reason = reply.promptFeedback?.blockReason ?? reply.candidates?.[0]?.finishReason;
+    if (reason !== "STOP") throw new ProviderError(`Gemini ${path}: stopped with ${reason}`);
+    return visibleText(reply);
   },
 };

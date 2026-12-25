@@ -26,6 +26,9 @@ export type Preferences = {
 
 export const NO_PREFERENCES: Preferences = { educationLevel: null, learningStyles: [] };
 
+/** The choices for one chat. Hints first is never remembered for the next one. */
+export type ChatPreferences = Preferences & { hintsFirst: boolean };
+
 /** Validates untrusted values, or returns null if they are not allowed. */
 export function toPreferences(levelId: unknown, styleIds: unknown): Preferences | null {
   const level = EDUCATION_LEVELS.find(({ id }) => id === levelId);
@@ -45,4 +48,11 @@ export function toPreferences(levelId: unknown, styleIds: unknown): Preferences 
 /** Reads preferences from a submitted form, or returns null if they are invalid. */
 export function parsePreferences(formData: FormData): Preferences | null {
   return toPreferences(formData.get("educationLevel"), formData.getAll("learningStyles"));
+}
+
+/** The same for the choices of one chat, sent as an object. */
+export function toChatPreferences(value: unknown): ChatPreferences | null {
+  const chosen = (value ?? {}) as Record<string, unknown>;
+  const preferences = toPreferences(chosen.educationLevel, chosen.learningStyles);
+  return preferences && { ...preferences, hintsFirst: chosen.hintsFirst === true };
 }
