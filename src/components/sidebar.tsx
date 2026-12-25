@@ -1,19 +1,12 @@
-import {
-  HouseIcon,
-  LogOutIcon,
-  MessagesSquareIcon,
-  PlusIcon,
-  SettingsIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { HouseIcon, MessagesSquareIcon, PlusIcon, SettingsIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { logOut } from "@/app/auth/actions";
+import { LogOutButton } from "@/components/log-out-button";
 import { LogoMark } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
 import { NewChatLink } from "@/components/new-chat-link";
 import { RecentChats } from "@/components/recent-chats";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
 import { questionsToday } from "@/lib/answers";
 import { PLANS } from "@/lib/plans";
@@ -84,11 +77,7 @@ async function AccountCard({ userId, email }: { userId: string; email: string })
           </p>
           <p className="text-xs text-muted-foreground">{label} plan</p>
         </div>
-        <form action={logOut}>
-          <Button type="submit" variant="ghost" size="icon-lg" aria-label="Log out" title="Log out">
-            <LogOutIcon aria-hidden />
-          </Button>
-        </form>
+        <LogOutButton iconOnly />
       </div>
       {used !== null && !unlimited && (
         <div className="flex flex-col gap-1.5 text-xs">

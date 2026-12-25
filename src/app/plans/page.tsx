@@ -12,7 +12,12 @@ import { paymentsReady } from "@/lib/dodo";
 import { PAID_PLANS, PLANS, type PlanId } from "@/lib/plans";
 import { getPlan, type CurrentPlan } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
-import { CancelRenewalButton, ChoosePlanButton, ResumeRenewalButton } from "./plan-buttons";
+import {
+  CancelRenewalButton,
+  ChoosePlanButton,
+  ResumeRenewalButton,
+  UpgradeToProButton,
+} from "./plan-buttons";
 
 export const metadata: Metadata = { title: "Plans" };
 
@@ -59,7 +64,10 @@ async function Plans({ searchParams }: Pick<PageProps<"/plans">, "searchParams">
             (current.autoRenew ? (
               <CancelRenewalButton endsOn={<LocalDate iso={current.paidUntil} />} />
             ) : (
-              <ResumeRenewalButton />
+              <ResumeRenewalButton
+                plan={current.plan}
+                endsOn={<LocalDate iso={current.paidUntil} />}
+              />
             ))}
         </section>
       )}
@@ -141,7 +149,11 @@ function PlanAction({
   if (current.plan === "pro") return null;
   return (
     <div className="flex flex-col gap-2">
-      <ChoosePlanButton plan={plan} disabled={!ready} />
+      {current.plan === "plus" ? (
+        <UpgradeToProButton disabled={!ready} />
+      ) : (
+        <ChoosePlanButton plan={plan} disabled={!ready} />
+      )}
       {current.plan === "plus" && plan === "pro" && (
         <p className="text-xs text-muted-foreground">
           Starts now, in place of Plus. The time left on Plus is taken off the first payment.

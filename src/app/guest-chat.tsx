@@ -2,6 +2,7 @@
 
 import { PlusIcon } from "lucide-react";
 import { startTransition, useOptimistic, useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AdjustButton } from "@/components/chat/adjust-button";
 import { SubjectPicker } from "@/components/chat/chat-start";
 import { GuestLimitDialog } from "@/components/chat/guest-limit-dialog";
@@ -10,6 +11,7 @@ import { QuestionForm, type AskResult, type QuestionBox } from "@/components/cha
 import { Notice } from "@/components/form-message";
 import { PageBand } from "@/components/page-band";
 import { Button } from "@/components/ui/button";
+import { DialogClose } from "@/components/ui/dialog";
 import { requestAnswer } from "@/lib/answer-stream";
 import { findCategory, type CategoryId } from "@/lib/categories";
 import type { Message } from "@/lib/chats";
@@ -155,19 +157,32 @@ export function GuestChat({
                       {findCategory(category)?.label} · not saved
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="text-sm"
-                    disabled={live !== null || pendingQuestion !== null}
-                    onClick={() => {
-                      setMessages([]);
-                      setFailure(null);
-                    }}
+                  <ConfirmDialog
+                    trigger={
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        className="text-sm"
+                        disabled={live !== null || pendingQuestion !== null}
+                      >
+                        <PlusIcon aria-hidden />
+                        New chat
+                      </Button>
+                    }
+                    title="Start a new chat?"
+                    description="Guest chats are not saved, so this one will be gone for good. This does not give back questions you have used."
+                    cancelLabel="Keep this chat"
                   >
-                    <PlusIcon aria-hidden />
-                    New chat
-                  </Button>
+                    <DialogClose
+                      render={<Button size="lg" />}
+                      onClick={() => {
+                        setMessages([]);
+                        setFailure(null);
+                      }}
+                    >
+                      Start a new chat
+                    </DialogClose>
+                  </ConfirmDialog>
                 </div>
               </PageBand>
             </>
