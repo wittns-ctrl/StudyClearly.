@@ -121,6 +121,13 @@ export function CodeCanvas({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         showCloseButton={false}
+        onKeyDown={(event) => {
+          // The editor handles this itself, and then marks the event as used.
+          if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+          if (event.defaultPrevented || event.repeat || isRunning) return;
+          event.preventDefault();
+          start();
+        }}
         className="inset-0 top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 ring-0 sm:max-w-none"
       >
         <div className="flex items-center gap-2 border-b px-3 py-2">
@@ -147,7 +154,7 @@ export function CodeCanvas({
               Stop
             </Button>
           ) : (
-            <Button size="lg" onClick={start}>
+            <Button size="lg" onClick={start} aria-keyshortcuts="Control+Enter">
               <PlayIcon aria-hidden />
               Run
             </Button>
@@ -171,6 +178,9 @@ export function CodeCanvas({
             <RotateCcwIcon aria-hidden />
             Reset
           </Button>
+          <p className="ml-auto hidden text-xs text-muted-foreground pointer-fine:md:block">
+            Ctrl + Enter runs the code
+          </p>
         </div>
 
         {/* On phones the code and output take turns; on wider screens both show. */}
