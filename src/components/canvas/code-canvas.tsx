@@ -2,9 +2,16 @@
 
 import { PlayIcon, RotateCcwIcon, SparklesIcon, SquareIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormError } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { CANVAS_LANGUAGES, type CanvasLanguage, type CodeError } from "@/lib/code-errors";
 import { cn } from "@/lib/utils";
@@ -125,6 +132,8 @@ export function CodeCanvas({
           // The editor handles this itself, and then marks the event as used.
           if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
           if (event.defaultPrevented || event.repeat || isRunning) return;
+          // Keys pressed in the Reset question arrive here too.
+          if (!event.currentTarget.contains(event.target as Node)) return;
           event.preventDefault();
           start();
         }}
@@ -166,18 +175,27 @@ export function CodeCanvas({
               Stop
             </Button>
           )}
-          <Button
-            size="lg"
-            variant="ghost"
-            disabled={code === original}
-            onClick={() => {
-              edit(original);
-              setEditorKey((key) => key + 1);
-            }}
+          <ConfirmDialog
+            trigger={
+              <Button size="lg" variant="ghost" disabled={code === original}>
+                <RotateCcwIcon aria-hidden />
+                Reset
+              </Button>
+            }
+            title="Reset your code?"
+            description="Your changes will be lost, and the code goes back to how it started."
+            cancelLabel="Keep my changes"
           >
-            <RotateCcwIcon aria-hidden />
-            Reset
-          </Button>
+            <DialogClose
+              render={<Button size="lg" variant="destructive" />}
+              onClick={() => {
+                edit(original);
+                setEditorKey((key) => key + 1);
+              }}
+            >
+              Reset code
+            </DialogClose>
+          </ConfirmDialog>
           <p className="ml-auto hidden text-xs text-muted-foreground pointer-fine:md:block">
             Ctrl + Enter runs the code
           </p>

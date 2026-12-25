@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -43,7 +44,10 @@ export function DeleteAccount({ hasPaidPlan }: { hasPaidPlan: boolean }) {
               <Input id="confirmation" name="confirmation" autoComplete="off" required />
             </div>
             <FormError>{state.error}</FormError>
-            <SubmitButton variant="destructive">Delete for good</SubmitButton>
+            <div className="flex flex-col gap-2">
+              <SubmitButton variant="destructive">Delete for good</SubmitButton>
+              <DialogClose render={<Button variant="outline" size="lg" />}>Cancel</DialogClose>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

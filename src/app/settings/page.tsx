@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
-import { logOut } from "@/app/auth/actions";
 import { LocalDate } from "@/components/local-date";
+import { LogOutButton } from "@/components/log-out-button";
 import { BandPage, LoadingCard } from "@/components/page-band";
-import { SubmitButton } from "@/components/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getProfile, requireUser } from "@/lib/account";
 import { PLANS } from "@/lib/plans";
@@ -34,9 +33,7 @@ async function Settings() {
     <>
       <div className="flex items-center justify-between gap-3 rounded-3xl bg-card p-5 shadow-soft">
         <p className="text-sm break-all text-muted-foreground">Signed in as {user.email}</p>
-        <form action={logOut}>
-          <SubmitButton variant="outline">Log out</SubmitButton>
-        </form>
+        <LogOutButton />
       </div>
       <div className="rounded-3xl bg-card p-5 shadow-soft">
         <PreferencesForm
