@@ -11,7 +11,15 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { useFormStatus } from "react-dom";
 import { FormError, Notice } from "@/components/form-message";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -97,12 +105,33 @@ export function QuestionForm({
   /** Enter sends where there is a mouse, so most likely a keyboard. On phones it adds a line. */
   function sendOnEnter(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-    if (!window.matchMedia("(any-pointer: fine)").matches) return;
+    // Ctrl or Cmd + Enter sends everywhere, such as on a tablet with a keyboard.
+    if (!hasMouse() && !event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
-    if (!disabled && !sending.current && (text.trim() || file)) {
-      event.currentTarget.form?.requestSubmit();
-    }
+    if (!event.repeat) send();
   }
+
+  function send() {
+    if (disabled || sending.current) return;
+    if (text.trim() || file) box.current?.form?.requestSubmit();
+    else box.current?.focus();
+  }
+
+  // Enter also sends when the cursor is in nothing else that uses it: after a click on the
+  // page, or on a subject, which is outside this form.
+  const sendFromPage = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Enter" || event.repeat || event.defaultPrevented) return;
+    const from = event.target as Element;
+    if (from !== document.body && !from.matches("input[type=radio]")) return;
+    if (from.closest("form, [role=dialog]") || document.querySelector("[role=dialog]")) return;
+    event.preventDefault();
+    send();
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => sendFromPage(event);
+    document.addEventListener("keydown", listen);
+    return () => document.removeEventListener("keydown", listen);
+  }, []);
 
   function choose(chosen: File | undefined) {
     if (picker.current) picker.current.value = "";
@@ -110,7 +139,10 @@ export function QuestionForm({
     const problem = checkFile(chosen);
     setError(problem ?? undefined);
     setUpgrade(false);
-    if (!problem) setFile(chosen);
+    if (problem) return;
+    setFile(chosen);
+    // Ready for a question or Enter. On phones this would open the keyboard over the page.
+    if (hasMouse()) box.current?.focus();
   }
 
   return (
@@ -122,7 +154,7 @@ export function QuestionForm({
           className="absolute -inset-x-4 inset-y-0 -z-10 bg-linear-to-t from-background from-70% to-transparent xl:-inset-x-10 xl:mask-x-from-96%"
         />
       )}
-      <div className="flex flex-col gap-2 rounded-3xl border bg-card p-3 shadow-soft transition-colors focus-within:border-brand">
+      <div className="flex flex-col gap-2 rounded-3xl border border-input bg-card p-3 shadow-soft transition-colors focus-within:border-brand">
         <Label htmlFor={id} className="sr-only">
           Your question
         </Label>
@@ -209,11 +241,16 @@ export function QuestionForm({
       )}
       <p className="text-center text-xs text-muted-foreground">
         Sage can make mistakes. Check important facts.
-        <span className="hidden pointer-fine:md:inline"> Shift + Enter adds a line.</span>
+        <span className="hidden pointer-fine:md:inline">
+          {" "}
+          Enter sends, Shift + Enter adds a line.
+        </span>
       </p>
     </form>
   );
 }
+
+const hasMouse = () => window.matchMedia("(any-pointer: fine)").matches;
 
 function AskButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();

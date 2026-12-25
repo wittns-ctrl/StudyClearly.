@@ -38,7 +38,7 @@ export function WelcomeHero() {
     <>
       <TopBar />
       <section className="relative isolate flex flex-col pt-20 pb-56 sm:min-h-[min(58vw,56rem)] sm:pb-64">
-        <ForestScene sizes="(min-width: 640px) 100vw, 240vw" />
+        <ForestScene sizes="(min-width: 640px) 100vw, 240vw" className="mask-b-from-80%" />
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-4 pt-12 text-center sm:gap-5 sm:pt-[4.5vw]">
           <h1 className="text-[2.6rem] leading-[1.08] font-medium tracking-[-0.04em] sm:text-6xl lg:text-7xl">
             Clear study answers built for <Em>how you learn</Em>
@@ -412,7 +412,7 @@ function Footer() {
             </FooterLinks>
           </nav>
         </div>
-        <div className="flex flex-col gap-1 border-t border-input pt-5 text-xs text-muted-foreground sm:flex-row sm:justify-between">
+        <div className="flex flex-col gap-1 border-t pt-5 text-xs text-muted-foreground sm:flex-row sm:justify-between">
           <p>© 2026 Sage</p>
           <p>Sage can make mistakes. Check important facts.</p>
         </div>

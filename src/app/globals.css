@@ -42,33 +42,36 @@
 
 /*
  * Forest green on cream, on every device setting. brand-text is dark enough to read; brand is
- * for lines and shapes.
+ * for lines and shapes. Cards are white so they stand out from the cream, and --input is dark
+ * enough (3:1) to show where a box to type in is; use --border for lines that only decorate.
  */
 :root {
   color-scheme: only light;
-  --brand: #2f7d5c;
-  --brand-soft: #dcebd5;
-  --brand-text: #1f5a41;
-  --soft-shadow: 0 1px 2px rgb(36 56 47 / 5%);
-  --background: #f3f8e8;
-  --foreground: #1c2b25;
-  --card: #fafdf2;
-  --card-foreground: #1c2b25;
-  --popover: #fafdf2;
-  --popover-foreground: #1c2b25;
-  --primary: #24503e;
+  --brand: #24714f;
+  --brand-soft: #cde5c5;
+  --brand-text: #174d36;
+  --soft-shadow:
+    0 0 0 1px rgb(23 64 47 / 9%), 0 1px 2px rgb(23 64 47 / 8%),
+    0 12px 24px -16px rgb(23 64 47 / 30%);
+  --background: #e9f0da;
+  --foreground: #14211b;
+  --card: #ffffff;
+  --card-foreground: #14211b;
+  --popover: #ffffff;
+  --popover-foreground: #14211b;
+  --primary: #17402f;
   --primary-foreground: #ffffff;
-  --secondary: #e6edd9;
-  --secondary-foreground: #1c2b25;
-  --muted: #e6edd9;
-  --accent: #e6edd9;
-  --accent-foreground: #1c2b25;
-  --muted-foreground: #4d5c53;
+  --secondary: #dfe8ce;
+  --secondary-foreground: #14211b;
+  --muted: #dfe8ce;
+  --accent: #dfe8ce;
+  --accent-foreground: #14211b;
+  --muted-foreground: #43524a;
   --destructive: #b3261e;
-  --border: #dbe4cd;
-  --input: #c4d0b6;
-  --ring: #2f7d5c;
-  --scroll-handle: #558f73;
+  --border: #c5d2b3;
+  --input: #7f9073;
+  --ring: #24714f;
+  --scroll-handle: #4a8468;
   --radius: 0.75rem;
 }
 

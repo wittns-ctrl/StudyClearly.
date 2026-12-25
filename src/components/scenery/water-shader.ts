@@ -23,7 +23,8 @@ uniform float wordBase;
 const float HORIZON = ${HORIZON};
 const float WATERLINE = ${WATERLINE.toFixed(3)};
 #define LEAVES 18
-const vec3 SKY = vec3(0.957, 0.969, 0.910);
+// The page background, --background in globals.css.
+const vec3 SKY = vec3(0.914, 0.941, 0.855);
 ${NOISE}
 
 // Ripples get smaller and flatter towards the horizon.

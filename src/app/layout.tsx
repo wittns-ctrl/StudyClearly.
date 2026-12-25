@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const viewport: Viewport = {
   // The cream at the top of every page.
-  themeColor: "#f3f8e8",
+  themeColor: "#e9f0da",
 };
 
 export const metadata: Metadata = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { FormError } from "@/components/form-message";
 import { LevelField, StylesField } from "@/components/preference-fields";
 import { Button } from "@/components/ui/button";
@@ -25,8 +25,24 @@ export function OnboardingForm() {
     setStep(2);
   }
 
+  // Moves the keyboard to the new step, because the button that was pressed is gone.
+  const form = useRef<HTMLFormElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    form.current?.querySelector<HTMLInputElement>("input:checked, input")?.focus();
+  }, [step]);
+
+  // A form, so that Enter presses Continue or Finish.
+  function next(event: React.FormEvent) {
+    event.preventDefault();
+    if (step === 1) setStep(2);
+    else if (!pending) finish(styles);
+  }
+
   return (
-    <div className="flex flex-col gap-6">
+    <form ref={form} onSubmit={next} className="flex flex-col gap-6">
       <div>
         <p className="text-sm text-muted-foreground">Step {step} of 2</p>
         <h1 className="text-xl font-semibold">Make answers fit you</h1>
@@ -37,10 +53,10 @@ export function OnboardingForm() {
         <>
           <LevelField legend="What is your education level?" value={level} onChange={setLevel} />
           <div className="flex flex-col gap-2">
-            <Button size="lg" disabled={!level} onClick={() => setStep(2)}>
+            <Button type="submit" size="lg" disabled={!level}>
               Continue
             </Button>
-            <Button size="lg" variant="ghost" onClick={skipLevel}>
+            <Button type="button" size="lg" variant="ghost" onClick={skipLevel}>
               Skip
             </Button>
           </div>
@@ -54,22 +70,30 @@ export function OnboardingForm() {
           />
           <FormError>{state.error}</FormError>
           <div className="flex flex-col gap-2">
-            <Button
-              size="lg"
-              disabled={pending || styles.length === 0}
-              onClick={() => finish(styles)}
-            >
+            <Button type="submit" size="lg" disabled={pending || styles.length === 0}>
               {pending ? "Please wait…" : "Finish"}
             </Button>
-            <Button size="lg" variant="ghost" disabled={pending} onClick={() => finish([])}>
+            <Button
+              type="button"
+              size="lg"
+              variant="ghost"
+              disabled={pending}
+              onClick={() => finish([])}
+            >
               Skip
             </Button>
-            <Button size="lg" variant="ghost" disabled={pending} onClick={() => setStep(1)}>
+            <Button
+              type="button"
+              size="lg"
+              variant="ghost"
+              disabled={pending}
+              onClick={() => setStep(1)}
+            >
               Back
             </Button>
           </div>
         </>
       )}
-    </div>
+    </form>
   );
 }
