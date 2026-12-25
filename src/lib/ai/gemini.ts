@@ -183,4 +183,15 @@ export const gemini: Provider = {
     }
     throw new ProviderError(`Gemini ${path}: no picture, stopped with ${reason}`);
   },
+
+  // Speech models take only the recording, so nothing said in it can act as an instruction.
+  async transcribe(model, recording, signal) {
+    const path = `${model}:generateContent`;
+    const body = { contents: [{ role: "user", parts: fileParts([recording]) }] };
+    const response = await post(path, body, signal);
+    const reply: GeminiReply = await response.json().catch(() => ({}));
+    const reason = reply.promptFeedback?.blockReason ?? reply.candidates?.[0]?.finishReason;
+    if (reason !== "STOP") throw new ProviderError(`Gemini ${path}: stopped with ${reason}`);
+    return visibleText(reply);
+  },
 };

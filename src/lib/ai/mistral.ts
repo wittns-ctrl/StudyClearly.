@@ -95,6 +95,11 @@ export const mistral: Provider = {
   makePicture() {
     throw new ProviderError("Mistral makes no pictures here");
   },
+
+  // MODELS.speech is empty for Mistral, so this is never called.
+  transcribe() {
+    throw new ProviderError("Mistral reads no recordings here");
+  },
 };
 
 function fileParts(files: FilePart[]) {

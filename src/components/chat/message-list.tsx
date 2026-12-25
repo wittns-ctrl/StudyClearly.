@@ -30,6 +30,9 @@ import { QuizButton } from "./quiz-button";
 // Loaded only when there is an answer to show; the math renderer is large.
 const AnswerText = dynamic(() => import("./answer-text").then((module) => module.AnswerText));
 
+// Reads formulas like the files do, so it comes with the same large parts.
+const ListenButton = dynamic(() => import("./listen-button").then((module) => module.ListenButton));
+
 const ANSWER = "flex flex-col gap-3 rounded-3xl rounded-tl-lg bg-card p-4 shadow-soft sm:p-5";
 const QUESTION =
   "rounded-3xl rounded-tr-lg border border-brand/30 bg-brand-soft px-4 py-3 wrap-anywhere whitespace-pre-wrap";
@@ -262,17 +265,22 @@ function Thinking() {
   return <p className="animate-pulse text-muted-foreground">Sage is thinking…</p>;
 }
 
-/** "Sage" above an answer, with a Copy button and others once it is finished. */
+/** "Sage" above an answer, with Listen, Copy and others once it is finished. */
 function AnswerName({ copy, children }: { copy?: string; children?: React.ReactNode }) {
+  const [problem, setProblem] = useState<string>();
   return (
-    <div className="flex min-h-9 items-center gap-2 text-sm font-medium">
-      <LogoMark className="size-7" />
-      Sage
-      <span className="ml-auto flex">
-        {copy && <CopyButton text={copy} />}
-        {children}
-      </span>
-    </div>
+    <>
+      <div className="flex min-h-9 items-center gap-2 text-sm font-medium">
+        <LogoMark className="size-7" />
+        Sage
+        <span className="ml-auto flex">
+          {copy && <ListenButton text={copy} onProblem={setProblem} />}
+          {copy && <CopyButton text={copy} />}
+          {children}
+        </span>
+      </div>
+      <FormError>{problem}</FormError>
+    </>
   );
 }
 

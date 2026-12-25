@@ -34,6 +34,8 @@ export type Provider = {
   ): AsyncGenerator<string, void>;
   /** Makes one picture from a description. Throws BlockedError if the provider refuses. */
   makePicture(model: string, prompt: string, signal: AbortSignal): Promise<FilePart>;
+  /** The words of a recording, or "" if nobody speaks. */
+  transcribe(model: string, recording: FilePart, signal: AbortSignal): Promise<string>;
 };
 
 /** The provider failed, timed out or is rate limited. */

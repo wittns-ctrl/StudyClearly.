@@ -21,6 +21,8 @@ type Models = {
   fileModeration: string[];
   /** Makes pictures. They are tried one after the other. Empty turns AI pictures off. */
   pictures: string[];
+  /** Turns recordings into text. They are tried one after the other. */
+  speech: string[];
 };
 
 const GEMINI_MODELS = [
@@ -42,6 +44,9 @@ const PROVIDER_MODELS: Record<ProviderName, Models> = {
     fileModeration: GEMINI_MODELS,
     // About $0.034 for each picture (December 2026). The free tier makes none.
     pictures: ["gemini-3.1-flash-lite-image", "gemini-3.1-flash-lite-image"],
+    // About $0.0032 a minute (December 2026). Only speech models: given silence, the models
+    // above made up a question.
+    speech: ["gemini-transcribe-1", "gemini-3.5-transcribe"],
   },
   mistral: {
     normal: ["mistral-small-2603", "mistral-large-2512"],
@@ -52,6 +57,7 @@ const PROVIDER_MODELS: Record<ProviderName, Models> = {
     files: ["mistral-small-2603", "mistral-small-2603"],
     fileModeration: ["mistral-small-2603", "mistral-small-2603"],
     pictures: [],
+    speech: [],
   },
 };
 
@@ -76,6 +82,8 @@ export const LIMITS = {
   /** Guest questions and quick fixes for everyone together, per day. */
   guestAnswersInTotal: 200,
   // Pictures per day for each plan are in src/lib/plans.ts.
+  /** Per account, per day. Each can be a minute long. */
+  recordingsPerDay: 60,
   /** Per account, per day, also counting pictures that were refused or failed. */
   pictureTriesPerDay: 15,
   /** For everyone together, per day, so that a busy day cannot cost more than about $7. */

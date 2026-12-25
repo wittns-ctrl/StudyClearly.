@@ -5,6 +5,7 @@ import {
   FileTextIcon,
   ImageIcon,
   LoaderCircleIcon,
+  MicIcon,
   PaperclipIcon,
   ScrollTextIcon,
   SparklesIcon,
@@ -38,7 +39,9 @@ import {
 import { cn } from "@/lib/utils";
 import { CardsButton } from "./cards-button";
 import { QuizButton } from "./quiz-button";
+import { RecordingBar } from "./recording-bar";
 import { checkFile, fileType } from "./upload-file";
+import { useRecorder } from "./use-recorder";
 
 export type AskResult = {
   error?: string;
@@ -69,7 +72,7 @@ export function QuestionForm({
   pinned?: boolean;
   /** Stops new questions while an answer is being written. */
   disabled?: boolean;
-  /** "allowed" for signed-in learners; "signup" shows guests how to get it. */
+  /** "allowed" for signed-in learners, who can also speak; "signup" shows guests how to get it. */
   attach?: "allowed" | "signup";
   /** The subject that quizzes and flashcards from a file go under. */
   category?: CategoryId;
@@ -88,6 +91,18 @@ export function QuestionForm({
   const askInstead = useRef<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+
+  const recorder = useRecorder({
+    // Added to what is there, to be read and corrected before it is asked.
+    onText(spoken) {
+      setText((current) => `${current.trimEnd()} ${spoken}`.trim().slice(0, MAX_QUESTION_LENGTH));
+      box.current?.focus();
+    },
+    onProblem(problem) {
+      setError(problem);
+      setUpgrade(false);
+    },
+  });
 
   useImperativeHandle(ref, () => ({
     fill(question) {
@@ -223,7 +238,18 @@ export function QuestionForm({
             }}
           />
         )}
-        <div className="flex items-center gap-2">
+        {recorder.state !== "off" && (
+          <RecordingBar
+            state={recorder.state}
+            seconds={recorder.seconds}
+            onStop={recorder.stop}
+            onCancel={() => {
+              recorder.cancel();
+              box.current?.focus();
+            }}
+          />
+        )}
+        <div className={recorder.state === "off" ? "flex items-center gap-2" : "hidden"}>
           {attach && (
             <>
               <Button
@@ -251,6 +277,20 @@ export function QuestionForm({
                 />
               )}
             </>
+          )}
+          {attach === "allowed" && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="px-3.5 text-sm"
+              aria-label="Speak your question"
+              title="Speak your question"
+              onClick={() => void recorder.start()}
+            >
+              <MicIcon aria-hidden />
+              <span className="hidden sm:inline">Speak</span>
+            </Button>
           )}
           {adjustButton}
           <AskButton disabled={disabled || (!text.trim() && !file)} />

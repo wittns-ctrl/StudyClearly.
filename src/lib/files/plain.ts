@@ -108,5 +108,6 @@ function blockText(block: Block): string {
   }
 }
 
+/** Formulas become signs such as x², and bold words become plain. */
 export const plainText = (markdown: string): string =>
   readMarkdown(markdown).map(blockText).join("\n").trim();
