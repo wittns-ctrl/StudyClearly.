@@ -32,6 +32,7 @@ import {
   saveQuizReview,
   takeStudyTool,
 } from "@/lib/quizzes";
+import { topicNames } from "@/lib/study-progress";
 import { getPlan } from "@/lib/subscriptions";
 
 export const maxDuration = 120;
@@ -81,7 +82,16 @@ async function respond(body: Body): Promise<Outcome> {
   }
 }
 
+async function openQuiz(quizId: unknown): Promise<QuizResults["start"] | StudyFailure> {
+  const saved = await getQuiz(quizId);
+  if (!saved) return notFound();
+  const { id, topic, questions } = saved;
+  return { quiz: { id, topic, questions }, questionsLeft: null };
+}
+
 async function start(userId: string, body: Body): Promise<QuizResults["start"] | StudyFailure> {
+  // From the progress map: a quiz that exists already, which is free.
+  if (body.quizId !== undefined) return openQuiz(body.quizId);
   const { messageId } = body;
   if (typeof messageId !== "number" || !Number.isSafeInteger(messageId)) return failed();
   const [answer, { plan }] = await Promise.all([getAnswer(messageId), getPlan(userId)]);
@@ -97,15 +107,15 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
       ...(plan === "pro" ? {} : { offer: "plans" }),
     };
   }
-  if (begun.status === "ready") {
-    const saved = await getQuiz(begun.id);
-    if (!saved) return failed();
-    const { id, topic, questions } = saved;
-    return { quiz: { id, topic, questions }, questionsLeft: null };
-  }
+  if (begun.status === "ready") return openQuiz(begun.id);
 
   try {
-    const { topic, questions } = await writeQuiz(answer.content, answer.level, false);
+    const { topic, questions } = await writeQuiz(
+      answer.content,
+      answer.level,
+      false,
+      await topicNames(answer.category),
+    );
     await saveQuiz(begun.id, answer.category, topic, questions);
     return { quiz: { id: begun.id, topic, questions }, questionsLeft: null };
   } catch (error) {

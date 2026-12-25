@@ -3,7 +3,7 @@ import type { EducationLevel } from "@/lib/preferences";
 import { provider, screen } from "./answer";
 import { ProviderError, type JsonSchema } from "./provider";
 import { firstToAnswer } from "./race";
-import { LEVEL_PROMPTS, MODELS, SCREEN_WHILE_ANSWERING } from "./settings";
+import { knownTopicsPrompt, LEVEL_PROMPTS, MODELS, SCREEN_WHILE_ANSWERING } from "./settings";
 
 // Whole replies that are checked before anyone sees them, for quizzes and flashcards.
 
@@ -14,6 +14,10 @@ const MAX_ATTEMPTS = 3;
 
 /** The text was refused by the safety check. The message is for the learner. */
 export class RefusedError extends Error {}
+
+/** Adds the learner's topic names to a prompt that names a topic. */
+export const withTopics = (prompt: string, names: string[]) =>
+  names.length > 0 ? `${prompt}\n\n${knownTopicsPrompt(names)}` : prompt;
 
 export const levelPrompt = (level: EducationLevel | null) => LEVEL_PROMPTS[level ?? "not_sure"];
 

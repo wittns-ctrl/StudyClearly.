@@ -1,4 +1,5 @@
 import {
+  ChartNoAxesColumnIcon,
   HouseIcon,
   LayersIcon,
   MessagesSquareIcon,
@@ -60,6 +61,10 @@ export async function Sidebar() {
         <NavLink href="/flashcards">
           <LayersIcon aria-hidden />
           <SidebarLabel>Flashcards</SidebarLabel>
+        </NavLink>
+        <NavLink href="/progress">
+          <ChartNoAxesColumnIcon aria-hidden />
+          <SidebarLabel>Progress</SidebarLabel>
         </NavLink>
         <NavLink href="/plans">
           <SparklesIcon aria-hidden />

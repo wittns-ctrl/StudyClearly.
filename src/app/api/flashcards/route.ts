@@ -10,6 +10,7 @@ import { getChat } from "@/lib/chats";
 import { findRating, nextReview } from "@/lib/flashcards";
 import { questionLimitMessage } from "@/lib/plans";
 import type { StudyFailure } from "@/lib/quiz-client";
+import { topicNames } from "@/lib/study-progress";
 import { getPlan } from "@/lib/subscriptions";
 
 export const maxDuration = 120;
@@ -73,8 +74,12 @@ async function make(userId: string, { chatId }: Body): Promise<CardResults["make
     const answers = chat.messages
       .filter(({ id, role, links }) => role === "assistant" && links.length > 0 && id > begun.after)
       .map(({ content }) => content);
-    const { topic, cards } = await writeCards(answers, chat.preferences.educationLevel);
     const category = findCategory(chat.category)?.id ?? "general";
+    const { topic, cards } = await writeCards(
+      answers,
+      chat.preferences.educationLevel,
+      await topicNames(category),
+    );
     return { topicId: await saveCards(begun.id, category, topic, cards), count: cards.length };
   } catch (error) {
     await cancelCards(begun.id).catch((cause) => console.error(cause));

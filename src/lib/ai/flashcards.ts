@@ -2,13 +2,18 @@ import "server-only";
 import { readAiCards } from "@/lib/flashcards";
 import type { EducationLevel } from "@/lib/preferences";
 import { parseAiJson } from "@/lib/quiz";
-import { generate, levelPrompt } from "./generate";
+import { generate, levelPrompt, withTopics } from "./generate";
 import { CARDS_SCHEMA, cardsPrompt } from "./settings";
 
 const MAX_MATERIAL_LENGTH = 20_000;
 
 /** Makes flashcards from saved answers, oldest first. The latest ones that fit are used. */
-export function writeCards(answers: string[], level: EducationLevel | null) {
+export function writeCards(
+  answers: string[],
+  level: EducationLevel | null,
+  /** The learner's topics so far, to use again if one fits. */
+  topics: string[],
+) {
   const material: string[] = [];
   let length = 0;
   for (const answer of answers.toReversed()) {
@@ -17,7 +22,7 @@ export function writeCards(answers: string[], level: EducationLevel | null) {
     material.unshift(answer.slice(0, MAX_MATERIAL_LENGTH));
   }
   return generate(
-    cardsPrompt(levelPrompt(level)),
+    withTopics(cardsPrompt(levelPrompt(level)), topics),
     material.join("\n\n---\n\n"),
     (text) => readAiCards(parseAiJson(text)),
     new AbortController().signal,

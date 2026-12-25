@@ -1,9 +1,10 @@
-import { PlusIcon, SettingsIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Arrow, PILL } from "@/components/accents";
 import { FloatingBar } from "@/components/floating-bar";
 import { LogoMark } from "@/components/logo";
+import { MenuButton } from "@/components/menu-button";
 import { ExceptHome } from "@/components/nav-link";
 import { ThemeButton } from "@/components/theme-button";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,21 +34,13 @@ async function AccountHeader() {
     );
   }
   return (
-    <Bar className="lg:hidden" shortName>
+    <Bar className="lg:hidden">
       <nav aria-label="Main menu" className="flex">
         <Link href="/chats" className={LINK}>
           My chats
         </Link>
-        <Link href="/flashcards" className={LINK}>
-          <span className="sm:hidden">Cards</span>
-          <span className="max-sm:hidden">Flashcards</span>
-        </Link>
-        {/* An icon on phones, where there is no room for the word. */}
-        <Link href="/settings" className={cn(LINK, "max-sm:w-11 max-sm:px-0")}>
-          <SettingsIcon aria-hidden className="size-5 sm:hidden" />
-          <span className="max-sm:sr-only">Settings</span>
-        </Link>
         <ThemeButton place="top-bar" />
+        <MenuButton />
         <Link
           href="/"
           aria-label="New chat"
@@ -92,21 +85,12 @@ export function GuestBar({ inChat = false }: { inChat?: boolean }) {
   );
 }
 
-function Bar({
-  className,
-  shortName = false,
-  children,
-}: {
-  className?: string;
-  /** Only the logo on phones, to leave room for the links. */
-  shortName?: boolean;
-  children: React.ReactNode;
-}) {
+function Bar({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <FloatingBar className={className}>
       <Link href="/" className="flex h-11 items-center gap-2.5 text-xl font-bold tracking-tight">
         <LogoMark />
-        <span className={shortName ? "max-sm:sr-only" : undefined}>Sage</span>
+        Sage
       </Link>
       {children}
     </FloatingBar>

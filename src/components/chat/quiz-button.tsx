@@ -13,18 +13,30 @@ const QuizDialog = dynamic(() => loadQuiz().then((module) => module.QuizDialog),
 export function QuizButton({
   source,
   onCounted,
+  onFinished,
+  label = "Quiz me on this",
+  title,
+  variant,
 }: {
   source: QuizSource;
   onCounted?: (questionsLeft: number | null) => void;
+  /** Called when the learner closes the quiz after finishing it. */
+  onFinished?: () => void;
+  label?: string;
+  /** The dialog's title until the quiz has loaded. */
+  title?: string;
+  variant?: "default" | "outline";
 }) {
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
   const [halfway, setHalfway] = useState(false);
+  const [finished, setFinished] = useState(false);
 
   return (
     <>
       <Button
         size="lg"
+        variant={variant}
         className="self-start text-sm"
         onPointerEnter={() => void loadQuiz()}
         onClick={() => {
@@ -33,14 +45,23 @@ export function QuizButton({
         }}
       >
         <ListChecksIcon aria-hidden />
-        {halfway ? "Continue the quiz" : "Quiz me on this"}
+        {halfway ? "Continue the quiz" : label}
       </Button>
       {opened && (
         <QuizDialog
           source={source}
           open={open}
-          onOpenChange={setOpen}
-          onHalfway={setHalfway}
+          title={title}
+          onOpenChange={(isOpen) => {
+            setOpen(isOpen);
+            if (isOpen || !finished) return;
+            setFinished(false);
+            onFinished?.();
+          }}
+          onHalfway={(isHalfway) => {
+            setHalfway(isHalfway);
+            if (!isHalfway) setFinished(true);
+          }}
           onCounted={onCounted}
         />
       )}

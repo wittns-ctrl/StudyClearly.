@@ -3,8 +3,9 @@ import type { Quiz, QuizAnswer, QuizQuestion } from "@/lib/quiz";
 
 // What the browser and /api/quiz send each other.
 
-/** The answer to make a quiz from: a saved one, or a guest's, which is sent in full. */
+/** A saved quiz, or the answer to make one from: a saved one, or a guest's, sent in full. */
 export type QuizSource =
+  | { quizId: string }
   | { messageId: number }
   | { guest: true; category: string; preferences: Preferences; answer: string };
 

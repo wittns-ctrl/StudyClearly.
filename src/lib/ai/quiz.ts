@@ -11,7 +11,7 @@ import {
   type QuizQuestion,
 } from "@/lib/quiz";
 import { screen } from "./answer";
-import { generate, levelPrompt, screened } from "./generate";
+import { generate, levelPrompt, screened, withTopics } from "./generate";
 import { MARK_SCHEMA, markPrompt, QUIZ_SCHEMA, quizPrompt, reviewPrompt } from "./settings";
 
 const MAX_NOTE_LENGTH = 600;
@@ -22,10 +22,12 @@ export async function writeQuiz(
   answer: string,
   level: EducationLevel | null,
   fromBrowser: boolean,
+  /** The learner's topics so far, to use again if one fits. */
+  topics: string[] = [],
 ): Promise<Omit<Quiz, "id">> {
   return screened(fromBrowser ? [answer] : [], (cancel) =>
     generate(
-      quizPrompt(levelPrompt(level)),
+      withTopics(quizPrompt(levelPrompt(level)), topics),
       answer,
       (text) => readAiQuiz(parseAiJson(text)),
       cancel,

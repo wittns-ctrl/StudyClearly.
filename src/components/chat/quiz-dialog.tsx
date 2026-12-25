@@ -46,12 +46,15 @@ export function QuizDialog({
   source,
   open,
   onOpenChange,
+  title = "Quiz me on this",
   onHalfway,
   onCounted,
 }: {
   source: QuizSource;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Shown until the quiz has loaded. */
+  title?: string;
   /** Called with true once a quiz is under way, and false when it is finished. */
   onHalfway: (halfway: boolean) => void;
   onCounted?: (questionsLeft: number | null) => void;
@@ -91,10 +94,11 @@ export function QuizDialog({
           <CloseContext value={() => onOpenChange(false)}>
             <DialogHeader>
               <DialogTitle className="text-lg leading-snug wrap-anywhere">
-                {quiz?.topic ? `Quiz: ${quiz.topic}` : "Quiz me on this"}
+                {quiz?.topic ? `Quiz: ${quiz.topic}` : title}
               </DialogTitle>
               <DialogDescription className={quiz ? "sr-only" : undefined}>
-                {QUIZ_LENGTH} quick questions about this answer, with help after each one.
+                {QUIZ_LENGTH} quick questions{"quizId" in source ? "" : " about this answer"}, with
+                help after each one.
               </DialogDescription>
             </DialogHeader>
             {phase === "intro" && (
@@ -105,7 +109,9 @@ export function QuizDialog({
                   <p className="text-sm text-muted-foreground">
                     {isGuest
                       ? "A quiz uses one of your guest questions. Guest quizzes are not saved."
-                      : "A new quiz uses one of today's questions. Taking it again is free."}
+                      : "quizId" in source
+                        ? "You already have this quiz, so taking it is free."
+                        : "A new quiz uses one of today's questions. Taking it again is free."}
                   </p>
                 )}
                 {failure?.code !== "limit" && (
@@ -500,7 +506,9 @@ function Result({
         >
           Try again
         </Button>
-        <DialogClose render={<Button variant="ghost" size="lg" />}>Back to the chat</DialogClose>
+        <DialogClose render={<Button variant="ghost" size="lg" />}>
+          {"quizId" in source ? "Back to my progress" : "Back to the chat"}
+        </DialogClose>
       </div>
 
       <details>
