@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { deleteAccount } from "./actions";
+import { deleteAccount } from "@/app/settings/actions";
 
 export function DeleteAccount({ hasPaidPlan }: { hasPaidPlan: boolean }) {
   const [state, formAction] = useActionState(deleteAccount, {});

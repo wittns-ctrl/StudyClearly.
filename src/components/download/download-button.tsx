@@ -18,6 +18,7 @@ export function DownloadButton({
   variant = "outline",
   className,
   disabled,
+  before,
 }: {
   source: FileSource;
   label?: string;
@@ -26,6 +27,8 @@ export function DownloadButton({
   variant?: "outline" | "ghost";
   className?: string;
   disabled?: boolean;
+  /** Saves the last words, for what is still being written. */
+  before?: () => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
   const [wasOpened, setWasOpened] = useState(false);
@@ -37,7 +40,8 @@ export function DownloadButton({
         size="lg"
         className={className}
         disabled={disabled}
-        onClick={() => {
+        onClick={async () => {
+          await before?.();
           setWasOpened(true);
           setOpen(true);
         }}

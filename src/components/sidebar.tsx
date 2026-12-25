@@ -4,9 +4,12 @@ import {
   HouseIcon,
   LayersIcon,
   MessagesSquareIcon,
+  NotebookPenIcon,
+  PenLineIcon,
   PlusIcon,
   SettingsIcon,
   SparklesIcon,
+  UsersIcon,
 } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -21,6 +24,7 @@ import { ThemeButton } from "@/components/theme-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
 import { questionsToday } from "@/lib/answers";
+import { GROUPS_OPEN } from "@/lib/groups";
 import { PLANS } from "@/lib/plans";
 import { SIDEBAR_COOKIE, SIDEBAR_SHRUNK } from "@/lib/sidebar-cookie";
 import { getPlan } from "@/lib/subscriptions";
@@ -59,10 +63,24 @@ export async function Sidebar() {
           <MessagesSquareIcon aria-hidden />
           <SidebarLabel>My chats</SidebarLabel>
         </NavLink>
+        <NavLink href="/notes">
+          <NotebookPenIcon aria-hidden />
+          <SidebarLabel>Notes</SidebarLabel>
+        </NavLink>
+        <NavLink href="/essays">
+          <PenLineIcon aria-hidden />
+          <SidebarLabel>Essays</SidebarLabel>
+        </NavLink>
         <NavLink href="/flashcards">
           <LayersIcon aria-hidden />
           <SidebarLabel>Flashcards</SidebarLabel>
         </NavLink>
+        {GROUPS_OPEN && (
+          <NavLink href="/groups">
+            <UsersIcon aria-hidden />
+            <SidebarLabel>Groups</SidebarLabel>
+          </NavLink>
+        )}
         <NavLink href="/exams">
           <CalendarCheckIcon aria-hidden />
           <SidebarLabel>Exams</SidebarLabel>
@@ -82,7 +100,7 @@ export async function Sidebar() {
       </nav>
       {/* Icons alone would not tell the chats apart, so the shrunk sidebar leaves them out. So do
           short screens, which have no room for them. */}
-      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible [@media(max-height:800px)]:invisible">
+      <div className="flex min-h-0 flex-1 flex-col group-data-shrunk/sidebar:invisible [@media(max-height:900px)]:invisible">
         <Suspense fallback={null}>
           <RecentChats />
         </Suspense>

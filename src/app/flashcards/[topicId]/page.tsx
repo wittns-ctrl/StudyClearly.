@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PendingLabel } from "@/app/chats/pending-label";
+import { PendingLabel } from "@/components/pending-label";
 import { DownloadButton } from "@/components/download/download-button";
 import { BandPage, LoadingCard } from "@/components/page-band";
 import { buttonVariants } from "@/components/ui/button";

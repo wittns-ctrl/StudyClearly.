@@ -11,6 +11,8 @@ export type FileSource =
   | { type: "quiz"; quizId: string }
   | { type: "plan"; planId: string }
   | { type: "cards"; topicId: number }
+  | { type: "note"; noteId: string }
+  | { type: "essay"; essayId: string }
   // Guest chats and quizzes are not saved, so the browser sends what goes in the file.
   | { type: "guest-chat"; category: CategoryId; messages: GuestMessage[]; messageId: number | null }
   | { type: "guest-quiz"; topic: string; questions: QuizQuestion[] };

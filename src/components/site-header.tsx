@@ -9,6 +9,7 @@ import { ExceptHome } from "@/components/nav-link";
 import { ThemeButton } from "@/components/theme-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
+import { GROUPS_OPEN } from "@/lib/groups";
 import { cn } from "@/lib/utils";
 
 // Narrow, so the links fit beside the name at 360 px.
@@ -40,7 +41,7 @@ async function AccountHeader() {
           My chats
         </Link>
         <ThemeButton place="top-bar" />
-        <MenuButton />
+        <MenuButton hasGroups={GROUPS_OPEN} />
         <Link
           href="/"
           aria-label="New chat"

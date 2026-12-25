@@ -8,6 +8,9 @@ import { beginGuestAnswer, refundGuestQuestion } from "@/lib/answers";
 import { findCategory } from "@/lib/categories";
 import { isUuid } from "@/lib/chats";
 import { getGuestId, getNetworkHash } from "@/lib/guest";
+import { copyGroupItem, GROUPS_OPEN } from "@/lib/groups";
+import { canStudy } from "@/lib/note";
+import { beginNoteQuiz, getNote } from "@/lib/notes";
 import { toPreferences, type Preferences } from "@/lib/preferences";
 import {
   markLocally,
@@ -26,13 +29,19 @@ import {
   getAnswer,
   getAttempt,
   getQuiz,
-  refundStudyTool,
   saveQuiz,
   saveQuizMark,
   saveQuizReview,
-  takeStudyTool,
 } from "@/lib/quizzes";
-import { early, fileLost, limitReached, withFile } from "@/lib/study-files";
+import {
+  early,
+  fileLost,
+  limitReached,
+  NOTE_TOO_SHORT,
+  withFile,
+  withNote,
+  withStudyTool,
+} from "@/lib/study-files";
 import { topicNames } from "@/lib/study-progress";
 import { getPlan } from "@/lib/subscriptions";
 import { readUpload } from "@/lib/uploads";
@@ -97,6 +106,8 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
   // From the progress map: a quiz that exists already, which is free.
   if (body.quizId !== undefined) return openQuiz(body.quizId);
   if (body.uploadId !== undefined) return startFromFile(userId, body);
+  if (body.noteId !== undefined) return startFromNote(userId, body.noteId);
+  if (body.groupItemId !== undefined) return startFromGroup(userId, body.groupItemId);
   const { messageId } = body;
   if (typeof messageId !== "number" || !Number.isSafeInteger(messageId)) return failed();
   const [answer, { plan }] = await Promise.all([getAnswer(messageId), getPlan(userId)]);
@@ -117,6 +128,14 @@ async function start(userId: string, body: Body): Promise<QuizResults["start"] |
     await cancelQuiz(begun.id).catch((cause) => console.error(cause));
     throw error;
   }
+}
+
+/** Free: the quiz was counted when it was made. */
+async function startFromGroup(userId: string, itemId: unknown) {
+  const copy = GROUPS_OPEN && isUuid(itemId) ? await copyGroupItem(userId, itemId) : null;
+  return copy?.status === "ok"
+    ? openQuiz(copy.id)
+    : failed("This quiz is not in the group any more. Reload the page.");
 }
 
 async function startFromFile(
@@ -147,28 +166,38 @@ async function startFromFile(
   );
 }
 
-/** Quizzes from a file, or whose chat was deleted, use the level in the account. */
-const accountLevel = async (userId: string) => (await getProfile(userId))?.educationLevel ?? null;
+async function startFromNote(
+  userId: string,
+  noteId: unknown,
+): Promise<QuizResults["start"] | StudyFailure> {
+  const [note, { plan }, level] = await Promise.all([
+    getNote(noteId),
+    getPlan(userId),
+    accountLevel(userId),
+  ]);
+  if (!note) return failed("This note could not be found. Reload the page.");
+  if (!canStudy(note.content)) return NOTE_TOO_SHORT;
+  const names = early(topicNames(userId, note.category));
+  const begun = await beginNoteQuiz(userId, plan, note.id);
+  if (begun.status === "none") return failed("This note could not be found. Reload the page.");
+  if (begun.status === "busy") return { code: "busy", error: BUSY_MESSAGE };
+  if (begun.status === "limit") return limitReached(plan);
+  if (begun.status === "ready") return openQuiz(begun.id);
 
-/** Runs something that counts as a study tool, and gives it back if it fails. */
-async function withStudyTool<T>(userId: string, run: () => Promise<T>): Promise<T | StudyFailure> {
-  if (!(await takeStudyTool(userId))) {
-    return {
-      code: "limit",
-      error:
-        "You have used all your marking and explanations for today. You can still ask questions.",
-    };
-  }
-  try {
-    return await run();
-  } catch (error) {
-    // A refused text stays counted, like a refused question.
-    if (!(error instanceof RefusedError)) {
-      await refundStudyTool(userId).catch((cause) => console.error(cause));
-    }
-    throw error;
-  }
+  return withNote(
+    userId,
+    note,
+    () => cancelQuiz(begun.id),
+    async (attachment) => {
+      const { topic, questions } = await writeFileQuiz(attachment, level, await names);
+      await saveQuiz(begun.id, note.category, topic, questions);
+      return { quiz: { id: begun.id, topic, questions }, questionsLeft: null };
+    },
+  );
 }
+
+/** Quizzes from a file or a note, or whose chat was deleted, use the level in the account. */
+const accountLevel = async (userId: string) => (await getProfile(userId))?.educationLevel ?? null;
 
 const readTyped = (value: unknown) =>
   typeof value === "string" && value.trim() && value.length <= MAX_SHORT_ANSWER_LENGTH

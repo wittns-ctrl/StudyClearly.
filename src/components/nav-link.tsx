@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 /** A row in the sidebar: a page or a button. */
 export const SIDEBAR_ITEM =
-  "group/item relative flex h-11 items-center gap-3 rounded-xl px-3 group-data-shrunk/sidebar:justify-center group-data-shrunk/sidebar:px-0 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-text [&_svg]:size-4.5 [&_svg]:shrink-0";
+  "group/item relative flex h-11 lg:[@media(max-height:900px)]:h-10 items-center gap-3 rounded-xl px-3 group-data-shrunk/sidebar:justify-center group-data-shrunk/sidebar:px-0 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-text [&_svg]:size-4.5 [&_svg]:shrink-0";
 
 /** The words beside a sidebar icon. In the shrunk sidebar they pop out beside it when pointed at. */
 export function SidebarLabel({ children }: { children: React.ReactNode }) {

@@ -32,6 +32,8 @@ export type Chat = {
   feedback: Record<number, boolean>;
   /** AI pictures, by the message id of their answer. */
   pictures: Record<number, AnswerPicture[]>;
+  /** The note that holds a copy of an answer, by the answer's message id. */
+  notes: Record<number, string>;
 };
 
 /** A row in the list of past chats. */
@@ -56,7 +58,7 @@ export function isUuid(value: unknown): value is string {
 export async function getChat(chatId: string): Promise<Chat | null> {
   if (!isUuid(chatId)) return null;
   const supabase = await createClient();
-  const [chat, messages, feedback, pictures] = await Promise.all([
+  const [chat, messages, feedback, pictures, notes] = await Promise.all([
     supabase
       .from("chats")
       .select("title, category, education_level, learning_styles, hints_first")
@@ -78,9 +80,14 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       .select("id, message_id, about, messages!inner(chat_id)")
       .eq("messages.chat_id", chatId)
       .order("started_at"),
+    supabase
+      .from("notes")
+      .select("id, message_id, messages!inner(chat_id)")
+      .eq("messages.chat_id", chatId),
   ]);
-  // A chat is still useful without its pictures.
+  // A chat is still useful without these.
   if (pictures.error) console.error("Could not load pictures:", pictures.error.message);
+  if (notes.error) console.error("Could not load saved notes:", notes.error.message);
   const byAnswer: Chat["pictures"] = {};
   for (const { id, message_id, about } of pictures.data ?? []) {
     (byAnswer[message_id] ??= []).push({ id, about });
@@ -114,6 +121,7 @@ export async function getChat(chatId: string): Promise<Chat | null> {
       (feedback.data ?? []).map(({ message_id, usable }) => [message_id, usable]),
     ),
     pictures: byAnswer,
+    notes: Object.fromEntries((notes.data ?? []).map((note) => [note.message_id, note.id])),
   };
 }
 

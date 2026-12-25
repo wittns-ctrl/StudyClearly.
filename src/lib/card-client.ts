@@ -5,6 +5,7 @@ import type { StudyFailure, UploadSource } from "@/lib/quiz-client";
 
 export type CardRequest =
   | { action: "make"; chatId: string }
+  | { action: "make"; noteId: string }
   | ({ action: "make" } & UploadSource)
   | { action: "review"; cardId: number; reviews: number; rating: Rating };
 

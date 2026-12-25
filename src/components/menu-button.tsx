@@ -6,8 +6,11 @@ import {
   HouseIcon,
   LayersIcon,
   MenuIcon,
+  NotebookPenIcon,
+  PenLineIcon,
   SettingsIcon,
   SparklesIcon,
+  UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,7 +22,10 @@ import { cn } from "@/lib/utils";
 
 const PAGES = [
   { href: "/", label: "Home", icon: HouseIcon },
+  { href: "/notes", label: "Notes", icon: NotebookPenIcon },
+  { href: "/essays", label: "Essays", icon: PenLineIcon },
   { href: "/flashcards", label: "Flashcards", icon: LayersIcon },
+  { href: "/groups", label: "Groups", icon: UsersIcon },
   { href: "/exams", label: "Exams", icon: CalendarCheckIcon },
   { href: "/progress", label: "Progress", icon: ChartNoAxesColumnIcon },
   { href: "/plans", label: "Plans", icon: SparklesIcon },
@@ -27,7 +33,7 @@ const PAGES = [
 ];
 
 /** The learner's pages, on screens too narrow for the Sidebar. */
-export function MenuButton() {
+export function MenuButton({ hasGroups }: { hasGroups: boolean }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   return (
@@ -48,22 +54,24 @@ export function MenuButton() {
             <DialogTitle>Menu</DialogTitle>
           </DialogHeader>
           <nav aria-label="Pages" className="flex flex-col gap-0.5">
-            {PAGES.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                aria-current={pathname === href ? "page" : undefined}
-                // This bar stays on the next page, too.
-                onClick={() => setOpen(false)}
-                className={cn(
-                  SIDEBAR_ITEM,
-                  "text-base text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                )}
-              >
-                <Icon aria-hidden />
-                {label}
-              </Link>
-            ))}
+            {PAGES.filter(({ href }) => hasGroups || href !== "/groups").map(
+              ({ href, label, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={pathname === href ? "page" : undefined}
+                  // This bar stays on the next page, too.
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    SIDEBAR_ITEM,
+                    "text-base text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  )}
+                >
+                  <Icon aria-hidden />
+                  {label}
+                </Link>
+              ),
+            )}
           </nav>
         </DialogContent>
       </Dialog>

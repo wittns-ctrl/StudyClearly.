@@ -21,10 +21,17 @@ import { forgetIfUsed, uploadForStudy } from "./upload-file";
 const BUSY_WAIT_MS = 3_000;
 const MAX_BUSY_WAITS = 40;
 
-/** What to make cards from: a saved chat, or a file that is still on the learner's device. */
-export type CardsSource = { chatId: string } | { file: File; category: CategoryId };
+const ALREADY_MADE = {
+  chat: "You already made cards from this chat. Ask something new to make more.",
+  note: "You already made cards from this note. Change the note to make more.",
+  file: "You already made cards from this file.",
+};
 
-/** "Make flashcards", at the end of a saved chat, or for a file. */
+/** What to make cards from. A file is still on the learner's device. */
+export type CardsSource =
+  { chatId: string } | { noteId: string } | { file: File; category: CategoryId };
+
+/** "Make flashcards", at the end of a saved chat, under a note, or for a file. */
 export function CardsButton({
   source,
   onMade,
@@ -41,7 +48,7 @@ export function CardsButton({
   const [open, setOpen] = useState(false);
   const [isWriting, setIsWriting] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const place = "file" in source ? "file" : "chat";
+  const place = "file" in source ? "file" : "noteId" in source ? "note" : "chat";
   const [made, setMade] = useState<CardResults["make"] | null>(null);
   const [failure, setFailure] = useState<StudyFailure | null>(null);
   const close = () => setOpen(false);
@@ -49,7 +56,7 @@ export function CardsButton({
   async function make() {
     setIsWriting(true);
     setFailure(null);
-    let from: { chatId: string } | UploadSource;
+    let from: { chatId: string } | { noteId: string } | UploadSource;
     if ("file" in source) {
       setIsSending(true);
       const upload = await uploadForStudy(source.file);
@@ -107,9 +114,7 @@ export function CardsButton({
               <DialogDescription>
                 {made
                   ? made.count === null
-                    ? place === "file"
-                      ? "You already made cards from this file."
-                      : "You already made cards from this chat. Ask something new to make more."
+                    ? ALREADY_MADE[place]
                     : `${made.count} new cards. Review them now, and Sage brings each one back when it is time to see it again.`
                   : `Sage picks the key ideas in this ${place} and turns them into cards that help you remember.`}
               </DialogDescription>

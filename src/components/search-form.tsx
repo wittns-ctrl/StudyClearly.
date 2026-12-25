@@ -4,9 +4,19 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MAX_QUESTION_LENGTH } from "@/lib/questions";
 
-/** Searches past chats, showing that it is busy straight away. */
-export function SearchForm({ query, maxLength }: { query: string; maxLength: number }) {
+/** Searches chats or notes, showing that it is busy straight away. */
+export function SearchForm({
+  path,
+  label,
+  query,
+}: {
+  /** The page that shows what was found, for "q" in its address. */
+  path: string;
+  label: string;
+  query: string;
+}) {
   const router = useRouter();
   const id = useId();
   const [text, setText] = useState(query);
@@ -22,14 +32,14 @@ export function SearchForm({ query, maxLength }: { query: string; maxLength: num
   function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const q = text.trim();
-    startSearch(() => router.push(q ? `/chats?${new URLSearchParams({ q })}` : "/chats"));
+    startSearch(() => router.push(q ? `${path}?${new URLSearchParams({ q })}` : path));
   }
 
   return (
-    <form role="search" action="/chats" onSubmit={search} className="flex flex-col gap-2">
+    <form role="search" action={path} onSubmit={search} className="flex flex-col gap-2">
       <div className="flex gap-2">
         <label htmlFor={id} className="sr-only">
-          Search my chats
+          {label}
         </label>
         <Input
           id={id}
@@ -37,8 +47,8 @@ export function SearchForm({ query, maxLength }: { query: string; maxLength: num
           type="search"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Search my chats"
-          maxLength={maxLength}
+          placeholder={label}
+          maxLength={MAX_QUESTION_LENGTH}
           className="h-11 text-base"
         />
         <Button type="submit" size="lg" disabled={isSearching}>
@@ -47,7 +57,7 @@ export function SearchForm({ query, maxLength }: { query: string; maxLength: num
       </div>
       {isSearching && (
         <p role="status" className="animate-pulse text-sm text-muted-foreground">
-          Searching your chats…
+          Searching…
         </p>
       )}
     </form>

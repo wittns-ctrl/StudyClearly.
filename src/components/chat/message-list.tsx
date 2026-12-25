@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, CopyIcon, ExternalLinkIcon, UserIcon } from "lucide-react";
+import { UserIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { CanvasProvider } from "@/components/canvas/canvas-context";
@@ -21,11 +21,12 @@ import {
   type HintStepId,
   type QuickFixId,
 } from "@/lib/quick-fixes";
-import { findLinks } from "@/lib/trusted-links";
+import { CopyButton, TrustedLinks } from "./answer-parts";
 import { AnswerPictures } from "./answer-pictures";
 import { PictureButton } from "./picture-button";
 import { AttachmentIcon } from "./question-form";
 import { QuizButton } from "./quiz-button";
+import { SaveNoteButton } from "./save-note-button";
 
 // Loaded only when there is an answer to show; the math renderer is large.
 const AnswerText = dynamic(() => import("./answer-text").then((module) => module.AnswerText));
@@ -60,6 +61,11 @@ type Props = {
     onMade: () => void;
     onDelete: (id: string) => Promise<{ error?: string }>;
   };
+  /** Saved chats only: the notes that hold copies of the answers. */
+  notes?: {
+    values: Record<number, string>;
+    onSave: (messageId: number) => Promise<{ noteId: string } | { error: string }>;
+  };
   /** What "Quiz me on this" makes a quiz from. */
   quizSource: (answer: Message) => QuizSource;
   /** What "Download" under an answer makes a file from. */
@@ -80,6 +86,7 @@ export function MessageList({
   fileSource,
   onQuizCounted,
   pictures,
+  notes,
 }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const lastQuestionId = messages.findLast(({ role }) => role === "user")?.id;
@@ -175,6 +182,12 @@ export function MessageList({
                 {message.links.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     <QuizButton source={quizSource(message)} onCounted={onQuizCounted} />
+                    {notes && (
+                      <SaveNoteButton
+                        noteId={notes.values[message.id]}
+                        onSave={() => notes.onSave(message.id)}
+                      />
+                    )}
                     {pictures && <PictureButton messageId={message.id} onMade={pictures.onMade} />}
                   </div>
                 )}
@@ -284,34 +297,6 @@ function AnswerName({ copy, children }: { copy?: string; children?: React.ReactN
   );
 }
 
-function CopyButton({ text }: { text: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-    setTimeout(() => setState("idle"), 2_000);
-  }
-
-  return (
-    <Button
-      variant="ghost"
-      size="lg"
-      className="px-3 text-sm text-muted-foreground"
-      onClick={() => void copy()}
-    >
-      {state === "copied" ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-      <span aria-live="polite">
-        {state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : "Copy"}
-      </span>
-    </Button>
-  );
-}
-
 function AnswerLabel({ label }: { label: string | null }) {
   return label && <p className="text-sm font-medium text-muted-foreground">{label}</p>;
 }
@@ -343,32 +328,6 @@ function HintButtons({
           </Button>
         ))}
       </div>
-    </div>
-  );
-}
-
-function TrustedLinks({ urls }: { urls: string[] }) {
-  const links = findLinks(urls);
-  if (links.length === 0) return null;
-  return (
-    <div className="text-sm">
-      <p className="text-muted-foreground">Learn more</p>
-      <ul className="flex flex-wrap gap-x-4">
-        {links.map(({ url, title }) => (
-          <li key={url}>
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4"
-            >
-              {title}
-              <ExternalLinkIcon aria-hidden className="size-3.5" />
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

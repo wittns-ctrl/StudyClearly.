@@ -4,7 +4,17 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { requireUser } from "@/lib/account";
 import { dailyLimit } from "@/lib/answers";
-import { addCodeError, addQuestion, isUuid, saveChatPreferences, saveFeedback } from "@/lib/chats";
+import {
+  addCodeError,
+  addQuestion,
+  getChat,
+  isUuid,
+  saveChatPreferences,
+  saveFeedback,
+} from "@/lib/chats";
+import { answerTitle } from "@/lib/files/documents";
+import { MAX_NOTES } from "@/lib/note";
+import { saveAnswerNote } from "@/lib/notes";
 import { toChatPreferences, type ChatPreferences } from "@/lib/preferences";
 import { formatCodeError, type CodeError } from "@/lib/code-errors";
 import { checkQuestion } from "@/lib/questions";
@@ -80,4 +90,30 @@ export async function removePicture(id: string): Promise<{ error?: string }> {
   after(emptyPictureTrash);
   refresh();
   return {};
+}
+
+/** Keeps a copy of an answer in the learner's notes. */
+export async function saveToNotes(
+  chatId: string,
+  messageId: number,
+): Promise<{ noteId: string } | { error: string }> {
+  const user = await requireUser();
+  const failed = { error: "Could not save the note. Please try again." };
+  const chat = await getChat(chatId);
+  const title = chat && answerTitle(chat.messages, messageId);
+  if (!title) return failed;
+  try {
+    const saved = await saveAnswerNote(user.id, messageId, title);
+    if (saved.status === "none") return failed;
+    if (saved.status === "limit") {
+      return {
+        error: `You have ${MAX_NOTES} notes, which is the most. Delete some old ones first.`,
+      };
+    }
+    refresh();
+    return { noteId: saved.id };
+  } catch (error) {
+    console.error("Could not save an answer as a note:", error);
+    return failed;
+  }
 }
