@@ -1,21 +1,12 @@
-import { AwardIcon, CircleDashedIcon, SproutIcon, TrophyIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CategoryTile } from "@/components/category-tile";
-import { LocalDate } from "@/components/local-date";
+import { FamilyNotice } from "@/components/family-notice";
 import { BandPage, LoadingCard } from "@/components/page-band";
+import { BadgeList, LevelBadge, TopicsBySubject } from "@/components/progress-parts";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/account";
-import { CATEGORIES } from "@/lib/categories";
-import { noon } from "@/lib/flashcards";
-import {
-  levelHint,
-  nextStep,
-  type NextStep,
-  type TopicLevel,
-  type TopicProgress,
-} from "@/lib/progress";
+import { levelHint, nextStep, type NextStep, type TopicProgress } from "@/lib/progress";
 import { getProgress, type Badge } from "@/lib/study-progress";
 import { cn } from "@/lib/utils";
 import { DailyGoal } from "./daily-goal";
@@ -44,6 +35,9 @@ async function ProgressMap() {
       <DailyGoal goal={goal} history={history} today={today} />
       {topics.length > 0 && <Topics topics={topics} />}
       <Badges badges={badges} />
+      <Suspense fallback={null}>
+        <FamilyNotice userId={user.id} />
+      </Suspense>
     </>
   );
 }
@@ -95,17 +89,7 @@ function NextStepCard({ step, isFirst }: { step: NextStep; isFirst: boolean }) {
   );
 }
 
-const LEVELS: Record<TopicLevel, { label: string; icon: typeof SproutIcon; look: string }> = {
-  strong: { label: "Strong", icon: TrophyIcon, look: "bg-primary text-primary-foreground" },
-  learning: { label: "Learning", icon: SproutIcon, look: "bg-brand-soft text-brand-text" },
-  new: { label: "New", icon: CircleDashedIcon, look: "bg-muted text-foreground" },
-};
-
 function Topics({ topics }: { topics: TopicProgress[] }) {
-  const subjects = CATEGORIES.map((category) => ({
-    ...category,
-    topics: topics.filter((topic) => topic.category === category.id),
-  })).filter((subject) => subject.topics.length > 0);
   return (
     <section className={CARD}>
       <h2 className="font-medium">Your topics</h2>
@@ -116,25 +100,14 @@ function Topics({ topics }: { topics: TopicProgress[] }) {
         </Link>
         .
       </p>
-      {subjects.map((subject) => (
-        <div key={subject.id} className="mt-5">
-          <h3 className="flex items-center gap-2.5 font-medium">
-            <CategoryTile category={subject.id} className="size-7 [&_svg]:size-4" />
-            {subject.label}
-          </h3>
-          <ul className="mt-1 divide-y">
-            {subject.topics.map((topic) => (
-              <Topic key={topic.id} topic={topic} />
-            ))}
-          </ul>
-        </div>
-      ))}
+      <TopicsBySubject topics={topics}>
+        {(topic) => <Topic key={topic.id} topic={topic} />}
+      </TopicsBySubject>
     </section>
   );
 }
 
 function Topic({ topic }: { topic: TopicProgress }) {
-  const { label, icon: Icon, look } = LEVELS[topic.level];
   const facts = [
     topic.quizScore !== null && `Score ${topic.quizScore}%`,
     topic.cards > 0 && `${topic.cards} ${topic.cards === 1 ? "card" : "cards"}`,
@@ -149,15 +122,7 @@ function Topic({ topic }: { topic: TopicProgress }) {
               <span className="text-sm text-muted-foreground">{facts.join(" · ")}</span>
             )}
           </span>
-          <span
-            className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium",
-              look,
-            )}
-          >
-            <Icon aria-hidden className="size-4" />
-            {label}
-          </span>
+          <LevelBadge level={topic.level} />
         </summary>
         <div className="flex flex-col gap-3 pt-1 pb-4">
           <p className="text-sm">{levelHint(topic)}</p>
@@ -194,24 +159,7 @@ function Badges({ badges }: { badges: Badge[] }) {
           You earn one for each topic that becomes Strong, and you keep it for good.
         </p>
       ) : (
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-          {badges.map(({ topicId, name, earnedOn }) => (
-            <li key={topicId} className="flex items-center gap-3 rounded-2xl bg-brand-soft p-3">
-              <span
-                aria-hidden
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
-              >
-                <AwardIcon className="size-5" />
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="font-medium wrap-anywhere">{name}</span>
-                <span className="text-sm">
-                  <LocalDate iso={noon(earnedOn)} />
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <BadgeList badges={badges} />
       )}
     </section>
   );

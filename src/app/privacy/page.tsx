@@ -66,6 +66,10 @@ const SECTIONS: LegalSection[] = [
         text: "Your name and school, which learners see, your classes, and the quizzes you give. Our safety team also sees your email address, to check who you are.",
       },
       {
+        label: "Family",
+        text: "If you give a parent a code and say yes: that you are connected, if they are your mother, father or someone else, and what they call you. They see the days you studied in the last four weeks, the names and levels of your topics, and your badges. They never see your questions, answers, scores, notes, essays or email address. You both can end it at any time, and it goes when one of you deletes the account.",
+      },
+      {
         label: "Reports",
         text: `If you report something, our safety team gets a copy of it, the name of the person who shared it, and what you wrote. We delete a report 90 days after it is finished, also when the account is gone before that.${GROUPS_OPEN ? " We also store who you blocked, which nobody else can see." : ""}`,
       },

@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/account";
 import { isUuid } from "@/lib/chats";
 import { loadClass } from "@/lib/classes";
 import { listOwnQuizzes, readOwn } from "@/lib/groups";
-import { ClassPage, LoadingClass } from "../../class-top";
+import { DetailPage, LoadingDetail } from "@/components/detail-page";
 import { QuestionList } from "../../question-list";
 import { GiveQuiz } from "./give-quiz";
 
@@ -20,7 +20,7 @@ type Props = PageProps<"/classes/[classId]/give">;
 export default function GivePage({ params, searchParams }: Props) {
   return (
     <main className="flex w-full flex-1 flex-col pb-10">
-      <Suspense fallback={<LoadingClass />}>
+      <Suspense fallback={<LoadingDetail />}>
         <Give params={params} searchParams={searchParams} />
       </Suspense>
     </main>
@@ -37,7 +37,7 @@ async function Give({ params, searchParams }: Props) {
     const own = isUuid(id) ? await readOwn("quiz", id) : null;
     if (own?.item.kind !== "quiz") notFound();
     return (
-      <ClassPage
+      <DetailPage
         back={{ href: `/classes/${classId}/give`, label: "Choose another quiz" }}
         title={own.title}
         about="Read the questions before you give them. An AI wrote them, and it can make mistakes."
@@ -46,12 +46,12 @@ async function Give({ params, searchParams }: Props) {
           <QuestionList questions={own.item.content.questions} />
         </section>
         <GiveQuiz key={id} classId={classId} quizId={id} name={found.name} />
-      </ClassPage>
+      </DetailPage>
     );
   }
   const quizzes = await listOwnQuizzes();
   return (
-    <ClassPage back={{ href: `/classes/${classId}`, label: found.name }} title="Give a quiz">
+    <DetailPage back={{ href: `/classes/${classId}`, label: found.name }} title="Give a quiz">
       <section className={CARD}>
         <h2 className="font-medium">Your quizzes</h2>
         {quizzes.length > 0 && (
@@ -82,6 +82,6 @@ async function Give({ params, searchParams }: Props) {
           </Link>
         </div>
       </section>
-    </ClassPage>
+    </DetailPage>
   );
 }

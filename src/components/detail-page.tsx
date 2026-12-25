@@ -2,8 +2,8 @@ import { ChevronLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { LoadingCard, PageBand } from "@/components/page-band";
 
-/** The top of a page inside a class, with the way back. */
-export function ClassPage({
+/** A page about one thing, with the way back. */
+export function DetailPage({
   back,
   title,
   about,
@@ -36,7 +36,7 @@ export function ClassPage({
   );
 }
 
-export function LoadingClass() {
+export function LoadingDetail() {
   return (
     <PageBand compact>
       <LoadingCard />

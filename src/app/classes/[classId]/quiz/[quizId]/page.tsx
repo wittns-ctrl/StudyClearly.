@@ -7,7 +7,7 @@ import { isUuid } from "@/lib/chats";
 import { rightCounts, type ClassLearner } from "@/lib/class";
 import { loadResults } from "@/lib/classes";
 import { givenAnswer, markLabel, rightAnswer, type QuizQuestion } from "@/lib/quiz";
-import { ClassPage, LoadingClass } from "../../../class-top";
+import { DetailPage, LoadingDetail } from "@/components/detail-page";
 import { QuestionList } from "../../../question-list";
 import { RemoveQuiz } from "./remove-quiz";
 
@@ -20,7 +20,7 @@ const SUMMARY =
 export default function ResultsPage({ params }: Props) {
   return (
     <main className="flex w-full flex-1 flex-col pb-10">
-      <Suspense fallback={<LoadingClass />}>
+      <Suspense fallback={<LoadingDetail />}>
         <Results params={params} />
       </Suspense>
     </main>
@@ -36,7 +36,7 @@ async function Results({ params }: Pick<Props, "params">) {
   const finished = learners.filter(({ result }) => result).length;
   const counts = rightCounts(questions, learners);
   return (
-    <ClassPage
+    <DetailPage
       back={{ href: `/classes/${quiz.classId}`, label: quiz.class }}
       title={quiz.title}
       about={`${finished} of ${learners.length} finished`}
@@ -65,7 +65,7 @@ async function Results({ params }: Pick<Props, "params">) {
         </div>
       </details>
       <RemoveQuiz classId={quiz.classId} quizId={quiz.id} />
-    </ClassPage>
+    </DetailPage>
   );
 }
 

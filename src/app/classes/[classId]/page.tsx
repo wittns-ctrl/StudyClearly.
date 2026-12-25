@@ -9,7 +9,7 @@ import { isUuid } from "@/lib/chats";
 import { loadClass, type LearnerClass, type TeacherClass } from "@/lib/classes";
 import { CHILD_HELPLINE } from "@/lib/groups";
 import { SITE_URL } from "@/lib/site-url";
-import { ClassPage, LoadingClass } from "../class-top";
+import { DetailPage, LoadingDetail } from "@/components/detail-page";
 import { CloseClass, Invite, Learners, LeaveClass, QuizRow } from "./class-parts";
 
 export const metadata: Metadata = { title: "Class" };
@@ -19,7 +19,7 @@ const CARD = "flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-soft";
 export default function OneClassPage({ params }: PageProps<"/classes/[classId]">) {
   return (
     <main className="flex w-full flex-1 flex-col pb-10">
-      <Suspense fallback={<LoadingClass />}>
+      <Suspense fallback={<LoadingDetail />}>
         <OneClass params={params} />
       </Suspense>
     </main>
@@ -38,7 +38,7 @@ const BACK = { href: "/classes", label: "Classes" };
 
 function Learning({ found }: { found: LearnerClass }) {
   return (
-    <ClassPage
+    <DetailPage
       back={BACK}
       title={found.name}
       about={`${found.teacher}, ${found.school}. You are ${found.myName} here.`}
@@ -62,7 +62,7 @@ function Learning({ found }: { found: LearnerClass }) {
         )}
       </section>
       <LeaveClass classId={found.id} />
-    </ClassPage>
+    </DetailPage>
   );
 }
 
@@ -72,7 +72,7 @@ function Teaching({ found }: { found: TeacherClass }) {
     <Invite classId={found.id} code={found.code} until={found.codeUntil} siteUrl={SITE_URL} />
   );
   return (
-    <ClassPage back={BACK} title={found.name} about="You teach this class.">
+    <DetailPage back={BACK} title={found.name} about="You teach this class.">
       {learners.length === 0 && invite}
       <section className={CARD}>
         <div className="flex items-center justify-between gap-3">
@@ -104,6 +104,6 @@ function Teaching({ found }: { found: TeacherClass }) {
       <Learners learners={learners} />
       {learners.length > 0 && invite}
       <CloseClass classId={found.id} />
-    </ClassPage>
+    </DetailPage>
   );
 }
