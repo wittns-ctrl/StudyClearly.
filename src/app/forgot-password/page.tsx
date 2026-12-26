@@ -5,6 +5,7 @@ import { requestPasswordReset } from "@/app/auth/actions";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
 import { Notice } from "@/components/form-message";
+import { getUser } from "@/lib/account";
 
 export const metadata: Metadata = { title: "Reset password" };
 
@@ -22,10 +23,23 @@ export default function ForgotPasswordPage({ searchParams }: PageProps<"/forgot-
         submitLabel="Send link"
         sentMessage="If this address has an account, a link is on its way. Open the newest email, in this browser."
       />
-      <Link href="/login" className="py-2 text-sm underline underline-offset-4">
-        Back to log in
-      </Link>
+      <Suspense fallback={null}>
+        <BackLink />
+      </Suspense>
     </AuthCard>
+  );
+}
+
+/** Signed-in learners come here from Settings. */
+async function BackLink() {
+  const user = await getUser();
+  return (
+    <Link
+      href={user ? "/settings" : "/login"}
+      className="py-2 text-sm underline underline-offset-4"
+    >
+      {user ? "Back to settings" : "Back to log in"}
+    </Link>
   );
 }
 

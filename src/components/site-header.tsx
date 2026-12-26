@@ -5,7 +5,7 @@ import { Arrow, PILL } from "@/components/accents";
 import { FloatingBar } from "@/components/floating-bar";
 import { LogoMark } from "@/components/logo";
 import { MenuButton } from "@/components/menu-button";
-import { ExceptHome } from "@/components/nav-link";
+import { ExceptAuthPages, ExceptHome } from "@/components/nav-link";
 import { ThemeButton } from "@/components/theme-button";
 import { buttonVariants } from "@/components/ui/button";
 import { getUser } from "@/lib/account";
@@ -35,22 +35,24 @@ async function AccountHeader() {
     );
   }
   return (
-    <Bar className="lg:hidden">
-      <nav aria-label="Main menu" className="flex">
-        <Link href="/chats" className={LINK}>
-          My chats
-        </Link>
-        <ThemeButton place="top-bar" />
-        <MenuButton hasGroups={GROUPS_OPEN} />
-        <Link
-          href="/"
-          aria-label="New chat"
-          className={cn(buttonVariants({ size: "lg" }), "w-11 px-0")}
-        >
-          <PlusIcon aria-hidden />
-        </Link>
-      </nav>
-    </Bar>
+    <ExceptAuthPages instead={<Bar />}>
+      <Bar className="lg:hidden">
+        <nav aria-label="Main menu" className="flex">
+          <Link href="/chats" className={LINK}>
+            My chats
+          </Link>
+          <ThemeButton place="top-bar" />
+          <MenuButton hasGroups={GROUPS_OPEN} />
+          <Link
+            href="/"
+            aria-label="New chat"
+            className={cn(buttonVariants({ size: "lg" }), "w-11 px-0")}
+          >
+            <PlusIcon aria-hidden />
+          </Link>
+        </nav>
+      </Bar>
+    </ExceptAuthPages>
   );
 }
 
@@ -86,7 +88,7 @@ export function GuestBar({ inChat = false }: { inChat?: boolean }) {
   );
 }
 
-function Bar({ className, children }: { className?: string; children: React.ReactNode }) {
+function Bar({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
     <FloatingBar className={className}>
       <Link href="/" className="flex h-11 items-center gap-2.5 text-xl font-bold tracking-tight">
