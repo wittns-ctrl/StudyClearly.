@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import {
   givenAnswer,
   markLabel,
@@ -272,7 +273,10 @@ function QuestionStep({
         // This form is inside the page of the chat, whose own forms must not hear it.
         event.stopPropagation();
         if (checked) onNext(checked.answer, checked.mark);
-        else void check();
+        else {
+          void check();
+          clearAfterSubmit(event);
+        }
       }}
     >
       <div className="flex flex-col gap-2">
@@ -379,6 +383,13 @@ function Feedback({
         <MarkIcon correct={mark.correct} />
         {title}
       </p>
+      {/* The box is empty by now. */}
+      {question.type !== "choice" && answer !== null && (
+        <div>
+          <span className="text-sm text-muted-foreground">You wrote</span>
+          <p className="wrap-anywhere">{answer}</p>
+        </div>
+      )}
       {mark.note && <AnswerText>{mark.note}</AnswerText>}
       {!(mark.correct && question.type === "choice") && (
         <div>

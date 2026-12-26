@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteAccount } from "@/app/settings/actions";
+import { clearAfterSubmit } from "@/lib/clear-form";
 
 export function DeleteAccount({ hasPaidPlan }: { hasPaidPlan: boolean }) {
   const [state, formAction] = useActionState(deleteAccount, {});
@@ -38,7 +39,7 @@ export function DeleteAccount({ hasPaidPlan }: { hasPaidPlan: boolean }) {
               Your account and everything saved in it will be gone for good.
             </DialogDescription>
           </DialogHeader>
-          <form action={formAction} className="flex flex-col gap-4">
+          <form action={formAction} onSubmit={clearAfterSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="confirmation">Type DELETE to confirm</Label>
               <Input id="confirmation" name="confirmation" autoComplete="off" required />

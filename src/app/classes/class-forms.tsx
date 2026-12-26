@@ -6,13 +6,19 @@ import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MAX_CLASS_NAME, MAX_SCHOOL } from "@/lib/class";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import { MAX_NAME_LENGTH } from "@/lib/shared-text";
 import { askToTeachAction, createClassAction, joinClassAction } from "./actions";
 
 export function AskToTeachForm({ name, school }: { name: string; school: string }) {
   const [state, submit] = useActionState(askToTeachAction, {});
   return (
-    <form action={submit} className="flex flex-col gap-5">
+    <form
+      action={submit}
+      // Later, it changes what is saved.
+      onSubmit={name ? undefined : clearAfterSubmit}
+      className="flex flex-col gap-5"
+    >
       <Field
         name="name"
         label="Your name"
@@ -37,7 +43,7 @@ export function AskToTeachForm({ name, school }: { name: string; school: string 
 export function NewClassForm() {
   const [state, submit] = useActionState(createClassAction, {});
   return (
-    <form action={submit} className="flex flex-col gap-5">
+    <form action={submit} onSubmit={clearAfterSubmit} className="flex flex-col gap-5">
       <Field
         name="name"
         label="Name of the class"
@@ -53,7 +59,7 @@ export function NewClassForm() {
 export function JoinClassForm({ code }: { code: string }) {
   const [state, submit] = useActionState(joinClassAction, {});
   return (
-    <form action={submit} className="flex flex-col gap-5">
+    <form action={submit} onSubmit={clearAfterSubmit} className="flex flex-col gap-5">
       <input type="hidden" name="code" value={code} />
       <Field
         name="name"
@@ -79,7 +85,6 @@ export function JoinClassForm({ code }: { code: string }) {
   );
 }
 
-/** Keeps what was typed, because React empties a form after each try. */
 function Field({
   name,
   label,

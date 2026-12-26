@@ -38,7 +38,10 @@ export function OnboardingForm() {
   function next(event: React.FormEvent) {
     event.preventDefault();
     if (step === 1) setStep(2);
-    else if (!pending) finish(styles);
+    else if (!pending) {
+      finish(styles);
+      setStyles([]);
+    }
   }
 
   return (

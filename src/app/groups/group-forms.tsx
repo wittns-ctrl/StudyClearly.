@@ -5,11 +5,10 @@ import { FormError } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import { MAX_GROUP_NAME } from "@/lib/group";
 import { MAX_NAME_LENGTH } from "@/lib/shared-text";
 import { createGroupAction, joinGroupAction } from "./actions";
-
-// The fields are controlled, because React empties a form after each try.
 
 export function NewGroupForm() {
   const [state, submit] = useActionState(createGroupAction, {});
@@ -17,7 +16,7 @@ export function NewGroupForm() {
   const [name, setName] = useState("");
   const id = useId();
   return (
-    <form action={submit} className="flex flex-col gap-5">
+    <form action={submit} onSubmit={clearAfterSubmit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <Label htmlFor={id}>Name of the group</Label>
         <Input
@@ -45,7 +44,7 @@ export function JoinForm({ code: given }: { code: string }) {
   const [name, setName] = useState("");
   const id = useId();
   return (
-    <form action={submit} className="flex flex-col gap-5">
+    <form action={submit} onSubmit={clearAfterSubmit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <Label htmlFor={id}>Code</Label>
         <Input

@@ -60,7 +60,6 @@ export function PictureDialog({
     setIsMaking(false);
     if ("error" in result) return setFailure(result);
     setMade(result.picture);
-    setWish("");
     onMade();
   }
 
@@ -106,6 +105,7 @@ export function PictureDialog({
               onSubmit={(event) => {
                 event.preventDefault();
                 void make();
+                setWish("");
               }}
             >
               <div className="flex flex-col gap-1.5">

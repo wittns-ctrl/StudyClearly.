@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, findCategory } from "@/lib/categories";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import {
   checkPlan,
   DEFAULT_MINUTES,
@@ -71,6 +72,10 @@ function Form({ today, plan, chosen = [], topics, onSaved }: Props & { onSaved: 
       topicIds: known.filter((topic) => picked.has(topic.id)).map((topic) => topic.id),
       newTopics: String(data.get("newTopics")),
     };
+    if (!plan) {
+      clearAfterSubmit(event);
+      setPicked(new Set());
+    }
     const checked = checkPlan(input, today);
     if ("error" in checked) return setError(checked.error);
     setError(undefined);

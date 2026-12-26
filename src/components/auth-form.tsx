@@ -8,6 +8,7 @@ import { PasswordField } from "@/components/password-field";
 import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { clearAfterSubmit } from "@/lib/clear-form";
 
 type Props = {
   action: (state: AuthState, formData: FormData) => Promise<AuthState>;
@@ -25,7 +26,7 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
   const id = useId();
 
   return (
-    <form action={formAction} className="flex flex-col gap-5 sm:gap-6">
+    <form action={formAction} onSubmit={clearAfterSubmit} className="flex flex-col gap-5 sm:gap-6">
       {state.sent && (
         <Notice>
           <strong>Check your email.</strong> {sentMessage}{" "}
@@ -56,7 +57,6 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
             autoComplete="email"
             required
             className="h-12"
-            defaultValue={state.email}
           />
         </div>
       )}

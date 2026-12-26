@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import { MAX_REPORT_DETAILS, REPORT_REASONS, type ReportReason } from "@/lib/group";
 
 export function ReportDialog({
@@ -69,11 +70,13 @@ export function ReportDialog({
             className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              if (reason)
-                run(
-                  () => onSend(reason, details),
-                  () => setIsSent(true),
-                );
+              if (!reason) return;
+              run(
+                () => onSend(reason, details),
+                () => setIsSent(true),
+              );
+              clearAfterSubmit(event);
+              setReason(null);
             }}
           >
             <DialogHeader>

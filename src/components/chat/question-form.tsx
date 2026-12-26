@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { CategoryId } from "@/lib/categories";
 import { MAX_TITLE_LENGTH } from "@/lib/chat-limits";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import { MAX_QUESTION_LENGTH } from "@/lib/questions";
 import {
   DEFAULT_FILE_QUESTION,
@@ -45,8 +46,6 @@ import { useRecorder } from "./use-recorder";
 
 export type AskResult = {
   error?: string;
-  /** Keep the text in the box. */
-  keep?: boolean;
   /** The daily limit was reached, and a paid plan would give more. */
   upgrade?: boolean;
 };
@@ -122,17 +121,14 @@ export function QuestionForm({
       const result = await onAsk(question, sent);
       setError(result.error);
       setUpgrade(Boolean(result.error && result.upgrade));
-      if (!result.error && !result.keep) {
-        // Keep anything typed or chosen while waiting.
-        setText((current) => (current.trim() === text.trim() ? "" : current));
-        setFile((current) => (current === sent ? null : current));
-      }
     } catch (cause) {
       unstable_rethrow(cause);
       setUpgrade(false);
       setError("Could not send your question. Check your connection and try again.");
     } finally {
       sending.current = false;
+      // Keep a file that was chosen while waiting.
+      setFile((current) => (current === sent ? null : current));
     }
   }
 
@@ -180,7 +176,11 @@ export function QuestionForm({
   }
 
   return (
-    <form action={ask} className={cn("flex flex-col gap-2", pinned && "sticky bottom-0 pt-6 pb-2")}>
+    <form
+      action={ask}
+      onSubmit={clearAfterSubmit}
+      className={cn("flex flex-col gap-2", pinned && "sticky bottom-0 pt-6 pb-2")}
+    >
       {pinned && (
         // Hides the chat behind the box, fading out at the top and sides.
         <span
