@@ -18,6 +18,8 @@ export type ChatMessage = {
 export type JsonSchema = Record<string, unknown>;
 
 export type Provider = {
+  /** Opens connections, so that the next requests start sooner. Costs nothing and never throws. */
+  connect?(): Promise<void>;
   /** Returns the blocked categories (see settings.ts) that apply to any of the texts. */
   moderate(model: string, texts: string[], signal: AbortSignal): Promise<Set<string>>;
   /** The same for photos and PDFs. */
@@ -51,6 +53,12 @@ export class ProviderError extends Error {
 /** The provider's own safety filter stopped the reply. */
 export class BlockedError extends Error {}
 
+/** What went wrong with a request. Node puts the real reason, such as ECONNRESET, inside. */
+function describe(error: unknown) {
+  const { cause } = error as { cause?: { code?: string } };
+  return cause?.code ? `${String(error)} (${cause.code})` : String(error);
+}
+
 export async function postJson(
   label: string,
   url: string,
@@ -67,7 +75,7 @@ export async function postJson(
       signal,
     });
   } catch (cause) {
-    throw new ProviderError(`${label}: ${String(cause)}`);
+    throw new ProviderError(`${label}: ${describe(cause)}`);
   }
   if (!response.ok) {
     // The body can echo what the learner wrote, so only the status is kept.
@@ -122,7 +130,7 @@ export async function* streamText(
     }
   } catch (cause) {
     if (cause instanceof ProviderError || cause instanceof BlockedError) throw cause;
-    throw new ProviderError(`${label}: ${String(cause)}`);
+    throw new ProviderError(`${label}: ${describe(cause)}`);
   } finally {
     clearTimeout(timer);
     controller.abort();

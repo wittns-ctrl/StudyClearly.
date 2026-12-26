@@ -9,6 +9,7 @@ import { PendingQuestion } from "@/components/chat/message-list";
 import { QuestionForm, type AskResult, type QuestionBox } from "@/components/chat/question-form";
 import { uploadFile } from "@/components/chat/upload-file";
 import { PageBand } from "@/components/page-band";
+import { startAnswer } from "@/lib/answer-stream";
 import { findCategory, type CategoryId } from "@/lib/categories";
 import { formatCodeError, type CodeError } from "@/lib/code-errors";
 import type { ChatPreferences, Preferences } from "@/lib/preferences";
@@ -47,6 +48,8 @@ export function NewChat({
     if (upload && "error" in upload) return upload;
     const result = await startChat({ question, category, preferences, uploadId: upload?.uploadId });
     if ("error" in result) return result;
+    // The answer is on its way while the chat page opens.
+    startAnswer(result.chatId);
     setSent(question);
     // This page stays mounted, so clear it for the next new chat.
     setCategory("general");

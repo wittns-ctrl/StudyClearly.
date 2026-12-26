@@ -275,6 +275,8 @@ function Question({ children }: { children: React.ReactNode }) {
 }
 
 function Thinking() {
+  // Ready before the first words arrive.
+  useEffect(() => void import("./answer-text"), []);
   return <p className="animate-pulse text-muted-foreground">Sage is thinking…</p>;
 }
 

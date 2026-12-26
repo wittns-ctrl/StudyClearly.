@@ -5,7 +5,12 @@ import type { QuickFixId } from "@/lib/quick-fixes";
 // What the browser and /api/answer send each other.
 
 export type AnswerBody =
-  | { chatId: string; sourceId: number; quickFix: QuickFixId | null }
+  | {
+      chatId: string;
+      /** Null for the question at the end of the chat. */
+      sourceId: number | null;
+      quickFix: QuickFixId | null;
+    }
   | {
       guest: true;
       category: string;
@@ -38,6 +43,46 @@ const CONNECTION_LOST: AnswerOutcome = {
   code: "failed",
   message: "The connection was lost. Check it and try again.",
 };
+
+type EarlyAnswer = {
+  outcome: Promise<AnswerOutcome>;
+  text: string;
+  onText?: (text: string) => void;
+};
+const early = new Map<string, EarlyAnswer>();
+
+/**
+ * Asks for the answer to a question that was just saved in a chat, before the page has loaded
+ * the question. The page takes it over with takeEarlyAnswer.
+ */
+export function startAnswer(chatId: string) {
+  const answer: EarlyAnswer = {
+    text: "",
+    outcome: requestAnswer(
+      { chatId, sourceId: null, quickFix: null },
+      {
+        text(text) {
+          answer.text = text;
+          answer.onText?.(text);
+        },
+      },
+    ),
+  };
+  early.set(chatId, answer);
+}
+
+/** The outcome of startAnswer, or null if it was not used for this chat. */
+export function takeEarlyAnswer(
+  chatId: string,
+  onText: (textSoFar: string) => void,
+): Promise<AnswerOutcome> | null {
+  const answer = early.get(chatId);
+  if (!answer) return null;
+  early.delete(chatId);
+  answer.onText = onText;
+  if (answer.text) onText(answer.text);
+  return answer.outcome;
+}
 
 /** Asks for an answer from the browser and reports it as it arrives. */
 export async function requestAnswer(

@@ -12,7 +12,7 @@ import { uploadFile } from "@/components/chat/upload-file";
 import { DownloadButton } from "@/components/download/download-button";
 import { isTeaching, useFileRequest } from "@/components/download/use-file-request";
 import { PageBand } from "@/components/page-band";
-import { requestAnswer } from "@/lib/answer-stream";
+import { requestAnswer, startAnswer, takeEarlyAnswer } from "@/lib/answer-stream";
 import { findCategory } from "@/lib/categories";
 import type { Chat } from "@/lib/chats";
 import { CODE_ERROR_HEADING, type CodeError } from "@/lib/code-errors";
@@ -50,12 +50,11 @@ export function ChatView({ chat, canMakePictures }: { chat: Chat; canMakePicture
   async function write(target: Target) {
     setFailure(null);
     setWriting({ ...target, text: "" });
+    const showText = (text: string) => setWriting({ ...target, text });
     let outcome;
     do {
-      outcome = await requestAnswer(
-        { chatId: chat.id, ...target },
-        { text: (text) => setWriting({ ...target, text }) },
-      );
+      outcome = await ((target.quickFix === null && takeEarlyAnswer(chat.id, showText)) ||
+        requestAnswer({ chatId: chat.id, ...target }, { text: showText }));
       // Another tab is writing this answer; look again shortly.
       if (!outcome.ok && outcome.code === "busy") {
         await new Promise((resolve) => setTimeout(resolve, BUSY_WAIT_MS));
@@ -71,11 +70,21 @@ export function ChatView({ chat, canMakePictures }: { chat: Chat; canMakePicture
     }
   }
 
+  /** Saves a question, then asks for its answer while the page loads the question. */
+  async function send<T extends { error?: string }>(save: Promise<T>): Promise<T> {
+    const result = await save;
+    if (!result.error) {
+      startAnswer(chat.id);
+      router.refresh();
+    }
+    return result;
+  }
+
   function explainError(request: CodeError) {
     return new Promise<{ error?: string }>((resolve) =>
       startTransition(async () => {
         showPendingQuestion(CODE_ERROR_HEADING);
-        resolve(await explainErrorInChat(chat.id, request));
+        resolve(await send(explainErrorInChat(chat.id, request)));
       }),
     );
   }
@@ -89,7 +98,7 @@ export function ChatView({ chat, canMakePictures }: { chat: Chat; canMakePicture
     (question) =>
       startTransition(async () => {
         showPendingQuestion(question);
-        const result = await askInChat(chat.id, question);
+        const result = await send(askInChat(chat.id, question));
         if (result.error) box.current?.fill(question);
       }),
   );
@@ -181,7 +190,7 @@ export function ChatView({ chat, canMakePictures }: { chat: Chat; canMakePicture
             showPendingQuestion(question);
             const upload = file ? await uploadFile(file) : null;
             if (upload && "error" in upload) return upload;
-            return askInChat(chat.id, question, upload?.uploadId);
+            return send(askInChat(chat.id, question, upload?.uploadId));
           }}
           adjustButton={
             <AdjustButton

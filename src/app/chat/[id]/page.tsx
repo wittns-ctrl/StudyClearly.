@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { PageBand } from "@/components/page-band";
 import { requireUser } from "@/lib/account";
+import { provider } from "@/lib/ai/answer";
 import { MODELS } from "@/lib/ai/settings";
 import { getChat } from "@/lib/chats";
 import { ChatView } from "./chat-view";
@@ -30,5 +32,7 @@ async function SavedChat({ params }: Pick<PageProps<"/chat/[id]">, "params">) {
   await requireUser();
   const chat = await getChat(id);
   if (!chat) notFound();
+  // Ready for the next question.
+  after(() => provider.connect?.());
   return <ChatView chat={chat} canMakePictures={MODELS.pictures.length > 0} />;
 }

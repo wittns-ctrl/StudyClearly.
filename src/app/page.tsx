@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { getProfile, getUser } from "@/lib/account";
 import { ExamAhead } from "@/components/exam-ahead";
@@ -9,6 +10,7 @@ import { QuestionsLeft } from "@/components/questions-left";
 import { RecentChatsCard } from "@/components/recent-chats";
 import { ReviewToday } from "@/components/review-today";
 import { GuestBar } from "@/components/site-header";
+import { provider } from "@/lib/ai/answer";
 import { GuestChat } from "./guest-chat";
 import { NewChat } from "./new-chat";
 import { AskScenery, WelcomeHero, WelcomeSections } from "./welcome";
@@ -42,6 +44,8 @@ async function Start() {
     );
   }
   if (!profile.onboarded) redirect("/onboarding");
+  // Ready for the first question.
+  after(() => provider.connect?.());
   const { educationLevel, learningStyles } = profile;
   return (
     <NewChat
