@@ -64,6 +64,8 @@ The product is **Sage** (the repo and package are named `studyclearly`): a study
 - Every button must show a response at once: the database is in eu-west-1, often 0.5 to 1 s away from learners. State set inside a `<form action>` stays hidden until the server replies, so use `useOptimistic` there, or `onSubmit` (see `src/app/chats/chat-actions.tsx`).
 - Pages stay mounted when hidden, so use `useId` for form field ids. `<form action>` resets radio buttons and checkboxes; see `src/app/settings/preferences-form.tsx`.
 
+**Hosting:** Vercel, from the `main` branch: a push to `main` goes live. `vercel.json` puts the server in Dublin (`dub1`), beside the database. Settings are in Vercel's environment variables; the `NEXT_PUBLIC_` ones are read while building, so deploy again after changing one.
+
 **Before launch:** publish the Google sign-in app in Google Cloud, and add the live site to Supabase's redirect URLs; host the site first, because Dodo reviews the live website; then add the Dodo live key, live product ids and webhook key, set the webhook URL to `<site>/api/dodo/webhook`, and set `NEXT_PUBLIC_SUPPORT_EMAIL`, `SMTP_URL`, `MAIL_FROM` and `CHILD_HELPLINE`. Do not launch to students with `AI_PROVIDER=gemini` unless Google permits it in writing. The guest network limit trusts the `x-forwarded-for` header (`src/lib/guest.ts`), so check that the chosen host sets it itself. The team must review the draft `/privacy`, `/terms` and `/refunds` pages, and update `/privacy` whenever stored data changes.
 
 ## Stack
