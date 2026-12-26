@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { requireUser } from "@/lib/account";
+import { provider } from "@/lib/ai/answer";
 import { dailyLimit } from "@/lib/answers";
 import {
   addCodeError,
@@ -23,9 +24,13 @@ import { attachUpload, checkUpload } from "@/lib/uploads";
 
 type Result = { error?: string; upgrade?: boolean };
 
-/** Adds a question, with a file sent through prepareFileUpload if there is one. */
+/**
+ * Adds a question, with a file sent through prepareFileUpload if there is one. The browser then
+ * asks for the answer, and loads the question at the same time.
+ */
 export async function askInChat(chatId: string, input: string, uploadId?: string): Promise<Result> {
   const user = await requireUser();
+  void provider.connect?.();
   const checked = checkQuestion(input);
   if ("error" in checked) return checked;
   const [limit, fileProblem] = await Promise.all([
@@ -41,19 +46,18 @@ export async function askInChat(chatId: string, input: string, uploadId?: string
     refresh();
     return { error: "Your file could not be sent. Please attach it again." };
   }
-  refresh();
   return {};
 }
 
-/** Asks the AI to explain an error from the code canvas. Counted as a quick fix. */
+/** Adds an error from the code canvas, to be explained. Counted as a quick fix. */
 export async function explainErrorInChat(chatId: string, input: CodeError): Promise<Result> {
   await requireUser();
+  void provider.connect?.();
   const checked = formatCodeError(input);
   if ("error" in checked) return checked;
   if (!isUuid(chatId) || !(await addCodeError(chatId, checked.content))) {
     return { error: "Could not send your error. Please try again." };
   }
-  refresh();
   return {};
 }
 

@@ -6,6 +6,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from "react
 import { TopicQuizButton } from "@/app/progress/topic-quiz-button";
 import { FormError } from "@/components/form-message";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { startAnswer } from "@/lib/answer-stream";
 import type { PlanTask } from "@/lib/exam-plan";
 import { cn } from "@/lib/utils";
 import { learnTopicAction, setTaskDoneAction } from "./actions";
@@ -134,7 +135,10 @@ export function LearnButton({ topicId, isNext }: { topicId: number; isNext: bool
       try {
         const result = await learnTopicAction(topicId);
         if ("error" in result) setFailure(result);
-        else router.push(`/chat/${result.chatId}`);
+        else {
+          startAnswer(result.chatId);
+          router.push(`/chat/${result.chatId}`);
+        }
       } catch {
         setFailure({ error: "Could not start. Check your connection and try again." });
       }

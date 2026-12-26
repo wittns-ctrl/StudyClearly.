@@ -7,7 +7,7 @@ import {
   type FilePart,
   type Provider,
 } from "./provider";
-import { BLOCKED_CATEGORIES, fileModerationPrompt, MODERATION_PROMPT } from "./settings";
+import { BLOCKED_CATEGORIES, fileModerationPrompt, MODELS, MODERATION_PROMPT } from "./settings";
 
 // The only file that knows Google Gemini's API.
 
@@ -18,6 +18,12 @@ const START_TIMEOUT_MS = 12_000;
 const THINKING_LEVEL = "minimal";
 // This includes the model's hidden thinking.
 const MAX_OUTPUT_TOKENS = 6_000;
+// For the safety check and the answer, which run side by side, and a second attempt at one.
+const CONNECTIONS = 3;
+const CONNECT_TIMEOUT_MS = 5_000;
+// Opening them again while they are being opened would only get in the way.
+const CONNECT_AGAIN_MS = 10_000;
+let connectedAt = 0;
 
 const HARM_CATEGORIES = [
   "HARM_CATEGORY_HARASSMENT",
@@ -49,9 +55,10 @@ type GeminiReply = {
   }[];
 };
 
+const authHeaders = () => ({ "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" });
+
 function post(path: string, body: unknown, signal: AbortSignal) {
-  const headers = { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" };
-  return postJson(`Gemini ${path}`, `${API_URL}/${path}`, headers, body, signal);
+  return postJson(`Gemini ${path}`, `${API_URL}/${path}`, authHeaders(), body, signal);
 }
 
 const safetySettings = (threshold: string) =>
@@ -104,6 +111,19 @@ async function check(
 }
 
 export const gemini: Provider = {
+  async connect() {
+    if (Date.now() - connectedAt < CONNECT_AGAIN_MS) return;
+    connectedAt = Date.now();
+    // Reads the model's description, which is free and has no part in the daily limits.
+    const open = async () => {
+      const signal = AbortSignal.timeout(CONNECT_TIMEOUT_MS);
+      const url = `${API_URL}/${MODELS.normal[0]}`;
+      const response = await fetch(url, { headers: authHeaders(), signal, cache: "no-store" });
+      await response.arrayBuffer();
+    };
+    await Promise.allSettled(Array.from({ length: CONNECTIONS }, open));
+  },
+
   moderate(model, texts, signal) {
     const parts = [{ text: JSON.stringify({ texts }) }];
     return check(model, MODERATION_PROMPT, parts, signal, START_TIMEOUT_MS);

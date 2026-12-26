@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormError } from "@/components/form-message";
+import { ReportDialog } from "@/components/report-dialog";
+import { useChange } from "@/components/use-change";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { CHEERS, findCheer } from "@/lib/group";
 import type { GroupItem } from "@/lib/groups";
-import { cheerAction, copyAction, removeItemAction } from "../../../actions";
-import { ReportDialog } from "../../report-dialog";
-import { useChange } from "../../use-change";
+import { cheerAction, copyAction, removeItemAction, reportAction } from "../../../actions";
 
 export function CopyItem({ id, kind }: { id: string; kind: "note" | "cards" }) {
   const { error, isBusy, run } = useChange();
@@ -142,7 +142,8 @@ export function ItemOptions({
       </div>
       {isReporting && (
         <ReportDialog
-          target={{ itemId: id }}
+          onSend={(reason, details) => reportAction({ itemId: id }, reason, details)}
+          hidesItem
           name={title}
           helpline={helpline}
           onClose={(isSent) => {

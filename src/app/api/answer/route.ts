@@ -1,6 +1,12 @@
 import { after } from "next/server";
 import { getUser } from "@/lib/account";
-import { writeAnswer, type Answer, type AnswerRequest, type HistoryItem } from "@/lib/ai/answer";
+import {
+  provider,
+  writeAnswer,
+  type Answer,
+  type AnswerRequest,
+  type HistoryItem,
+} from "@/lib/ai/answer";
 import { ProviderError } from "@/lib/ai/provider";
 import type { AnswerErrorCode, AnswerEvent } from "@/lib/answer-stream";
 import {
@@ -60,13 +66,17 @@ async function answerUser(body: Record<string, unknown>) {
   const user = await getUser();
   if (!user) return refuse(401, "failed", "Please log in again to continue.");
 
+  void provider.connect?.();
   const quickFix = body.quickFix ? findQuickFix(body.quickFix)?.id : null;
   // getChat returns only the user's own chats.
   const [chat, { plan }] = await Promise.all([
     typeof body.chatId === "string" ? getChat(body.chatId) : null,
     getPlan(user.id),
   ]);
-  const source = chat?.messages.find(({ id }) => id === body.sourceId);
+  const source =
+    body.sourceId === null
+      ? chat?.messages.at(-1)
+      : chat?.messages.find(({ id }) => id === body.sourceId);
   const cannotFix = quickFix && source && !canFollow(quickFix, source);
   if (!chat || !source || quickFix === undefined || cannotFix) {
     return refuse(404, "failed", "This message could not be found. Reload the page.");
@@ -157,6 +167,7 @@ async function answerGuest(body: Record<string, unknown>) {
   const answerRequest = readGuestRequest(body);
   if (!answerRequest) return refuse(400, "failed", FAILED_MESSAGE);
 
+  void provider.connect?.();
   const guestId = await getGuestId();
   // "Explain my error" is counted like a quick fix.
   const isQuickFix =

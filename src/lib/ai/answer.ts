@@ -8,7 +8,7 @@ import type { Attachment } from "@/lib/uploads";
 import { gemini } from "./gemini";
 import { mistral } from "./mistral";
 import { BlockedError, ProviderError, type ChatMessage, type FilePart } from "./provider";
-import { firstToAnswer } from "./race";
+import { firstToAnswer, QUICK_BACKUP_MS } from "./race";
 import {
   BASE_PROMPT,
   BLOCKED_CATEGORIES,
@@ -133,8 +133,10 @@ export async function screen(texts: string[], files: FilePart[] = []): Promise<s
   const checks = [
     ...(texts.length > 0
       ? [
-          firstToAnswer(MODELS.moderation, (model, signal) =>
-            provider.moderate(model, texts, signal),
+          firstToAnswer(
+            MODELS.moderation,
+            (model, signal) => provider.moderate(model, texts, signal),
+            QUICK_BACKUP_MS,
           ),
         ]
       : []),
@@ -162,14 +164,19 @@ async function write(
   for (let attempt = 1; ; attempt += 1) {
     const reply = new Reply(on.text);
     try {
-      const { firstText, rest } = await firstToAnswer(models, async (model, signal) => {
-        cancel.throwIfAborted();
-        const stream = provider.streamChat(model, messages, AbortSignal.any([signal, cancel]));
-        const first = await stream.next();
-        cancel.throwIfAborted();
-        if (first.done) throw new ProviderError(`${model} returned an empty answer`);
-        return { firstText: first.value, rest: stream };
-      });
+      const { firstText, rest } = await firstToAnswer(
+        models,
+        async (model, signal) => {
+          cancel.throwIfAborted();
+          const stream = provider.streamChat(model, messages, AbortSignal.any([signal, cancel]));
+          const first = await stream.next();
+          cancel.throwIfAborted();
+          if (first.done) throw new ProviderError(`${model} returned an empty answer`);
+          return { firstText: first.value, rest: stream };
+        },
+        // Reading a photo or a PDF takes longer.
+        messages.some(({ files }) => files?.length) ? undefined : QUICK_BACKUP_MS,
+      );
       reply.add(firstText);
       for await (const text of rest) reply.add(text);
       return reply.finish(category, hint);

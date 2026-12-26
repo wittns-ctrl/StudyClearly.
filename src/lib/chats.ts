@@ -195,12 +195,12 @@ export async function saveFeedback(messageId: number, usable: boolean): Promise<
   return !error;
 }
 
-/** Creates a chat with its first question. Returns their ids, or null on failure. */
+/** Creates a chat with its first question. Returns its id, or null on failure. */
 export async function createChat(
   category: CategoryId,
   question: string,
   preferences: ChatPreferences,
-): Promise<{ chatId: string; messageId: number } | null> {
+): Promise<string | null> {
   const supabase = await createClient();
   const { data: chatId, error } = await supabase.rpc("start_chat", {
     p_category: category,
@@ -213,15 +213,21 @@ export async function createChat(
     console.error("Could not start chat:", error.message);
     return null;
   }
-  const { data: message, error: readError } = await supabase
+  return chatId;
+}
+
+/** The id of the first question in a chat, or null on failure. */
+export async function getFirstQuestionId(chatId: string): Promise<number | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
     .from("messages")
     .select("id")
     .eq("chat_id", chatId)
     .order("id")
     .limit(1)
     .single();
-  if (readError) console.error("Could not read the new question:", readError.message);
-  return message ? { chatId, messageId: message.id } : null;
+  if (error) console.error("Could not read the new question:", error.message);
+  return data?.id ?? null;
 }
 
 /** Adds a question to a chat. Returns its id, or null on failure. */

@@ -121,7 +121,7 @@ export function QuizDialog({
               </DialogTitle>
               <DialogDescription className={quiz ? "sr-only" : undefined}>
                 {QUIZ_LENGTH} quick questions
-                {"quizId" in source || "groupItemId" in source
+                {"quizId" in source || "groupItemId" in source || "classQuizId" in source
                   ? ""
                   : "file" in source
                     ? " about this file"
@@ -143,11 +143,13 @@ export function QuizDialog({
                         ? "You already have this quiz, so taking it is free."
                         : "groupItemId" in source
                           ? "This quiz is free. You get a copy, and only you see your score."
-                          : "file" in source
-                            ? "This uses one of today's questions. Sage deletes the file afterwards. The quiz stays in your progress."
-                            : "noteId" in source
-                              ? "A new quiz uses one of today's questions. Taking it again is free until you change the note."
-                              : "A new quiz uses one of today's questions. Taking it again is free."}
+                          : "classQuizId" in source
+                            ? "This quiz is free. Your teacher sees your answers and score the first time you finish it."
+                            : "file" in source
+                              ? "This uses one of today's questions. Sage deletes the file afterwards. The quiz stays in your progress."
+                              : "noteId" in source
+                                ? "A new quiz uses one of today's questions. Taking it again is free until you change the note."
+                                : "A new quiz uses one of today's questions. Taking it again is free."}
                   </p>
                 )}
                 {failure?.code !== "limit" && failure?.code !== "refused" && (
@@ -161,7 +163,7 @@ export function QuizDialog({
               <p role="status" className="animate-pulse py-6 text-center text-muted-foreground">
                 {phase === "sending"
                   ? "Sending your file…"
-                  : "groupItemId" in source
+                  : "groupItemId" in source || "classQuizId" in source
                     ? "Opening the quiz…"
                     : "Writing your quiz…"}
               </p>

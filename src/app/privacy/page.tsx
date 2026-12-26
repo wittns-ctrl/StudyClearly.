@@ -55,12 +55,24 @@ const SECTIONS: LegalSection[] = [
               label: "Study groups",
               text: "The groups you are in, the name you typed for each, copies of what you share there, and your cheers. Only the people in that group see them. They never see your email address, chats or scores. What you shared goes when you remove it, leave the group or delete your account. Copies that others saved for themselves stay. A group that nobody uses for 12 months is deleted.",
             },
-            {
-              label: "Reports and blocks",
-              text: "Who you blocked, which nobody else can see. If something is reported, our safety team gets a copy of it, the name used in the group, and what the reporter wrote. We delete a report 90 days after it is finished, also when the account is gone before that.",
-            },
           ]
         : []),
+      {
+        label: "Classes",
+        text: "If you join a teacher's class: the name you typed for it. Your teacher sees this name and, for each quiz they give, if you finished it, and your answers and score the first time. They never see your email address, chats or other results. When you leave, they do not see your results any more. A class that nobody uses for 12 months is deleted.",
+      },
+      {
+        label: "If you teach",
+        text: "Your name and school, which learners see, your classes, and the quizzes you give. Our safety team also sees your email address, to check who you are.",
+      },
+      {
+        label: "Family",
+        text: "If you give a parent a code and say yes: that you are connected, if they are your mother, father or someone else, and what they call you. They see the days you studied in the last four weeks, the names and levels of your topics, and your badges. They never see your questions, answers, scores, notes, essays or email address. You both can end it at any time, and it goes when one of you deletes the account.",
+      },
+      {
+        label: "Reports",
+        text: `If you report something, our safety team gets a copy of it, the name of the person who shared it, and what you wrote. We delete a report 90 days after it is finished, also when the account is gone before that.${GROUPS_OPEN ? " We also store who you blocked, which nobody else can see." : ""}`,
+      },
       {
         label: "Files you attach",
         text: "Files you attach to a question, or make a quiz or flashcards from (photos, PDFs and Word files). Each file is kept only until its answer, quiz or cards are written, then deleted. If you chose Hints first, it is kept until you see the answer. Files that are never used, or whose answer you never ask for, are deleted after about an hour. The chat keeps only the file's name. Photos are made smaller in your browser before they are sent, which also removes details such as where they were taken. Files you download from Sage are made when you ask for them, and we do not keep a copy.",
@@ -109,7 +121,7 @@ const SECTIONS: LegalSection[] = [
     points: [
       {
         label: `${AI_COMPANY}, for answers`,
-        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach. If you make a picture, we send the answer it is for and what you want it to show. If you make a quiz or flashcards from a note, we send that note. If you ask the essay coach for help, we send the task, your ideas or your draft.${GROUPS_OPEN ? " If you use a study group, we send the names you type and what you share, to check that they are safe." : ""} If you ask by voice, we send your recording. We do not send your email address. Do not put private details in your questions or files.`,
+        text: `${AI_COMPANY} writes the answers and checks questions for safety. We send it your question, the recent messages in that chat, and your level and learning styles, and any file you attach. If you make a picture, we send the answer it is for and what you want it to show. If you make a quiz or flashcards from a note, we send that note. If you ask the essay coach for help, we send the task, your ideas or your draft. If you use a class or a study group, we send the names you type and what you share there, to check that they are safe. If you ask by voice, we send your recording. We do not send your email address. Do not put private details in your questions or files.`,
       },
       ...(GEMINI
         ? [

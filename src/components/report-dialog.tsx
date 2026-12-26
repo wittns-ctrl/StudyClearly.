@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { FormError } from "@/components/form-message";
+import { useChange } from "@/components/use-change";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,18 +15,20 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_REPORT_DETAILS, REPORT_REASONS, type ReportReason } from "@/lib/group";
-import { reportAction, type ReportTarget } from "../actions";
-import { useChange } from "./use-change";
 
 export function ReportDialog({
-  target,
+  onSend,
+  hidesItem,
   name,
   helpline,
   onClose,
 }: {
-  target: ReportTarget;
+  onSend: (reason: ReportReason, details: string) => Promise<{ error?: string }>;
+  /** The learner does not see the item any more. */
+  hidesItem: boolean;
   /** The person, or the title of the item. */
   name: string;
+  /** Empty until the team has checked a number. */
   helpline: string;
   onClose: (isSent: boolean) => void;
 }) {
@@ -36,8 +39,13 @@ export function ReportDialog({
   const { error, isBusy, run } = useChange();
   const help = (
     <p className="rounded-2xl bg-brand-soft p-4 text-sm">
-      Are you afraid or in danger? Talk to an adult you trust now, or call{" "}
-      <span className="font-medium">{helpline}</span>.
+      Are you afraid or in danger? Talk to an adult you trust now
+      {helpline && (
+        <>
+          , or call <span className="font-medium">{helpline}</span>
+        </>
+      )}
+      .
     </p>
   );
   return (
@@ -48,9 +56,9 @@ export function ReportDialog({
             <DialogHeader>
               <DialogTitle>Thank you for telling us</DialogTitle>
               <DialogDescription role="status">
-                A person from the Sage team will look at it. We do not tell anyone in the group who
-                reported it.
-                {"itemId" in target && " You do not see it any more."}
+                A person from the Sage team will look at it. We do not tell anyone else who reported
+                it.
+                {hidesItem && " You do not see it any more."}
               </DialogDescription>
             </DialogHeader>
             {help}
@@ -63,7 +71,7 @@ export function ReportDialog({
               event.preventDefault();
               if (reason)
                 run(
-                  () => reportAction(target, reason, details),
+                  () => onSend(reason, details),
                   () => setIsSent(true),
                 );
             }}
@@ -71,7 +79,7 @@ export function ReportDialog({
             <DialogHeader>
               <DialogTitle className="wrap-anywhere">Report: {name}</DialogTitle>
               <DialogDescription>
-                A person from the Sage team reads it. The others do not learn who sent it.
+                A person from the Sage team reads it. Nobody else learns who sent it.
               </DialogDescription>
             </DialogHeader>
             <fieldset className="flex flex-col gap-2">
