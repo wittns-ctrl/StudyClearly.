@@ -10,6 +10,7 @@ import { DialogClose } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useChange } from "@/components/use-change";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import { findRelation, namePeople, RELATIONS } from "@/lib/family";
 import { showCode } from "@/lib/group";
 import { MAX_NAME_LENGTH } from "@/lib/shared-text";
@@ -133,11 +134,12 @@ export function EnterCodeForm() {
   const [name, setName] = useState("");
   const [relation, setRelation] = useState<string>("");
 
-  // Submitted by hand because <form action> clears the fields after each try.
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     startTransition(() => submit(formData));
+    clearAfterSubmit(event);
+    setRelation("");
   }
 
   return (

@@ -97,7 +97,7 @@ export function GuestChat({
           ]);
         } else if (outcome.code === "limit") {
           setLimitTitle(outcome.message);
-          resolve({ keep: true });
+          resolve({});
         } else if (accepted || quickFix) {
           setFailure({
             message: outcome.message,

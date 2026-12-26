@@ -5,19 +5,21 @@ import { FormError } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import { ESSAY_KINDS, MAX_TASK_LENGTH, type EssayText } from "@/lib/essay";
 
 export type Task = Pick<EssayText, "kind" | "question">;
 
 /** What the learner has to write. */
 export function TaskForm({
-  start = { kind: "essay", question: "" },
+  start,
   label,
   busyLabel = label,
   isBusy = false,
   error,
   onSubmit,
 }: {
+  /** The saved task, to change it. */
   start?: Task;
   label: string;
   busyLabel?: string;
@@ -26,8 +28,8 @@ export function TaskForm({
   onSubmit: (task: Task) => void;
 }) {
   const id = useId();
-  const [kind, setKind] = useState(start.kind);
-  const [question, setQuestion] = useState(start.question);
+  const [kind, setKind] = useState(start?.kind ?? "essay");
+  const [question, setQuestion] = useState(start?.question ?? "");
   const [isMissing, setIsMissing] = useState(false);
 
   return (
@@ -39,6 +41,7 @@ export function TaskForm({
         if (isBusy) return;
         setIsMissing(!question.trim());
         if (question.trim()) onSubmit({ kind, question: question.trim() });
+        if (!start) clearAfterSubmit(event);
       }}
     >
       <fieldset>

@@ -62,6 +62,7 @@ The product is **Sage** (the repo and package are named `studyclearly`): a study
 - Schema changes go in new files in `supabase/migrations`, with RLS on every table. Supabase grants new tables and functions to `anon` and `authenticated` by default, so revoke first and grant only what is needed. User data should reference `auth.users` with `on delete cascade`, which is how `delete_account()` removes it.
 - Anything that loses work, ends the session or changes what a card is charged asks first, with `ConfirmDialog` (`src/components/confirm-dialog.tsx`). Say what is lost and what is kept.
 - Every button must show a response at once: the database is in eu-west-1, often 0.5 to 1 s away from learners. State set inside a `<form action>` stays hidden until the server replies, so use `useOptimistic` there, or `onSubmit` (see `src/app/chats/chat-actions.tsx`).
+- Every form empties its fields after each try, also a failed one (the team's choice): give it `onSubmit={clearAfterSubmit}` (`src/lib/clear-form.ts`). Not search forms, or forms that change something saved.
 - Pages stay mounted when hidden, so use `useId` for form field ids. `<form action>` resets radio buttons and checkboxes; see `src/app/settings/preferences-form.tsx`.
 
 **Hosting:** Vercel, from the `main` branch: a push to `main` goes live. `vercel.json` puts the server in Dublin (`dub1`), beside the database. Settings are in Vercel's environment variables; the `NEXT_PUBLIC_` ones are read while building, so deploy again after changing one.

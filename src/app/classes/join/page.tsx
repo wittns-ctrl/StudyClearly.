@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireUser } from "@/lib/account";
 import { findClass } from "@/lib/classes";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import { readCode } from "@/lib/group";
 import { JoinClassForm } from "../class-forms";
 
@@ -33,14 +34,12 @@ async function Join({ searchParams }: Pick<PageProps<"/classes/join">, "searchPa
   if (!code || !found) {
     return (
       <section className="rounded-3xl bg-card p-5 shadow-soft">
-        <Form action="/classes/join" className="flex flex-col gap-5">
+        <Form action="/classes/join" onSubmit={clearAfterSubmit} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <Label htmlFor="class-code">Code from your teacher</Label>
             <Input
-              key={typed}
               id="class-code"
               name="code"
-              defaultValue={typed}
               maxLength={20}
               placeholder="ABCD-2345"
               autoComplete="off"

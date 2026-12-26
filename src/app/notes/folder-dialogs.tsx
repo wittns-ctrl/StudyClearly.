@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { CategoryId } from "@/lib/categories";
+import { clearAfterSubmit } from "@/lib/clear-form";
 import { checkFolderName, MAX_FOLDER_NAME } from "@/lib/note";
 import type { NoteFolder } from "@/lib/notes";
 import { addFolderAction, deleteFolderAction, renameFolderAction } from "./actions";
@@ -171,6 +172,8 @@ function NameForm({
     event.stopPropagation();
     if (isSaving) return;
     const checked = checkFolderName(new FormData(event.currentTarget).get("name"));
+    // With a name, it renames a folder.
+    if (!name) clearAfterSubmit(event);
     if ("error" in checked) return setError(checked.error);
     setError(undefined);
     setIsSaving(true);
