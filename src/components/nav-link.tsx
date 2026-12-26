@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isAuthPage } from "@/lib/auth-pages";
 
 /** A row in the sidebar: a page or a button. */
 export const SIDEBAR_ITEM =
@@ -24,6 +25,17 @@ export function NavLink({ href, children }: { href: string; children: React.Reac
       {children}
     </Link>
   );
+}
+
+/** Shows its children on every page but the log-in and password pages, which get `instead`. */
+export function ExceptAuthPages({
+  instead,
+  children,
+}: {
+  instead: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return isAuthPage(usePathname()) ? instead : children;
 }
 
 /** Shows its children on every page but the home page. */

@@ -1,8 +1,10 @@
 "use client";
 
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { isAuthPage } from "@/lib/auth-pages";
 import { SIDEBAR_COOKIE, SIDEBAR_SHRUNK } from "@/lib/sidebar-cookie";
 
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
@@ -25,6 +27,8 @@ export function SidebarFrame({
   const [shrunk, setShrunk] = useState(startsShrunk);
   const Icon = shrunk ? PanelLeftOpenIcon : PanelLeftCloseIcon;
   const label = shrunk ? "Expand sidebar" : "Shrink sidebar";
+  // Hidden here, not in the layout, so that it keeps its width when the learner comes back.
+  const isHidden = isAuthPage(usePathname());
 
   function toggle() {
     const next = !shrunk;
@@ -32,6 +36,7 @@ export function SidebarFrame({
     document.cookie = `${SIDEBAR_COOKIE}=${next ? SIDEBAR_SHRUNK : ""}; path=/; max-age=${next ? ONE_YEAR_SECONDS : 0}; samesite=lax`;
   }
 
+  if (isHidden) return null;
   return (
     <aside
       id={id}
