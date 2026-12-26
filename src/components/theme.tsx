@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckIcon } from "lucide-react";
 import { useServerInsertedHTML } from "next/navigation";
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import {
@@ -84,15 +85,12 @@ export function ThemePicker() {
   const current = useTheme();
   return (
     <fieldset>
-      <legend className="font-medium">Colour theme</legend>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Changes at once, and is remembered in this browser.
-      </p>
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <legend className="sr-only">Colour theme</legend>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {THEMES.map(({ id: theme, label }) => (
           <label
             key={theme}
-            className="flex cursor-pointer flex-col gap-2 rounded-2xl border bg-card p-2 text-sm font-medium has-checked:border-brand has-checked:bg-brand-soft has-checked:text-brand-text has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="group flex cursor-pointer flex-col gap-2 rounded-2xl border bg-card p-2 text-sm font-medium has-checked:border-brand has-checked:bg-brand-soft has-checked:text-brand-text has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
           >
             <input
               type="radio"
@@ -112,7 +110,10 @@ export function ThemePicker() {
               <span className="size-5 rounded-full bg-brand-soft" />
               <span className="size-5 rounded-full bg-primary" />
             </span>
-            <span className="px-1 pb-0.5">{label}</span>
+            <span className="flex items-center justify-between px-1 pb-0.5">
+              {label}
+              <CheckIcon aria-hidden className="hidden size-4 group-has-checked:block" />
+            </span>
           </label>
         ))}
       </div>
