@@ -25,8 +25,19 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: D:/sage/desktop
     steps:
-      - uses: actions/checkout@v7
+      # Not actions/checkout: it uses a folder with the repository's name, and that ends with a dot,
+      # which Windows does not allow.
+      - name: Get the code
+        shell: pwsh
+        working-directory: D:/
+        run: |
+          git init -q sage
+          git -C sage fetch -q --depth 1 "https://github.com/$env:GITHUB_REPOSITORY" $env:GITHUB_SHA
+          git -C sage checkout -q FETCH_HEAD
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -46,7 +57,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: Sage for Windows
-          path: desktop/release/Sage-Setup-*.exe
+          path: D:/sage/desktop/release/Sage-Setup-*.exe
           if-no-files-found: error
 
   linux:
