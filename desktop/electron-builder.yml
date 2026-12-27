@@ -1,0 +1,37 @@
+appId: app.studyclearly.sage
+productName: Sage
+copyright: Copyright © 2026 Sage
+directories:
+  output: release
+  buildResources: assets
+files:
+  - dist/main.cjs
+  - assets/icon.png
+  - assets/offline.html
+  - package.json
+# Only what Sage needs, so the app stays smaller.
+electronLanguages: [en-US, fr]
+# "Continue with Google" comes back to the app with a sage:// address.
+protocols:
+  - name: Sage
+    schemes: [sage]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableCookieEncryption: true
+  onlyLoadAppFromAsar: true
+linux:
+  icon: icon.png
+  category: Education
+  executableName: sage-study
+  syncDesktopName: true
+  maintainer: Sage
+  synopsis: Clear study answers
+  artifactName: Sage-${version}-${arch}.${ext}
+win:
+  icon: icon.png
+  artifactName: Sage-Setup-${version}.${ext}
+nsis:
+  oneClick: true
+  perMachine: false

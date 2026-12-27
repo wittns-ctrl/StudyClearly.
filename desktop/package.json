@@ -1,0 +1,25 @@
+{
+  "name": "sage-desktop",
+  "productName": "Sage",
+  "desktopName": "sage-study.desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clear study answers that fit your level and learning style.",
+  "homepage": "https://sage-seven-theta.vercel.app",
+  "author": "Sage",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "bundle": "esbuild src/main.ts --bundle --platform=node --format=cjs --external:electron --define:process.env.EXPO_PUBLIC_SITE_URL=undefined --outfile=dist/main.cjs",
+    "start": "npm run bundle && electron .",
+    "typecheck": "tsc --noEmit",
+    "linux": "npm run bundle && electron-builder --linux deb rpm --x64",
+    "windows": "npm run bundle && electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "typescript": "~5.9.3"
+  }
+}

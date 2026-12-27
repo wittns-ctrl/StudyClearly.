@@ -1,0 +1,87 @@
+# Makes the desktop app's installers, each on its own system, and checks that they install and start.
+# They are under Actions → the newest run → Artifacts.
+name: Desktop app
+
+on:
+  push:
+    paths:
+      - "desktop/**"
+      - "mobile/src/links.ts"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: desktop
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: D:/sage/desktop
+    steps:
+      # Not actions/checkout: it uses a folder with the repository's name, and that ends with a dot,
+      # which Windows does not allow.
+      - name: Get the code
+        shell: pwsh
+        working-directory: D:/
+        run: |
+          git init -q sage
+          git -C sage fetch -q --depth 1 "https://github.com/$env:GITHUB_REPOSITORY" $env:GITHUB_SHA
+          git -C sage checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run windows
+      - name: Install it and start it
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item release/Sage-Setup-*.exe) -ArgumentList "/S" -Wait
+          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter Sage.exe | Select-Object -First 1
+          if (-not $app) { throw "Sage was not installed" }
+          Start-Process $app.FullName
+          Start-Sleep 15
+          Get-Process Sage | Where-Object MainWindowTitle | Format-Table Id, MainWindowTitle
+          if (-not (Get-Process Sage | Where-Object MainWindowTitle)) { throw "Sage has no window" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Sage for Windows
+          path: D:/sage/desktop/release/Sage-Setup-*.exe
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: sudo apt-get update && sudo apt-get install -y rpm xvfb
+      - run: npm run linux
+      - name: Install it and start it
+        run: |
+          sudo apt-get install -y ./release/Sage-*.deb
+          xvfb-run -a timeout 20 sage-study --remote-debugging-port=9333 &
+          sleep 12
+          curl -s http://127.0.0.1:9333/json | tee /dev/stderr | grep -q '"title": "[^"]*Sage'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Sage for Fedora and Ubuntu
+          path: |
+            desktop/release/*.deb
+            desktop/release/*.rpm
+          if-no-files-found: error
