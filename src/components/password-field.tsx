@@ -1,18 +1,33 @@
 "use client";
 
 import { CircleCheckIcon, CircleIcon, EyeIcon, EyeOffIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PASSWORD_RULES, passwordProblem } from "@/lib/password";
 import { cn } from "@/lib/utils";
 
-/** A password box with a button to show what was typed and, for a new password, its rules. */
+const never = () => () => {};
+
+/**
+ * Touch screens get a real password box, because a phone's keyboard could learn the words typed in
+ * another box. So do old browsers that cannot hide the letters of another box.
+ */
+const needsPasswordBox = () =>
+  matchMedia("(pointer: coarse)").matches || !CSS.supports("-webkit-text-security", "disc");
+
+/**
+ * A password box with a button to show what was typed and, for a new password, its rules.
+ *
+ * Learners share computers, for example at school. Browsers save and fill in every password box,
+ * whatever the page asks, so on computers this is a text box with hidden letters instead.
+ */
 export function PasswordField({ label, isNew }: { label: string; isNew: boolean }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [shown, setShown] = useState(false);
   const [password, setPassword] = useState("");
+  const isPasswordBox = useSyncExternalStore(never, needsPasswordBox, () => false);
 
   // The form empties itself after each try. Hide the password again then, and on leaving the page.
   useEffect(() => {
@@ -47,8 +62,9 @@ export function PasswordField({ label, isNew }: { label: string; isNew: boolean 
           ref={input}
           id={`${id}-password`}
           name="password"
-          type={shown ? "text" : "password"}
-          autoComplete={isNew ? "new-password" : "current-password"}
+          type={isPasswordBox && !shown ? "password" : "text"}
+          // Browsers ignore "off" for a password box, but do not fill in a "new" password.
+          autoComplete={isPasswordBox ? "new-password" : "off"}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -57,7 +73,7 @@ export function PasswordField({ label, isNew }: { label: string; isNew: boolean 
           // Catches a password typed before the page finished loading.
           onBlur={check}
           required
-          className="h-12 pr-13"
+          className={cn("h-12 pr-13", !shown && "[-webkit-text-security:disc]")}
         />
         <button
           type="button"

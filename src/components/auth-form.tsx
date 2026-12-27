@@ -54,7 +54,8 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
             id={`${id}-email`}
             name="email"
             type="email"
-            autoComplete="email"
+            // Learners share computers, so the browser must not show who used Sage before.
+            autoComplete="off"
             required
             className="h-12"
           />
