@@ -18,9 +18,18 @@ type Props = {
   password?: { label: string; isNew: boolean };
   /** Shown after the address once an email has been sent. */
   sentMessage?: string;
+  /** Goes above the button. */
+  children?: React.ReactNode;
 };
 
-export function AuthForm({ action, submitLabel, showEmail = true, password, sentMessage }: Props) {
+export function AuthForm({
+  action,
+  submitLabel,
+  showEmail = true,
+  password,
+  sentMessage,
+  children,
+}: Props) {
   const [state, formAction] = useActionState(action, {});
   // Next keeps visited pages mounted but hidden, so fixed ids would clash between forms.
   const id = useId();
@@ -54,13 +63,15 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
             id={`${id}-email`}
             name="email"
             type="email"
-            autoComplete="email"
+            // Learners share computers, so the browser must not show who used Sage before.
+            autoComplete="off"
             required
             className="h-12"
           />
         </div>
       )}
       {password && <PasswordField {...password} />}
+      {children}
       <FormError>{state.error}</FormError>
       <SubmitButton className="h-12">{submitLabel}</SubmitButton>
     </form>

@@ -11,7 +11,8 @@ export async function GET(request: NextRequest) {
   const tokenHash = params.get("token_hash");
   const code = params.get("code");
 
-  const supabase = await createClient();
+  // Nobody was asked on this browser, and it may be shared.
+  const supabase = await createClient({ keep: false });
   let confirmed = false;
   if (tokenHash) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });

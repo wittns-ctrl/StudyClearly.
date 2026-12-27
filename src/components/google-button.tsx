@@ -5,12 +5,13 @@ import { continueWithGoogle } from "@/app/auth/actions";
 import { FormError } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
 
-/** Logs in with Google, or creates an account the first time. Sits above the email form. */
-export function GoogleButton() {
+/** Logs in with Google, or creates an account the first time. Sits above the email form. Children go in its form. */
+export function GoogleButton({ children }: { children?: React.ReactNode }) {
   const [state, formAction] = useActionState(continueWithGoogle, {});
   return (
     <>
       <form action={formAction} className="flex flex-col gap-2">
+        {children}
         <SubmitButton variant="outline" className="h-12 rounded-lg">
           <GoogleLogo />
           Continue with Google

@@ -90,6 +90,10 @@ const SECTIONS: LegalSection[] = [
         text: "Whether you marked an answer as usable. The team sees only totals, never your chats.",
       },
       {
+        label: "Your log-in",
+        text: "Cookies in your browser keep you logged in, and note when you were last active. They end when you close the browser, or after about half an hour without activity. If you tick Keep me logged in, they stay until you log out.",
+      },
+      {
         label: "Sidebar and colours",
         text: "If you shrink the sidebar, a cookie in your browser remembers it. If you choose a colour theme, it is kept in your browser too, and not sent to us.",
       },
