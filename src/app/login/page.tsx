@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { logIn } from "@/app/auth/actions";
 import { AuthCard } from "@/components/auth-card";
-import { AuthForm } from "@/components/auth-form";
 import { Notice } from "@/components/form-message";
-import { GoogleButton } from "@/components/google-button";
+import { LogInForms } from "./log-in-forms";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -15,12 +13,7 @@ export default function LogInPage({ searchParams }: PageProps<"/login">) {
       <Suspense fallback={null}>
         <LinkNotice searchParams={searchParams} />
       </Suspense>
-      <GoogleButton />
-      <AuthForm
-        action={logIn}
-        submitLabel="Log in"
-        password={{ label: "Password", isNew: false }}
-      />
+      <LogInForms />
       <div className="flex flex-col text-sm">
         <Link href="/forgot-password" className="py-2 underline underline-offset-4">
           Forgot your password?
@@ -37,6 +30,9 @@ async function LinkNotice({ searchParams }: Pick<PageProps<"/login">, "searchPar
   const { notice } = await searchParams;
   if (notice === "confirmed") {
     return <Notice>Thanks for opening the link. Log in to continue.</Notice>;
+  }
+  if (notice === "idle") {
+    return <Notice>We logged you out to keep your account safe. Log in to continue.</Notice>;
   }
   if (notice === "google-cancelled") {
     return <Notice>Google sign-in was cancelled. Try again, or use your email.</Notice>;

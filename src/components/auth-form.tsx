@@ -18,9 +18,18 @@ type Props = {
   password?: { label: string; isNew: boolean };
   /** Shown after the address once an email has been sent. */
   sentMessage?: string;
+  /** Goes above the button. */
+  children?: React.ReactNode;
 };
 
-export function AuthForm({ action, submitLabel, showEmail = true, password, sentMessage }: Props) {
+export function AuthForm({
+  action,
+  submitLabel,
+  showEmail = true,
+  password,
+  sentMessage,
+  children,
+}: Props) {
   const [state, formAction] = useActionState(action, {});
   // Next keeps visited pages mounted but hidden, so fixed ids would clash between forms.
   const id = useId();
@@ -62,6 +71,7 @@ export function AuthForm({ action, submitLabel, showEmail = true, password, sent
         </div>
       )}
       {password && <PasswordField {...password} />}
+      {children}
       <FormError>{state.error}</FormError>
       <SubmitButton className="h-12">{submitLabel}</SubmitButton>
     </form>

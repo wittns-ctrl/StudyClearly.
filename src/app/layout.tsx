@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
+import { IdleLogOut } from "@/components/idle-log-out";
 import { Sidebar } from "@/components/sidebar";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeScript, ThemeSync } from "@/components/theme";
@@ -44,6 +45,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
           {children}
         </div>
+        <Suspense fallback={null}>
+          <IdleLogOut />
+        </Suspense>
         <ThemeScript />
         <ThemeSync />
       </body>

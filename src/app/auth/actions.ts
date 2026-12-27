@@ -1,12 +1,14 @@
 "use server";
 
 import type { AuthError } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/account";
 import { passwordProblem } from "@/lib/password";
+import { keepCookie } from "@/lib/session";
 import { SITE_URL } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, logOutHere } from "@/lib/supabase/server";
 
 export type AuthState = {
   error?: string;
@@ -46,6 +48,9 @@ function readPassword(formData: FormData) {
   return String(formData.get("password") ?? "");
 }
 
+/** The box "Keep me logged in". */
+const wantsToStay = (formData: FormData) => formData.get("keep") === "1";
+
 export async function signUp(_state: AuthState, formData: FormData): Promise<AuthState> {
   const email = readEmail(formData);
   const password = readPassword(formData);
@@ -81,7 +86,7 @@ export async function logIn(_state: AuthState, formData: FormData): Promise<Auth
   const password = readPassword(formData);
   if (!email || !password) return { email, error: "Enter your email and password." };
 
-  const supabase = await createClient();
+  const supabase = await createClient({ keep: wantsToStay(formData) });
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { email, error: errorMessage(error) };
   // The home page sends accounts that have not finished onboarding there.
@@ -89,7 +94,10 @@ export async function logIn(_state: AuthState, formData: FormData): Promise<Auth
 }
 
 /** Sends the browser to Google. It comes back to /auth/callback. */
-export async function continueWithGoogle(): Promise<AuthState> {
+export async function continueWithGoogle(
+  _state: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
   if (!(await isGoogleReady())) {
     return { error: "Google sign-in is not available right now. Please use your email." };
   }
@@ -103,6 +111,9 @@ export async function continueWithGoogle(): Promise<AuthState> {
     },
   });
   if (error) return { error: errorMessage(error) };
+  // Read again when Google sends the learner back.
+  const { name, value, options } = keepCookie(wantsToStay(formData));
+  (await cookies()).set(name, value, options);
   redirect(data.url);
 }
 
@@ -123,8 +134,7 @@ async function isGoogleReady() {
 }
 
 export async function logOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: "local" });
+  await logOutHere();
   redirect("/");
 }
 
