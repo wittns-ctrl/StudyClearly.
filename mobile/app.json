@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Sage",
+    "slug": "sage",
+    "version": "1.0.0",
+    "scheme": "sage",
+    "platforms": ["android", "ios"],
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#e9f0da",
+    "android": {
+      "package": "app.studyclearly.sage",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-front.png",
+        "monochromeImage": "./assets/icon-one-colour.png",
+        "backgroundColor": "#e9f0da"
+      },
+      "permissions": ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ],
+      "allowBackup": false
+    },
+    "ios": {
+      "bundleIdentifier": "app.studyclearly.sage",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Sage records your voice only while you speak a question, and turns it into text.",
+        "NSCameraUsageDescription": "Take a photo of a page or an exercise to ask about it.",
+        "NSPhotoLibraryUsageDescription": "Choose a photo of a page or an exercise to ask about it.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 120,
+          "backgroundColor": "#e9f0da"
+        }
+      ]
+    ]
+  }
+}

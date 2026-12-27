@@ -14,6 +14,13 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The Python runtime, copied from node_modules by scripts/copy-pyodide.mjs.
     "public/pyodide/**",
+    // The phone app's native projects, made by Expo.
+    "mobile/android/**",
+    "mobile/ios/**",
+    "mobile/.expo/**",
+    // The finished desktop app.
+    "desktop/dist/**",
+    "desktop/release/**",
   ]),
 ]);
 

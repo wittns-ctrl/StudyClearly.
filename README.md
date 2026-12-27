@@ -112,6 +112,39 @@ Supabase's built-in email is only for testing: it has a very low sending limit. 
 
 Keep secrets in `.env.local`, and never commit `.env` files.
 
+## Phone app
+
+`mobile/` is the Android and iPhone app, made with React Native (Expo). It shows the live website, so it always looks and works the same.
+
+1. Install its packages: `cd mobile && npx npm@11 install`.
+2. In Supabase, add `sage://auth/callback` under Authentication → URL Configuration → Redirect URLs, for "Continue with Google".
+3. Make the Android app. This needs Java and the Android SDK, with `ANDROID_HOME` set:
+
+   ```bash
+   npx expo prebuild --platform android
+   cd android && ./gradlew :app:assembleRelease
+   ```
+
+   The file is `android/app/build/outputs/apk/release/app-release.apk`. It is signed with a test key, which is enough to try it on a phone but not for Google Play.
+
+4. An iPhone app can be made only on a Mac, or with Expo's online build service, and needs an Apple Developer account.
+
+The address of the website is `SITE_URL` in `mobile/src/links.ts`. To try the app with a copy on your computer, set `EXPO_PUBLIC_SITE_URL` while building.
+
+## Desktop app
+
+`desktop/` is the app for Fedora, Ubuntu and Windows, made with Electron. It shows the live website in a window of its own.
+
+GitHub makes the installers each time `desktop/` changes: open Actions → Desktop app → the newest run → Artifacts.
+
+| System  | File                        | How to install                                    |
+| ------- | --------------------------- | ------------------------------------------------- |
+| Fedora  | `Sage-<version>-x86_64.rpm` | `sudo dnf install ./Sage-<version>-x86_64.rpm`    |
+| Ubuntu  | `Sage-<version>-amd64.deb`  | `sudo apt install ./Sage-<version>-amd64.deb`     |
+| Windows | `Sage-Setup-<version>.exe`  | Open it. Windows warns, because it is not signed. |
+
+To make them yourself: `cd desktop && npx npm@11 install`, then `npm run linux` (needs `rpm-build`) or, on Windows, `npm run windows`. `npm start` opens the app without installing it.
+
 ## Documentation
 
 - [`docs/project.md`](docs/project.md): the full project document. Part 5 is the final scope for version 1 and overrides Parts 2 to 4.

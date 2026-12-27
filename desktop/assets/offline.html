@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>Sage could not open</title>
+    <style>
+      body {
+        display: grid;
+        min-height: 100vh;
+        margin: 0;
+        place-items: center;
+        background: #e9f0da;
+        color: #14251c;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        box-sizing: border-box;
+        width: calc(100% - 32px);
+        max-width: 420px;
+        padding: 32px;
+        border-radius: 24px;
+        background: #fff;
+        box-shadow: 0 8px 30px rgb(36 56 47 / 10%);
+      }
+      h1 {
+        margin: 16px 0 8px;
+        font-size: 24px;
+        font-weight: 600;
+      }
+      p {
+        margin: 0 0 24px;
+        color: #44544a;
+      }
+      a {
+        display: block;
+        padding: 12px 20px;
+        border-radius: 999px;
+        background: #183d2b;
+        color: #fff;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid #2f7d5c;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="icon.png" alt="" width="56" height="56" />
+      <h1>Sage could not open</h1>
+      <p>Check your internet connection, then try again. Everything you saved is safe.</p>
+      <a id="again" href="#">Try again</a>
+    </main>
+    <script>
+      const link = document.getElementById("again");
+      link.href = new URLSearchParams(location.search).get("site");
+      link.focus();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+/node_modules
+/.expo
+/dist
+# Made by `npx expo prebuild`, from app.json.
+/android
+/ios
+*.apk
+*.aab
+*.keystore
+*.jks
