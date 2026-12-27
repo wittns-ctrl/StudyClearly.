@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { DARK_PILL, PILL } from "@/components/accents";
+import { PILL } from "@/components/accents";
 import { appFor, type AppId, inApp, inOrder } from "@/lib/apps";
 import { cn } from "@/lib/utils";
 
@@ -61,8 +61,9 @@ export function AppDownloads() {
                 href={href}
                 aria-label={`Download Sage for ${label}, ${size}`}
                 className={cn(
-                  isOwn ? DARK_PILL : cn(PILL, "bg-muted hover:bg-border"),
-                  "mt-auto justify-between pr-4",
+                  PILL,
+                  // The team's choice. The visitor home page is always Forest, so it can be fixed.
+                  "mt-auto justify-between bg-[#28684c] pr-4 text-white hover:bg-[#1f553d]",
                 )}
               >
                 Download
