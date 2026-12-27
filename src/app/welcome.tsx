@@ -23,6 +23,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { paymentsReady } from "@/lib/dodo";
 import { PAID_PLANS, PLANS, type PlanId } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+import { AppDownloads } from "./app-downloads";
 
 const PAGE = "mx-auto w-[calc(100%-2rem)] max-w-5xl";
 const HEADING = "text-3xl leading-[1.15] font-medium tracking-tight text-balance sm:text-4xl";
@@ -193,6 +194,19 @@ export function WelcomeSections() {
         </div>
       </section>
 
+      <section id="apps" className={cn(PAGE, "flex scroll-mt-28 flex-col gap-8 pb-20")}>
+        <div className="flex flex-col items-center gap-3 text-center">
+          <h2 className={HEADING}>
+            Get the <Em>Sage app</Em>
+          </h2>
+          <p className={cn(TEXT, "max-w-md")}>
+            The same Sage, free, in a window of its own. The apps need internet, like the website.
+            On an iPhone, iPad or Mac, use Sage in your browser.
+          </p>
+        </div>
+        <AppDownloads />
+      </section>
+
       <Pricing />
 
       <section className={PAGE}>
@@ -274,6 +288,9 @@ function TopBar() {
           </a>
           <a href="#features" className="py-3 hover:underline">
             Features
+          </a>
+          <a href="#apps" className="py-3 hover:underline">
+            Apps
           </a>
           <a href="#pricing" className="py-3 hover:underline">
             Pricing
@@ -398,6 +415,7 @@ function Footer() {
             <FooterLinks title="Explore">
               <a href="#features">Features</a>
               <a href="#subjects">Subjects</a>
+              <a href="#apps">Apps</a>
               <a href="#pricing">Pricing</a>
             </FooterLinks>
             <FooterLinks title="Account">

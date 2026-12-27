@@ -145,6 +145,15 @@ GitHub makes the installers each time `desktop/` changes: open Actions → Deskt
 
 To make them yourself: `cd desktop && npx npm@11 install`, then `npm run linux` (needs `rpm-build`) or, on Windows, `npm run windows`. `npm start` opens the app without installing it.
 
+## Publish the apps
+
+The landing page links to the newest release on GitHub, so the files there need exactly these names (`src/lib/apps.ts`): `Sage-Android.apk`, `Sage-Windows.exe`, `Sage-Ubuntu.deb` and `Sage-Fedora.rpm`.
+
+1. Make all four files, as described above. Every release needs all of them, because the page always uses the newest one.
+2. Sign the Android file with the team's own key, never the test key, which anyone can get: `apksigner sign --ks <key file> --out Sage-Android.apk app-release.apk`. Keep the key and its password outside this project, with a copy somewhere safe. Without that key, nobody can update an installed app. Check first that the files hold no private details: `grep -rlaF "$HOME"` in the unpacked app finds folder names from your computer.
+3. Make the release: `gh release create v<version> Sage-Android.apk Sage-Windows.exe Sage-Ubuntu.deb Sage-Fedora.rpm`.
+4. If the sizes changed, correct them in `src/lib/apps.ts`.
+
 ## Documentation
 
 - [`docs/project.md`](docs/project.md): the full project document. Part 5 is the final scope for version 1 and overrides Parts 2 to 4.
