@@ -8,3 +8,4 @@
 *.aab
 *.keystore
 *.jks
+/release

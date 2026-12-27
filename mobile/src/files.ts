@@ -2,6 +2,9 @@ import { Directory, File, Paths } from "expo-file-system";
 import { isAvailableAsync, shareAsync } from "expo-sharing";
 import { Alert, Platform } from "react-native";
 
+/** Where the phone's folders open. Android allows no app to use the main folder or Download. */
+const DOCUMENTS = "content://com.android.externalstorage.documents/document/primary%3ADocuments";
+
 type PageFile = { name: string; mime: string; base64: string };
 
 /** Offers a file that a page made. iPhones have "Save to Files" in their share window. */
@@ -47,7 +50,7 @@ async function share({ name, mime, base64 }: PageFile) {
 async function saveInFolder({ name, mime, base64 }: PageFile) {
   let folder: Directory;
   try {
-    folder = await Directory.pickDirectoryAsync();
+    folder = await Directory.pickDirectoryAsync(DOCUMENTS);
   } catch {
     // The learner went back without choosing a folder.
     return;

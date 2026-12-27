@@ -141,6 +141,7 @@ function Sage() {
         {
           backgroundColor,
           paddingTop: insets.top,
+          paddingBottom: insets.bottom,
           paddingLeft: insets.left,
           paddingRight: insets.right,
         },
@@ -157,7 +158,7 @@ function Sage() {
           key={attempt}
           ref={web}
           source={{ uri: SITE_URL }}
-          style={{ flex: 1, backgroundColor, marginBottom: insets.bottom }}
+          style={{ flex: 1, backgroundColor }}
           // The website can see that it is in the app.
           applicationNameForUserAgent="SageApp/1"
           injectedJavaScriptBeforeContentLoaded={SCRIPT}
