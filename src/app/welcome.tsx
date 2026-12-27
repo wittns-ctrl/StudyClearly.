@@ -430,9 +430,23 @@ function Footer() {
             </FooterLinks>
           </nav>
         </div>
-        <div className="flex flex-col gap-1 border-t pt-5 text-xs text-muted-foreground sm:flex-row sm:justify-between">
-          <p>© 2026 Sage</p>
-          <p>Sage can make mistakes. Check important facts.</p>
+        <div className="flex flex-col gap-1 border-t pt-5 text-xs text-muted-foreground">
+          <div className="flex flex-col gap-1 sm:flex-row sm:justify-between">
+            <p>© 2026 Sage</p>
+            <p>Sage can make mistakes. Check important facts.</p>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
+            <p className="pt-2 sm:pt-0">
+              Developed by{" "}
+              <span className="font-medium text-foreground">MUGISHA Witness Bienvenue</span>
+            </p>
+            <a
+              href="mailto:mugishawitness15@gmail.com"
+              className="flex min-h-11 items-center self-start rounded-md underline underline-offset-4 outline-none hover:text-brand-text focus-visible:ring-3 focus-visible:ring-ring/60"
+            >
+              mugishawitness15@gmail.com
+            </a>
+          </div>
         </div>
       </div>
     </footer>
